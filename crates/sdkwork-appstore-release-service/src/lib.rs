@@ -1,7 +1,8 @@
 pub use context::AppstoreRequestContext;
 pub use domain::commands::{
     AttachArtifactRequest, AutomationSubmissionCreateRequest, CheckUpdateRequest,
-    ConsumeDownloadGrantRequest, CreateDownloadGrantRequest, CreateReleaseRequest,
+    ConsumeDownloadGrantRequest, CreateAdminDownloadGrantRequest, CreateDownloadGrantRequest,
+    CreateReleaseRequest, ListReleaseArtifactsRequest, ListReleasesRequest,
     ReleaseOperationRequest, ResolveDownloadRequest, RetireReleaseRequest,
     RetrievePublicReleaseRequest, RetrieveReleaseRequest, UpdateReleaseRequest,
     UpdateRolloutRequest, UpsertReleaseNotesRequest,
@@ -13,14 +14,15 @@ pub use domain::models::{
     RolloutStatus, RolloutStrategy, SignatureSnapshot,
 };
 pub use domain::results::{
-    AttachArtifactResult, AutomationSubmissionResult, CheckUpdateResult,
-    ConsumeDownloadGrantResult, CreateDownloadGrantResult, CreateReleaseResult,
+    AdminDownloadDelivery, AdminDownloadGrantResult, AttachArtifactResult,
+    AutomationSubmissionResult, CheckUpdateResult, ConsumeDownloadGrantResult,
+    CreateDownloadGrantResult, CreateReleaseResult, ListReleaseArtifactsResult, ListReleasesResult,
     ReleaseOperationResult, ResolveDownloadResult, RetireReleaseResult,
     RetrievePublicReleaseResult, RetrieveReleaseResult, UpdateReleaseResult, UpdateRolloutResult,
     UpsertReleaseNotesResult,
 };
 pub use error::{AppstoreServiceError, AppstoreServiceResult};
-pub use ports::repository::ReleaseRepositoryPort;
+pub use ports::repository::{ReleaseListFilter, ReleaseRepositoryPort};
 pub use service::release_service::{ReleaseOperations, ReleaseService};
 
 pub mod context;

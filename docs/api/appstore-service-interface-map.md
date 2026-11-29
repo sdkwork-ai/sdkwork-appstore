@@ -165,8 +165,12 @@ This document maps each route operation to its generated handler and service met
 | `appstore.releases.retire` | `sdkwork-routes-release-app-api` | `releases_retire` | `sdkwork-appstore-release-service` | `releases_retire` | Implemented |
 | `appstore.releases.checkUpdate` | `sdkwork-routes-release-open-api` | `releases_check_update` | `sdkwork-appstore-release-service` | `releases_check_update` | Implemented |
 | `appstore.artifacts.resolveDownload` | `sdkwork-routes-release-open-api` | `artifacts_resolve_download` | `sdkwork-appstore-release-service` | `artifacts_resolve_download` | Implemented |
-| `appstore.releases.public.retrieve` | `sdkwork-routes-release-open-api` | `releases_public_retrieve` | `sdkwork-appstore-release-service` | `releases_public_retrieve` | Implemented |
-| `appstore.publish.automation.submissions.create` | `sdkwork-routes-automation-open-api` | `publish_automation_submissions_create` | `sdkwork-appstore-release-service` | `publish_automation_submissions_create` | Implemented |
+| `appstore.releases.public.retrieve` | `sdkwork-routes-release-open-api` | `releases_public_retrieve` | `sdkwork-appstore-release-service` | `retrieve_public_release` | Implemented |
+| `appstore.publish.automation.submissions.create` | `sdkwork-routes-automation-open-api` | `publish_automation_submissions_create` | `sdkwork-appstore-release-service` | `create_automation_submission` | Implemented |
+| `appstore.releases.list` | `sdkwork-routes-release-backend-api` | `releases_admin_list` | `sdkwork-appstore-release-service` | `list_releases` | Implemented |
+| `appstore.releases.retrieve` | `sdkwork-routes-release-backend-api` | `releases_admin_retrieve` | `sdkwork-appstore-release-service` | `retrieve_release_for_admin` | Implemented |
+| `appstore.releases.artifacts.list` | `sdkwork-routes-release-backend-api` | `releases_admin_artifacts_list` | `sdkwork-appstore-release-service` | `list_release_artifacts` | Implemented |
+| `appstore.downloadGrants.create` | `sdkwork-routes-release-backend-api` | `admin_download_grants_create` | `sdkwork-appstore-release-service` | `create_admin_download_grant` | Implemented |
 
 ## sdkwork-appstore-remix-service
 

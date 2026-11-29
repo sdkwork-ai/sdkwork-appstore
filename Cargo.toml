@@ -30,6 +30,7 @@ members = [
   "crates/sdkwork-routes-publisher-backend-api",
   "crates/sdkwork-routes-market-backend-api",
   "crates/sdkwork-routes-metrics-backend-api",
+  "crates/sdkwork-routes-release-backend-api",
   "crates/sdkwork-routes-release-open-api",
   "crates/sdkwork-routes-appstore-catalog-open-api",
   "crates/sdkwork-routes-listing-open-api",
@@ -102,6 +103,7 @@ sdkwork-routes-moderation-backend-api = { path = "crates/sdkwork-routes-moderati
 sdkwork-routes-publisher-app-api = { path = "crates/sdkwork-routes-publisher-app-api" }
 sdkwork-routes-publisher-backend-api = { path = "crates/sdkwork-routes-publisher-backend-api" }
 sdkwork-routes-release-app-api = { path = "crates/sdkwork-routes-release-app-api" }
+sdkwork-routes-release-backend-api = { path = "crates/sdkwork-routes-release-backend-api" }
 sdkwork-routes-release-open-api = { path = "crates/sdkwork-routes-release-open-api" }
 sdkwork-appstore-authorization = { path = "crates/sdkwork-appstore-authorization" }
 

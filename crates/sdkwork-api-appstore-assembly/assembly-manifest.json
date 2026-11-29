@@ -172,12 +172,23 @@
       "sourceRef": "crates/sdkwork-routes-release-app-api/Cargo.toml"
     },
     {
+      "packageName": "sdkwork-routes-release-backend-api",
+      "memberDir": "crates/sdkwork-routes-release-backend-api",
+      "libName": "sdkwork_routes_release_backend_api",
+      "surface": "backend-api",
+      "pathPrefix": null,
+      "mountOrder": 15,
+      "componentRef": "crates/sdkwork-routes-release-backend-api/specs/component.spec.json",
+      "routeManifestRef": "crates/sdkwork-routes-release-backend-api/src/http_route_manifest.rs#backend_route_manifest",
+      "sourceRef": "crates/sdkwork-routes-release-backend-api/Cargo.toml"
+    },
+    {
       "packageName": "sdkwork-routes-release-open-api",
       "memberDir": "crates/sdkwork-routes-release-open-api",
       "libName": "sdkwork_routes_release_open_api",
       "surface": "open-api",
       "pathPrefix": null,
-      "mountOrder": 15,
+      "mountOrder": 16,
       "componentRef": "crates/sdkwork-routes-release-open-api/specs/component.spec.json",
       "routeManifestRef": "crates/sdkwork-routes-release-open-api/src/http_route_manifest.rs#open_route_manifest",
       "sourceRef": "crates/sdkwork-routes-release-open-api/Cargo.toml"
@@ -188,7 +199,7 @@
       "libName": "sdkwork_routes_user_store_app_api",
       "surface": "app-api",
       "pathPrefix": null,
-      "mountOrder": 16,
+      "mountOrder": 17,
       "componentRef": "crates/sdkwork-routes-user-store-app-api/specs/component.spec.json",
       "routeManifestRef": "crates/sdkwork-routes-user-store-app-api/src/manifest.rs",
       "sourceRef": "crates/sdkwork-routes-user-store-app-api/Cargo.toml"
@@ -199,7 +210,7 @@
       "libName": "sdkwork_routes_user_store_open_api",
       "surface": "open-api",
       "pathPrefix": null,
-      "mountOrder": 17,
+      "mountOrder": 18,
       "componentRef": "crates/sdkwork-routes-user-store-open-api/specs/component.spec.json",
       "routeManifestRef": "crates/sdkwork-routes-user-store-open-api/src/manifest.rs",
       "sourceRef": "crates/sdkwork-routes-user-store-open-api/Cargo.toml"

@@ -178,6 +178,15 @@ Prefix lock:
 | `appstore.marketReleases.list` | GET | `/backend/v3/api/market_releases` | `appstore.market_releases.read` |
 | `appstore.marketReleases.sync` | POST | `/backend/v3/api/market_releases/{marketReleaseId}/sync` | `appstore.market_releases.sync` |
 
+## Backend API - Operator release reads and download grants
+
+| operationId | Method | Path | Permission |
+| --- | --- | --- | --- |
+| `appstore.releases.list` | GET | `/backend/v3/api/releases` | `appstore.listings.admin.read` |
+| `appstore.releases.retrieve` | GET | `/backend/v3/api/releases/{releaseId}` | `appstore.listings.admin.read` |
+| `appstore.releases.artifacts.list` | GET | `/backend/v3/api/releases/{releaseId}/artifacts` | `appstore.listings.admin.read` |
+| `appstore.downloadGrants.create` | POST | `/backend/v3/api/download_grants` | `appstore.listings.admin` |
+
 ## Open API 锟?Distribution
 
 | operationId | Method | Path | Auth |

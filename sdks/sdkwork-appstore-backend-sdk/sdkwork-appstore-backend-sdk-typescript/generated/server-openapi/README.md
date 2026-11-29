@@ -61,6 +61,8 @@ const client = new SdkworkAppstoreBackendClient({
 - `client.metrics` - metrics API
 - `client.analytics` - analytics API
 - `client.market` - market API
+- `client.releases` - releases API
+- `client.downloadGrants` - download_grants API
 
 ## Usage Examples
 
@@ -140,6 +142,36 @@ const params = {
   page_size: 3,
 };
 const result = await client.market.appstore.marketChannels.list(params);
+```
+
+### releases
+
+```typescript
+// List storefront releases for operators (every management state)
+const params = {
+  q: 'q',
+  status: 'draft',
+  platform: 'platform',
+  channel_id: 'channel_id',
+  listing_id: 'listing_id',
+  cursor: 'cursor',
+  page_size: 7,
+};
+const result = await client.releases.appstore.releases.list(params);
+```
+
+### download_grants
+
+```typescript
+// Mint a short-lived admin download grant and resolve the installer URL
+const body = {
+  artifactId: 'artifactId',
+};
+const idempotencyKey = 'Idempotency-Key';
+const params = {
+  idempotencyKey,
+};
+const result = await client.downloadGrants.appstore.downloadGrants.create(body, params);
 ```
 
 ## Error Handling

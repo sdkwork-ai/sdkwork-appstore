@@ -9,6 +9,8 @@ import { PublishersApi, createPublishersApi } from './api/publishers';
 import { MetricsApi, createMetricsApi } from './api/metrics';
 import { AnalyticsApi, createAnalyticsApi } from './api/analytics';
 import { MarketApi, createMarketApi } from './api/market';
+import { ReleasesApi, createReleasesApi } from './api/releases';
+import { DownloadGrantsApi, createDownloadGrantsApi } from './api/download-grants';
 
 export class SdkworkAppstoreBackendClient {
   private httpClient: HttpClient;
@@ -20,6 +22,8 @@ export class SdkworkAppstoreBackendClient {
   public readonly metrics: MetricsApi;
   public readonly analytics: AnalyticsApi;
   public readonly market: MarketApi;
+  public readonly releases: ReleasesApi;
+  public readonly downloadGrants: DownloadGrantsApi;
 
   constructor(config: SdkworkBackendConfig) {
     this.httpClient = createHttpClient(config);
@@ -36,6 +40,10 @@ export class SdkworkAppstoreBackendClient {
     this.analytics = createAnalyticsApi(this.httpClient);
 
     this.market = createMarketApi(this.httpClient);
+
+    this.releases = createReleasesApi(this.httpClient);
+
+    this.downloadGrants = createDownloadGrantsApi(this.httpClient);
   }
   setAuthToken(token: string): this {
     this.httpClient.setAuthToken(token);

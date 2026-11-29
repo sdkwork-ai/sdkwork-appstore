@@ -5,6 +5,20 @@ use crate::domain::models::{
 };
 use crate::error::AppstoreServiceResult;
 
+/// Normalized operator inventory filters.
+///
+/// The service strips blank values before building this filter, so a `Some("")`
+/// never reaches SQL. `platform` matches releases that own at least one
+/// artifact for that platform.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ReleaseListFilter {
+    pub q: Option<String>,
+    pub release_status: Option<String>,
+    pub platform: Option<String>,
+    pub channel_id: Option<String>,
+    pub listing_id: Option<String>,
+}
+
 #[async_trait::async_trait]
 pub trait ReleaseRepositoryPort: Send + Sync {
     async fn find_channel_by_code(
@@ -47,6 +61,26 @@ pub trait ReleaseRepositoryPort: Send + Sync {
         listing_id: &str,
         channel_code: &str,
     ) -> AppstoreServiceResult<Vec<Release>>;
+
+    /// Operator inventory page: newest first, keyset-paginated by the last
+    /// returned release id. Returns at most `limit` rows; tenants are always
+    /// scoped and every filter is pushed into SQL.
+    async fn find_releases_filtered(
+        &self,
+        context: &AppstoreRequestContext,
+        filter: &ReleaseListFilter,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> AppstoreServiceResult<Vec<Release>>;
+
+    /// One release's artifacts, oldest first, keyset-paginated by artifact id.
+    async fn find_artifacts_by_release_page(
+        &self,
+        context: &AppstoreRequestContext,
+        release_id: &ReleaseId,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> AppstoreServiceResult<Vec<ReleaseArtifact>>;
 
     async fn insert_release(
         &self,

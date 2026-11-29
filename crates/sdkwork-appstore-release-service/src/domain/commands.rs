@@ -450,6 +450,120 @@ impl AutomationSubmissionCreateRequest {
     }
 }
 
+/// Operator-scoped release inventory query.
+///
+/// Every filter is optional; blank values are normalized to "no filter" by the
+/// service so an empty query string cannot become a `LIKE '%%'` full scan by
+/// accident. `platform` filters by the platforms of the release's artifacts
+/// (a release itself is platform-agnostic), which mirrors the client
+/// distribution view the enterprise admin needs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct ListReleasesRequest {
+    pub q: Option<String>,
+    pub release_status: Option<String>,
+    pub platform: Option<String>,
+    pub channel_id: Option<String>,
+    pub listing_id: Option<String>,
+    pub cursor: Option<String>,
+    pub page_size: Option<i32>,
+}
+
+impl ListReleasesRequest {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn with_q(mut self, q: impl Into<String>) -> Self {
+        self.q = Some(q.into());
+        self
+    }
+
+    pub fn with_release_status(mut self, status: impl Into<String>) -> Self {
+        self.release_status = Some(status.into());
+        self
+    }
+
+    pub fn with_platform(mut self, platform: impl Into<String>) -> Self {
+        self.platform = Some(platform.into());
+        self
+    }
+
+    pub fn with_channel_id(mut self, channel_id: impl Into<String>) -> Self {
+        self.channel_id = Some(channel_id.into());
+        self
+    }
+
+    pub fn with_listing_id(mut self, listing_id: impl Into<String>) -> Self {
+        self.listing_id = Some(listing_id.into());
+        self
+    }
+
+    pub fn with_cursor(mut self, cursor: impl Into<String>) -> Self {
+        self.cursor = Some(cursor.into());
+        self
+    }
+
+    pub fn with_page_size(mut self, page_size: i32) -> Self {
+        self.page_size = Some(page_size);
+        self
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListReleaseArtifactsRequest {
+    pub release_id: String,
+    pub cursor: Option<String>,
+    pub page_size: Option<i32>,
+}
+
+impl ListReleaseArtifactsRequest {
+    pub fn new(release_id: impl Into<String>) -> Self {
+        Self {
+            release_id: release_id.into(),
+            cursor: None,
+            page_size: None,
+        }
+    }
+
+    pub fn with_cursor(mut self, cursor: impl Into<String>) -> Self {
+        self.cursor = Some(cursor.into());
+        self
+    }
+
+    pub fn with_page_size(mut self, page_size: i32) -> Self {
+        self.page_size = Some(page_size);
+        self
+    }
+}
+
+/// Backend-admin download: mints a short-lived, single-use grant for the calling
+/// operator and resolves the server-issued installer URL in one operation.
+///
+/// The console never builds a storage URL itself; the URL always comes from the
+/// owning module's signing adapter.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateAdminDownloadGrantRequest {
+    pub artifact_id: String,
+    pub idempotency_key: Option<String>,
+}
+
+impl CreateAdminDownloadGrantRequest {
+    pub fn new(artifact_id: impl Into<String>) -> Self {
+        Self {
+            artifact_id: artifact_id.into(),
+            idempotency_key: None,
+        }
+    }
+
+    pub fn with_idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AutomationArtifactSpec {

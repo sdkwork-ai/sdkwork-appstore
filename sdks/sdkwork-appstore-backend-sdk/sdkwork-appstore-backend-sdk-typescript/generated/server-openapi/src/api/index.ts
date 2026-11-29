@@ -7,3 +7,5 @@ export { PublishersApi, createPublishersApi } from './publishers';
 export { MetricsApi, createMetricsApi } from './metrics';
 export { AnalyticsApi, createAnalyticsApi } from './analytics';
 export { MarketApi, createMarketApi } from './market';
+export { ReleasesApi, createReleasesApi } from './releases';
+export { DownloadGrantsApi, createDownloadGrantsApi } from './download-grants';

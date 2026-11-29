@@ -25,6 +25,7 @@ BACKEND_CRATES = [
     "sdkwork-routes-moderation-backend-api",
     "sdkwork-routes-market-backend-api",
     "sdkwork-routes-metrics-backend-api",
+    "sdkwork-routes-release-backend-api",
 ]
 
 OPEN_CRATES = [

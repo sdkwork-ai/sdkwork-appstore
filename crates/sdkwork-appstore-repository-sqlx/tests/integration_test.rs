@@ -715,12 +715,13 @@ async fn test_release_with_artifacts_rolls_back_as_one_unit() {
             .fetch_one(&pool)
             .await
             .unwrap();
-    let artifact_count: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM appstore_application_release_artifact WHERE release_id = ?")
-            .bind(release.id.as_str())
-            .fetch_one(&pool)
-            .await
-            .unwrap();
+    let artifact_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM appstore_application_release_artifact WHERE release_id = ?",
+    )
+    .bind(release.id.as_str())
+    .fetch_one(&pool)
+    .await
+    .unwrap();
 
     assert_eq!(release_count, 0);
     assert_eq!(artifact_count, 0);

@@ -21,7 +21,9 @@ use sdkwork_appstore_release_service::domain::models::{
     ReleaseChannelId, ReleaseId, ReleaseNoteLocalization, ReleaseRollout,
 };
 use sdkwork_appstore_release_service::error::AppstoreServiceError;
-use sdkwork_appstore_release_service::ports::repository::ReleaseRepositoryPort;
+use sdkwork_appstore_release_service::ports::repository::{
+    ReleaseListFilter, ReleaseRepositoryPort,
+};
 
 /// The release listing queries join the channel table, so every selected
 /// column must carry the release alias or Postgres rejects the ambiguous `id`.
@@ -192,6 +194,85 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             .bind(&context.tenant_id)
             .bind(listing_id)
             .bind(channel_code)
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+
+        rows.into_iter()
+            .map(map_release_row_to_domain)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn find_releases_filtered(
+        &self,
+        context: &AppstoreRequestContext,
+        filter: &ReleaseListFilter,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> Result<Vec<Release>, AppstoreServiceError> {
+        let mut sql = format!(
+            r#"SELECT {} FROM appstore_application_release WHERE tenant_id = ?"#,
+            columns_csv(APPSTORE_RELEASE_COLUMNS)
+        );
+        if filter.release_status.is_some() {
+            sql.push_str(" AND release_status = ?");
+        }
+        if filter.listing_id.is_some() {
+            sql.push_str(" AND listing_id = ?");
+        }
+        if filter.channel_id.is_some() {
+            sql.push_str(" AND channel_id = ?");
+        }
+        if filter.platform.is_some() {
+            sql.push_str(
+                " AND EXISTS (SELECT 1 FROM appstore_application_release_artifact a WHERE a.tenant_id = appstore_application_release.tenant_id AND a.release_id = appstore_application_release.id AND a.platform = ?)",
+            );
+        }
+        let like_pattern = filter.q.as_ref().map(|q| format!("%{}%", q.to_lowercase()));
+        if like_pattern.is_some() {
+            sql.push_str(
+                " AND (LOWER(version_name) LIKE ? OR LOWER(version_code) LIKE ? OR LOWER(release_no) LIKE ?)",
+            );
+        }
+        if cursor.is_some() {
+            sql.push_str(
+                " AND (created_at < (SELECT c.created_at FROM appstore_application_release c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_application_release c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))",
+            );
+        }
+        // Newest first with the id as the tie-breaker: two releases created in
+        // the same transaction still page deterministically.
+        sql.push_str(" ORDER BY created_at DESC, id DESC LIMIT ?");
+
+        let mut query = self
+            .db
+            .query_as::<ReleaseRow>(&self.db.adapt_sql(&sql))
+            .bind(&context.tenant_id);
+        if let Some(status) = &filter.release_status {
+            query = query.bind(status);
+        }
+        if let Some(listing_id) = &filter.listing_id {
+            query = query.bind(listing_id);
+        }
+        if let Some(channel_id) = &filter.channel_id {
+            query = query.bind(channel_id);
+        }
+        if let Some(platform) = &filter.platform {
+            query = query.bind(platform);
+        }
+        if let Some(pattern) = &like_pattern {
+            query = query.bind(pattern).bind(pattern).bind(pattern);
+        }
+        if let Some(cursor_id) = cursor {
+            query = query
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id);
+        }
+        let rows = query
+            .bind(limit)
             .fetch_all(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -474,6 +555,49 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             ))
             .bind(release_id.as_str())
             .bind(&context.tenant_id)
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+
+        rows.into_iter()
+            .map(map_artifact_row_to_domain)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn find_artifacts_by_release_page(
+        &self,
+        context: &AppstoreRequestContext,
+        release_id: &ReleaseId,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> Result<Vec<ReleaseArtifact>, AppstoreServiceError> {
+        let mut sql = format!(
+            r#"SELECT {} FROM appstore_application_release_artifact WHERE tenant_id = ? AND release_id = ?"#,
+            columns_csv(APPSTORE_RELEASE_ARTIFACT_COLUMNS)
+        );
+        if cursor.is_some() {
+            sql.push_str(
+                " AND (created_at > (SELECT c.created_at FROM appstore_application_release_artifact c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_application_release_artifact c WHERE c.id = ? AND c.tenant_id = ?) AND id > ?))",
+            );
+        }
+        sql.push_str(" ORDER BY created_at ASC, id ASC LIMIT ?");
+
+        let mut query = self
+            .db
+            .query_as::<ReleaseArtifactRow>(&self.db.adapt_sql(&sql))
+            .bind(&context.tenant_id)
+            .bind(release_id.as_str());
+        if let Some(cursor_id) = cursor {
+            query = query
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id);
+        }
+        let rows = query
+            .bind(limit)
             .fetch_all(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;

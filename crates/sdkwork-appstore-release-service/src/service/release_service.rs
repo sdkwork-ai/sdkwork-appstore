@@ -4,9 +4,10 @@ use uuid::Uuid;
 use crate::context::AppstoreRequestContext;
 use crate::domain::commands::{
     AttachArtifactRequest, AutomationSubmissionCreateRequest, CheckUpdateRequest,
-    ConsumeDownloadGrantRequest, CreateDownloadGrantRequest, CreateReleaseRequest,
-    ResolveDownloadRequest, RetireReleaseRequest, RetrievePublicReleaseRequest,
-    RetrieveReleaseRequest, UpdateReleaseRequest, UpdateRolloutRequest, UpsertReleaseNotesRequest,
+    ConsumeDownloadGrantRequest, CreateAdminDownloadGrantRequest, CreateDownloadGrantRequest,
+    CreateReleaseRequest, ListReleaseArtifactsRequest, ListReleasesRequest, ResolveDownloadRequest,
+    RetireReleaseRequest, RetrievePublicReleaseRequest, RetrieveReleaseRequest,
+    UpdateReleaseRequest, UpdateRolloutRequest, UpsertReleaseNotesRequest,
 };
 use crate::domain::models::{
     ArtifactId, ArtifactStatus, ChannelStatus, DownloadGrant, DownloadGrantId, GrantReason,
@@ -14,13 +15,14 @@ use crate::domain::models::{
     ReleaseStatus, RolloutStatus, RolloutStrategy, SignatureSnapshot,
 };
 use crate::domain::results::{
-    AttachArtifactResult, AutomationSubmissionResult, CheckUpdateResult,
-    ConsumeDownloadGrantResult, CreateDownloadGrantResult, CreateReleaseResult,
+    AdminDownloadDelivery, AdminDownloadGrantResult, AttachArtifactResult,
+    AutomationSubmissionResult, CheckUpdateResult, ConsumeDownloadGrantResult,
+    CreateDownloadGrantResult, CreateReleaseResult, ListReleaseArtifactsResult, ListReleasesResult,
     ResolveDownloadResult, RetireReleaseResult, RetrievePublicReleaseResult, RetrieveReleaseResult,
     UpdateReleaseResult, UpdateRolloutResult, UpsertReleaseNotesResult,
 };
 use crate::error::{AppstoreServiceError, AppstoreServiceResult};
-use crate::ports::repository::ReleaseRepositoryPort;
+use crate::ports::repository::{ReleaseListFilter, ReleaseRepositoryPort};
 
 #[async_trait::async_trait]
 pub trait ReleaseOperations {
@@ -35,6 +37,36 @@ pub trait ReleaseOperations {
         context: &AppstoreRequestContext,
         request: RetrieveReleaseRequest,
     ) -> AppstoreServiceResult<RetrieveReleaseResult>;
+
+    /// Operator inventory read: every management state of the tenant, gated by
+    /// the backend-admin read scope instead of publisher membership.
+    async fn list_releases(
+        &self,
+        context: &AppstoreRequestContext,
+        request: ListReleasesRequest,
+    ) -> AppstoreServiceResult<ListReleasesResult>;
+
+    /// Operator release detail read (same operator scope as [`Self::list_releases`]).
+    async fn retrieve_release_for_admin(
+        &self,
+        context: &AppstoreRequestContext,
+        request: RetrieveReleaseRequest,
+    ) -> AppstoreServiceResult<RetrieveReleaseResult>;
+
+    /// Operator artifact inventory of one release.
+    async fn list_release_artifacts(
+        &self,
+        context: &AppstoreRequestContext,
+        request: ListReleaseArtifactsRequest,
+    ) -> AppstoreServiceResult<ListReleaseArtifactsResult>;
+
+    /// Mints a one-time, short-lived admin download grant and resolves the
+    /// server-issued installer URL in the same operation.
+    async fn create_admin_download_grant(
+        &self,
+        context: &AppstoreRequestContext,
+        request: CreateAdminDownloadGrantRequest,
+    ) -> AppstoreServiceResult<AdminDownloadGrantResult>;
 
     async fn update_release(
         &self,
@@ -102,6 +134,20 @@ pub trait ReleaseOperations {
         request: AutomationSubmissionCreateRequest,
     ) -> AppstoreServiceResult<AutomationSubmissionResult>;
 }
+
+/// Backend-admin reads require the operator read scope; the admin download
+/// action requires the operator action scope.
+const ADMIN_READ_SCOPE: &str = "appstore.listings.admin.read";
+const ADMIN_ACTION_SCOPE: &str = "appstore.listings.admin";
+
+/// One admin download grant and its presigned URL share this window: long
+/// enough for a console click-through, short enough that a captured URL is
+/// useless afterwards.
+const ADMIN_DOWNLOAD_TTL_SECONDS: i64 = 300;
+
+/// Default and ceiling for operator inventory pages.
+const DEFAULT_PAGE_SIZE: i32 = 20;
+const MAX_PAGE_SIZE: i32 = 200;
 
 #[derive(Clone)]
 pub struct ReleaseService<R> {
@@ -304,6 +350,22 @@ where
             .unwrap_or_default())
     }
 
+    /// Trims an optional filter, mapping a blank value to "no filter".
+    fn normalize_filter(value: Option<String>) -> Option<String> {
+        value.and_then(|raw| {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        })
+    }
+
+    fn normalize_page_size(value: Option<i32>) -> i32 {
+        value.unwrap_or(DEFAULT_PAGE_SIZE).clamp(1, MAX_PAGE_SIZE)
+    }
+
     /// Requires the caller to own the listing's publisher or hold an admin scope.
     async fn ensure_listing_publisher_access(
         &self,
@@ -473,6 +535,257 @@ where
                 "appstore.releases.retrieve",
             )),
         }
+    }
+
+    async fn list_releases(
+        &self,
+        context: &AppstoreRequestContext,
+        request: ListReleasesRequest,
+    ) -> AppstoreServiceResult<ListReleasesResult> {
+        Self::require_scope(context, ADMIN_READ_SCOPE)?;
+
+        let release_status = Self::normalize_filter(request.release_status);
+        if let Some(ref status) = release_status {
+            if ReleaseStatus::from_str(status).is_none() {
+                return Err(AppstoreServiceError::ValidationFailed(format!(
+                    "Invalid release status: {status}"
+                )));
+            }
+        }
+
+        let filter = ReleaseListFilter {
+            q: Self::normalize_filter(request.q),
+            release_status,
+            platform: Self::normalize_filter(request.platform),
+            channel_id: Self::normalize_filter(request.channel_id),
+            listing_id: Self::normalize_filter(request.listing_id),
+        };
+        let cursor = Self::normalize_filter(request.cursor);
+        let limit = Self::normalize_page_size(request.page_size);
+
+        let mut releases = self
+            .repository
+            .find_releases_filtered(context, &filter, cursor.as_deref(), limit + 1)
+            .await?;
+
+        let has_more = releases.len() > limit as usize;
+        releases.truncate(limit as usize);
+        let next_cursor = if has_more {
+            releases
+                .last()
+                .map(|release| release.id.as_str().to_string())
+        } else {
+            None
+        };
+
+        Ok(ListReleasesResult::new(
+            "appstore.releases.list",
+            releases,
+            next_cursor,
+            has_more,
+        ))
+    }
+
+    async fn retrieve_release_for_admin(
+        &self,
+        context: &AppstoreRequestContext,
+        request: RetrieveReleaseRequest,
+    ) -> AppstoreServiceResult<RetrieveReleaseResult> {
+        Self::require_scope(context, ADMIN_READ_SCOPE)?;
+
+        let release = self
+            .repository
+            .find_release_by_id(context, &ReleaseId::new(&request.release_id))
+            .await?;
+
+        Ok(match release {
+            Some(release) => RetrieveReleaseResult::found("appstore.releases.retrieve", release),
+            None => RetrieveReleaseResult::not_found("appstore.releases.retrieve"),
+        })
+    }
+
+    async fn list_release_artifacts(
+        &self,
+        context: &AppstoreRequestContext,
+        request: ListReleaseArtifactsRequest,
+    ) -> AppstoreServiceResult<ListReleaseArtifactsResult> {
+        Self::require_scope(context, ADMIN_READ_SCOPE)?;
+
+        let release_id = ReleaseId::new(request.release_id.trim());
+        if release_id.as_str().is_empty() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "release_id is required".to_string(),
+            ));
+        }
+
+        // A missing release answers not-found rather than an empty artifact
+        // list, so an unknown identifier cannot look like a packaging state.
+        self.repository
+            .find_release_by_id(context, &release_id)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!(
+                    "Release not found: {}",
+                    release_id.as_str()
+                ))
+            })?;
+
+        let cursor = Self::normalize_filter(request.cursor);
+        let limit = Self::normalize_page_size(request.page_size);
+
+        let mut artifacts = self
+            .repository
+            .find_artifacts_by_release_page(context, &release_id, cursor.as_deref(), limit + 1)
+            .await?;
+
+        let has_more = artifacts.len() > limit as usize;
+        artifacts.truncate(limit as usize);
+        let next_cursor = if has_more {
+            artifacts
+                .last()
+                .map(|artifact| artifact.id.as_str().to_string())
+        } else {
+            None
+        };
+
+        Ok(ListReleaseArtifactsResult::new(
+            "appstore.releases.artifacts.list",
+            artifacts,
+            next_cursor,
+            has_more,
+        ))
+    }
+
+    async fn create_admin_download_grant(
+        &self,
+        context: &AppstoreRequestContext,
+        request: CreateAdminDownloadGrantRequest,
+    ) -> AppstoreServiceResult<AdminDownloadGrantResult> {
+        Self::require_scope(context, ADMIN_ACTION_SCOPE)?;
+        let user_id = Self::require_user_id(context)?;
+
+        let artifact_id = ArtifactId::new(request.artifact_id.trim());
+        if artifact_id.as_str().is_empty() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "artifact_id is required".to_string(),
+            ));
+        }
+
+        let artifact = self
+            .repository
+            .find_artifact_by_id(context, &artifact_id)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!(
+                    "Artifact not found: {}",
+                    artifact_id.as_str()
+                ))
+            })?;
+
+        if artifact.artifact_status != ArtifactStatus::Verified {
+            return Err(AppstoreServiceError::InvalidState(
+                "Artifact is not verified".to_string(),
+            ));
+        }
+
+        let release = self
+            .repository
+            .find_release_by_id(context, &artifact.release_id)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!(
+                    "Release not found: {}",
+                    artifact.release_id.as_str()
+                ))
+            })?;
+
+        // Same rule as the app-api grant path: only a published release can be
+        // downloaded. An operator inventory read sees draft packaging, but a
+        // download URL is issued for shippable releases only.
+        if !release.is_published() {
+            return Err(AppstoreServiceError::InvalidState(
+                "Can only download published releases".to_string(),
+            ));
+        }
+
+        // Resolve the signed URL before writing the grant: a deployment without
+        // a storage adapter must fail without leaving an unusable grant row.
+        let provider = self.provider.as_ref().ok_or_else(|| {
+            AppstoreServiceError::Internal(
+                "Artifact storage provider is not configured".to_string(),
+            )
+        })?;
+        let download_url = provider
+            .generate_download_url(
+                &context.tenant_id,
+                &artifact.drive_node_id,
+                ADMIN_DOWNLOAD_TTL_SECONDS,
+            )
+            .await
+            .map_err(AppstoreServiceError::Internal)?;
+        let now = Utc::now();
+        let expires_at = now + chrono::Duration::seconds(ADMIN_DOWNLOAD_TTL_SECONDS);
+
+        let grant = DownloadGrant {
+            id: DownloadGrantId::new(Uuid::new_v4().to_string()),
+            tenant_id: context.tenant_id.clone(),
+            organization_id: context.organization_id.clone().unwrap_or_default(),
+            grant_no: Self::generate_grant_no(),
+            listing_id: release.listing_id.clone(),
+            release_id: release.id.clone(),
+            artifact_id: artifact.id.clone(),
+            user_id: Some(user_id.clone()),
+            grant_status: GrantStatus::Active,
+            grant_reason: GrantReason::Admin,
+            expires_at,
+            consumed_at: None,
+            download_count: 0,
+            max_download_count: 1,
+            created_at: now,
+            updated_at: now,
+        };
+
+        self.repository.insert_grant(context, &grant).await?;
+
+        // The URL is issued by consuming the single-use grant in the same
+        // operation, so the audit row and the download cannot drift apart.
+        let consumed = self
+            .repository
+            .consume_grant_atomically(context, &grant.id, &user_id)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::Internal(
+                    "Admin download grant could not be consumed".to_string(),
+                )
+            })?;
+
+        // Audit trail: identifiers only — never the signed URL or its query.
+        tracing::info!(
+            tenant_id = %context.tenant_id,
+            organization_id = %consumed.organization_id,
+            user_id = %user_id,
+            grant_id = consumed.id.as_str(),
+            release_id = consumed.release_id.as_str(),
+            artifact_id = consumed.artifact_id.as_str(),
+            expires_at = %expires_at.to_rfc3339(),
+            "backend-admin client download grant issued"
+        );
+
+        let delivery = AdminDownloadDelivery {
+            download_url,
+            download_url_expires_at: expires_at.to_rfc3339(),
+            platform: artifact.platform.clone(),
+            architecture: artifact.architecture.clone(),
+            package_format: artifact.package_format.clone(),
+            file_size_bytes: artifact.file_size_bytes.clone(),
+            checksum_sha256: artifact.checksum_sha256.clone(),
+        };
+
+        Ok(AdminDownloadGrantResult::issued(
+            "appstore.downloadGrants.create",
+            consumed,
+            delivery,
+        ))
     }
 
     async fn update_release(

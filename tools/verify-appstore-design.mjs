@@ -203,6 +203,7 @@ const routeCrates = [
   ["publisher", "backend-api"],
   ["market", "backend-api"],
   ["metrics", "backend-api"],
+  ["release", "backend-api"],
   ["release", "open-api"],
   ["appstore-catalog", "open-api"],
   ["listing", "open-api"],

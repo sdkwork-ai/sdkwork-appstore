@@ -21,6 +21,8 @@ tags:
 - name: metrics
 - name: market
 - name: analytics
+- name: releases
+- name: downloadGrants
 security:
 - AuthToken: []
   AccessToken: []
@@ -833,6 +835,133 @@ paths:
               schema:
                 $ref: '#/components/schemas/SdkWorkResourceResponse'
       x-sdkwork-idempotent: true
+  /backend/v3/api/releases:
+    get:
+      tags:
+      - releases
+      operationId: appstore.releases.list
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: List storefront releases for operators (every management state)
+      parameters:
+      - name: q
+        in: query
+        description: Case-insensitive match on version name, version code, or release
+          number.
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: Release lifecycle status filter.
+        schema:
+          type: string
+          enum:
+          - draft
+          - submitted
+          - approved
+          - published
+          - retired
+      - name: platform
+        in: query
+        description: Only releases owning an artifact for this platform.
+        schema:
+          type: string
+      - name: channel_id
+        in: query
+        schema:
+          type: string
+      - name: listing_id
+        in: query
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleasePageResponse'
+  /backend/v3/api/releases/{releaseId}:
+    get:
+      tags:
+      - releases
+      operationId: appstore.releases.retrieve
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Retrieve one storefront release for operators
+      parameters:
+      - $ref: '#/components/parameters/ReleaseId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseResponse'
+        '404':
+          description: Release not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /backend/v3/api/releases/{releaseId}/artifacts:
+    get:
+      tags:
+      - releases
+      operationId: appstore.releases.artifacts.list
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: List installer artifacts of one storefront release for operators
+      parameters:
+      - $ref: '#/components/parameters/ReleaseId'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseArtifactPageResponse'
+        '404':
+          description: Release not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /backend/v3/api/download_grants:
+    post:
+      tags:
+      - downloadGrants
+      operationId: appstore.downloadGrants.create
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Mint a short-lived admin download grant and resolve the installer URL
+      description: Issues a single-use, five-minute grant for the calling operator
+        and returns the server-signed installer URL. The URL is never constructed
+        by clients.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DownloadGrantCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDownloadGrantResponse'
+      x-sdkwork-idempotent: true
 components:
   securitySchemes:
     AuthToken:
@@ -909,6 +1038,12 @@ components:
         type: string
     AppealId:
       name: appealId
+      in: path
+      required: true
+      schema:
+        type: string
+    ReleaseId:
+      name: releaseId
       in: path
       required: true
       schema:
@@ -1105,6 +1240,256 @@ components:
           additionalProperties: true
         note:
           type: string
+    Release:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - releaseNo
+      - listingId
+      - channelId
+      - versionName
+      - versionCode
+      - releaseStatus
+      - createdAt
+      - updatedAt
+      properties:
+        id:
+          type: string
+        releaseNo:
+          type: string
+        listingId:
+          type: string
+        channelId:
+          type: string
+        versionName:
+          type: string
+        versionCode:
+          type: string
+        buildNumber:
+          type: string
+        releaseStatus:
+          type: string
+        minimumOsVersion:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        approvedAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+        retiredAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ReleasePageResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            - pageInfo
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Release'
+              pageInfo:
+                $ref: '#/components/schemas/PageInfo'
+    ReleaseResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - item
+            properties:
+              item:
+                $ref: '#/components/schemas/Release'
+    ReleaseArtifact:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - artifactNo
+      - releaseId
+      - platform
+      - architecture
+      - packageFormat
+      - artifactStatus
+      - fileSizeBytes
+      - contentType
+      - checksumSha256
+      - createdAt
+      - updatedAt
+      properties:
+        id:
+          type: string
+        artifactNo:
+          type: string
+        releaseId:
+          type: string
+        platform:
+          type: string
+        architecture:
+          type: string
+        packageFormat:
+          type: string
+        artifactStatus:
+          type: string
+        fileSizeBytes:
+          type: string
+        contentType:
+          type: string
+        checksumSha256:
+          type: string
+        minOsVersion:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ReleaseArtifactPageResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            - pageInfo
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReleaseArtifact'
+              pageInfo:
+                $ref: '#/components/schemas/PageInfo'
+    DownloadGrantCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - artifactId
+      properties:
+        artifactId:
+          type: string
+    DownloadGrant:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - grantNo
+      - listingId
+      - releaseId
+      - artifactId
+      - grantStatus
+      - grantReason
+      - expiresAt
+      - downloadCount
+      - maxDownloadCount
+      properties:
+        id:
+          type: string
+        grantNo:
+          type: string
+        listingId:
+          type: string
+        releaseId:
+          type: string
+        artifactId:
+          type: string
+        grantStatus:
+          type: string
+        grantReason:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        consumedAt:
+          type: string
+          format: date-time
+        downloadCount:
+          type: integer
+        maxDownloadCount:
+          type: integer
+    DownloadGrantDelivery:
+      type: object
+      additionalProperties: false
+      required:
+      - downloadUrl
+      - downloadUrlExpiresAt
+      - platform
+      - architecture
+      - packageFormat
+      - fileSizeBytes
+      - checksumSha256
+      properties:
+        downloadUrl:
+          type: string
+          description: Server-signed, short-lived installer URL.
+        downloadUrlExpiresAt:
+          type: string
+          format: date-time
+        platform:
+          type: string
+        architecture:
+          type: string
+        packageFormat:
+          type: string
+        fileSizeBytes:
+          type: string
+        checksumSha256:
+          type: string
+    AdminDownloadGrant:
+      allOf:
+      - $ref: '#/components/schemas/DownloadGrant'
+      - type: object
+        additionalProperties: false
+        required:
+        - delivery
+        properties:
+          delivery:
+            $ref: '#/components/schemas/DownloadGrantDelivery'
+    AdminDownloadGrantResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - item
+            properties:
+              item:
+                $ref: '#/components/schemas/AdminDownloadGrant'
     SdkWorkApiResponse:
       type: object
       additionalProperties: false

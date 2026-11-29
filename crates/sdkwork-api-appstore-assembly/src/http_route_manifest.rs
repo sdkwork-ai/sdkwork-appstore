@@ -687,6 +687,30 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "appstore",
         "appstore.analytics.operator.search.retrieve",
     ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/releases",
+        "appstore",
+        "appstore.releases.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/releases/{releaseId}",
+        "appstore",
+        "appstore.releases.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/releases/{releaseId}/artifacts",
+        "appstore",
+        "appstore.releases.artifacts.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/download_grants",
+        "appstore",
+        "appstore.downloadGrants.create",
+    ),
     HttpRoute::public(
         HttpMethod::Get,
         "/store/v3/api/catalog/featured",

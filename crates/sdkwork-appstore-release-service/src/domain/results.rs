@@ -282,6 +282,94 @@ impl ConsumeDownloadGrantResult {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct ListReleasesResult {
+    pub operation_id: &'static str,
+    pub releases: Vec<Release>,
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+}
+
+impl ListReleasesResult {
+    pub fn new(
+        operation_id: &'static str,
+        releases: Vec<Release>,
+        next_cursor: Option<String>,
+        has_more: bool,
+    ) -> Self {
+        Self {
+            operation_id,
+            releases,
+            next_cursor,
+            has_more,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListReleaseArtifactsResult {
+    pub operation_id: &'static str,
+    pub artifacts: Vec<ReleaseArtifact>,
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+}
+
+impl ListReleaseArtifactsResult {
+    pub fn new(
+        operation_id: &'static str,
+        artifacts: Vec<ReleaseArtifact>,
+        next_cursor: Option<String>,
+        has_more: bool,
+    ) -> Self {
+        Self {
+            operation_id,
+            artifacts,
+            next_cursor,
+            has_more,
+        }
+    }
+}
+
+/// Server-issued download location for one verified artifact.
+///
+/// `download_url` is a presigned, short-lived URL minted by the deployment's
+/// Drive adapter; it is never derived from client-side configuration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminDownloadDelivery {
+    pub download_url: String,
+    pub download_url_expires_at: String,
+    pub platform: String,
+    pub architecture: String,
+    pub package_format: String,
+    pub file_size_bytes: String,
+    pub checksum_sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminDownloadGrantResult {
+    pub operation_id: &'static str,
+    pub grant: DownloadGrant,
+    pub delivery: AdminDownloadDelivery,
+}
+
+impl AdminDownloadGrantResult {
+    pub fn issued(
+        operation_id: &'static str,
+        grant: DownloadGrant,
+        delivery: AdminDownloadDelivery,
+    ) -> Self {
+        Self {
+            operation_id,
+            grant,
+            delivery,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AutomationSubmissionResult {
     pub operation_id: &'static str,
     pub accepted: bool,

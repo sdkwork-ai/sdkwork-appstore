@@ -183,6 +183,9 @@ pub async fn assemble_api_router_with_pool(pool: DatabasePool) -> Result<ApiAsse
             state.clone(),
         ))
         .merge(sdkwork_routes_release_app_api::gateway_mount(state.clone()))
+        .merge(sdkwork_routes_release_backend_api::gateway_mount(
+            state.clone(),
+        ))
         .merge(sdkwork_routes_library_app_api::gateway_mount(state.clone()))
         .merge(sdkwork_routes_moderation_backend_api::gateway_mount(
             state.clone(),
@@ -218,6 +221,7 @@ pub async fn assemble_api_router_with_pool(pool: DatabasePool) -> Result<ApiAsse
         sdkwork_routes_publisher_app_api::app_route_manifest(),
         sdkwork_routes_publisher_backend_api::backend_route_manifest(),
         sdkwork_routes_release_app_api::app_route_manifest(),
+        sdkwork_routes_release_backend_api::backend_route_manifest(),
         sdkwork_routes_library_app_api::app_route_manifest(),
         sdkwork_routes_moderation_backend_api::backend_route_manifest(),
         sdkwork_routes_compliance_app_api::app_route_manifest(),
