@@ -122,7 +122,10 @@ function replaceInstallationState(
   skillIds.clear();
   packageIds.clear();
   for (const installation of installations) {
-    if (installation.enabled && installation.installStatus !== 'deleted') {
+    // `installStatus` is 'installed' | 'disabled' | 'removed'; the older
+    // 'deleted' member this compared against no longer exists in the Skills app
+    // SDK, so the comparison was dead and `enabled` is the whole filter.
+    if (installation.enabled) {
       skillIds.add(installation.skillId);
       packageIds.add(installation.packageId);
     }
