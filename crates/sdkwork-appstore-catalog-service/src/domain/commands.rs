@@ -54,6 +54,10 @@ pub struct CategoriesListRequest {
     pub locale: Option<String>,
     pub cursor: Option<String>,
     pub page_size: Option<i32>,
+    /// Operator-only filter: list the direct children of this category.
+    pub parent_category_id: Option<String>,
+    /// Operator-only filter: list only root categories.
+    pub root_only: bool,
 }
 
 impl CategoriesListRequest {
@@ -62,6 +66,8 @@ impl CategoriesListRequest {
             locale: None,
             cursor: None,
             page_size: None,
+            parent_category_id: None,
+            root_only: false,
         }
     }
 
@@ -77,6 +83,20 @@ impl CategoriesListRequest {
 
     pub fn with_page_size(mut self, page_size: i32) -> Self {
         self.page_size = Some(page_size);
+        self
+    }
+
+    pub fn with_parent_category_id(mut self, parent_category_id: impl Into<String>) -> Self {
+        self.parent_category_id = Some(parent_category_id.into());
+        self.root_only = false;
+        self
+    }
+
+    pub fn with_root_only(mut self, root_only: bool) -> Self {
+        self.root_only = root_only;
+        if root_only {
+            self.parent_category_id = None;
+        }
         self
     }
 }
@@ -105,7 +125,8 @@ impl CategoryRetrieveRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CategoryCreateRequest {
-    pub category_code: String,
+    /// Explicit platform code; omit (or leave blank) to auto-generate one.
+    pub category_code: Option<String>,
     pub parent_category_id: Option<String>,
     pub category_level: Option<i32>,
     pub sort_order: Option<i32>,
@@ -116,7 +137,19 @@ pub struct CategoryCreateRequest {
 impl CategoryCreateRequest {
     pub fn new(category_code: impl Into<String>) -> Self {
         Self {
-            category_code: category_code.into(),
+            category_code: Some(category_code.into()),
+            parent_category_id: None,
+            category_level: None,
+            sort_order: None,
+            icon_media_resource_id: None,
+            localizations: Vec::new(),
+        }
+    }
+
+    /// Create with a backend-generated code (from the display name).
+    pub fn new_auto() -> Self {
+        Self {
+            category_code: None,
             parent_category_id: None,
             category_level: None,
             sort_order: None,

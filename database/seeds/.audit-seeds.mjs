@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const categoriesOnly = process.argv.includes('--categories-only');
 const root = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const read = (p) =>
   fs
@@ -135,6 +136,149 @@ for (const [locale, files] of Object.entries(standardLocales)) {
   }
 }
 
+/**
+ * Canonical storefront taxonomy shared by the App Store admin, the PC
+ * storefront, and the WeChat mini-program. Keep this list in the same order as
+ * the `sort_order` values in 003/004/015 and fail the seed audit when a file
+ * drops, renames, or re-parents one of these codes.
+ */
+const EXPECTED_CATEGORY_CODES = [
+  'apps',
+  'games',
+  'tools',
+  'productivity',
+  'education',
+  'entertainment',
+  'ai-assistants',
+  'ai-coding',
+  'ai-creative',
+  'ai-productivity',
+  'ai-games',
+  'ai-model-eval',
+  'edu-experiment',
+  'culture-tourism',
+  'healthcare',
+  'board-games',
+  'mini-games',
+  'mobile-games',
+  'office',
+  'utilities',
+];
+
+const CATEGORY_SEED_FILES = [
+  'common/003_catalog_categories.sql',
+  'common/004_catalog_categories_extended.sql',
+  'common/015_vertical_evaluation.sql',
+  'common/017_ai_model_benchmark_apps.sql',
+];
+
+const categoryRows = [];
+for (const file of CATEGORY_SEED_FILES) {
+  const sql = read(file);
+  for (const match of sql.matchAll(
+    /\('([^']+)',\s*'100001',\s*'([^']+)',\s*(NULL|'[^']+'),\s*(\d+),\s*'([^']+)',\s*(\d+)/g,
+  )) {
+    categoryRows.push({
+      file,
+      id: match[1],
+      code: match[2],
+      parentId: match[3] === 'NULL' ? null : match[3].replaceAll("'", ''),
+      level: Number(match[4]),
+      status: match[5],
+      sortOrder: Number(match[6]),
+    });
+  }
+}
+
+const categoryLocalizations = new Map();
+for (const file of CATEGORY_SEED_FILES) {
+  const sql = read(file);
+  for (const match of sql.matchAll(
+    /\('([^']+)',\s*'100001',\s*'([^']+)',\s*'(zh-CN|en-US)',\s*'([^']*)',\s*'([^']*)'/g,
+  )) {
+    categoryLocalizations.set(`${match[2]}:${match[3]}`, {
+      file,
+      displayName: match[4],
+      description: match[5],
+    });
+  }
+}
+
+const categories = new Map();
+const categoryIssues = [];
+for (const row of categoryRows) {
+  const existing = categories.get(row.id);
+  if (existing) {
+    for (const key of ['code', 'parentId', 'level', 'status', 'sortOrder']) {
+      if (existing[key] !== row[key]) {
+        categoryIssues.push(
+          `${row.id}: ${key} differs between ${existing.file} and ${row.file}`,
+        );
+      }
+    }
+    continue;
+  }
+  categories.set(row.id, row);
+}
+
+const categoryCodes = new Map();
+for (const category of categories.values()) {
+  const code = category.code;
+  const known = categoryCodes.get(code);
+  if (known && known !== category.id) {
+    categoryIssues.push(`code ${code} is used by ${known} and ${category.id}`);
+  }
+  categoryCodes.set(code, category.id);
+}
+
+const missingCategoryLocales = [];
+for (const category of categories.values()) {
+  for (const locale of ['zh-CN', 'en-US']) {
+    const entry = categoryLocalizations.get(`${category.id}:${locale}`);
+    if (!entry || !entry.displayName.trim()) {
+      missingCategoryLocales.push(`${category.id}:${locale}`);
+    }
+  }
+}
+
+const invalidCategoryParents = [];
+for (const category of categories.values()) {
+  if (category.parentId === null) {
+    if (category.level !== 1) {
+      categoryIssues.push(`${category.id}: root category has level ${category.level}`);
+    }
+    continue;
+  }
+  const parent = categories.get(category.parentId);
+  if (!parent) {
+    invalidCategoryParents.push(`${category.id} -> ${category.parentId}`);
+  } else if (category.level !== parent.level + 1) {
+    categoryIssues.push(
+      `${category.id}: level ${category.level} does not follow parent ${parent.id} level ${parent.level}`,
+    );
+  }
+}
+
+const categorySortOrders = new Map();
+for (const category of categories.values()) {
+  const key = `${category.level}:${category.sortOrder}`;
+  const known = categorySortOrders.get(key);
+  if (known) {
+    categoryIssues.push(
+      `sort order ${category.sortOrder} on level ${category.level} is used by ${known} and ${category.id}`,
+    );
+  }
+  categorySortOrders.set(key, category.id);
+}
+
+const actualCategoryCodes = new Set([...categories.values()].map((category) => category.code));
+const missingExpectedCategories = EXPECTED_CATEGORY_CODES.filter(
+  (code) => !actualCategoryCodes.has(code),
+);
+const unexpectedCategories = [...actualCategoryCodes].filter(
+  (code) => !EXPECTED_CATEGORY_CODES.includes(code),
+);
+
 const report = {
   listings: allListings.size,
   zhLocaleLocalization: zhLocale.size,
@@ -166,13 +310,28 @@ const report = {
   workspaceMissingEnUs: workspaceMissingEn,
   workspaceMissingZhReleaseNotes: workspaceMissingZhNotes,
   workspaceMissingEnReleaseNotes: workspaceMissingEnNotes,
+  categories: categories.size,
+  categoryLocalizations: categoryLocalizations.size,
+  missingCategoryLocales,
+  missingExpectedCategories,
+  unexpectedCategories,
+  invalidCategoryParents,
+  categoryIssues,
   releases: releases.length,
   releaseNotes: releaseNotes.length,
 };
 
 console.log(JSON.stringify(report, null, 2));
 
-const failures = [
+const categoryFailures = [
+  report.missingCategoryLocales.length,
+  report.missingExpectedCategories.length,
+  report.unexpectedCategories.length,
+  report.invalidCategoryParents.length,
+  report.categoryIssues.length,
+].reduce((sum, n) => sum + n, 0);
+
+const otherFailures = [
   report.missingZhCn.length,
   report.missingEnUs.length,
   report.missingZhReleaseNotes.length,
@@ -193,6 +352,8 @@ const failures = [
   report.workspaceMissingZhReleaseNotes.length,
   report.workspaceMissingEnReleaseNotes.length,
 ].reduce((sum, n) => sum + n, 0);
+
+const failures = categoriesOnly ? categoryFailures : categoryFailures + otherFailures;
 
 if (failures > 0) {
   process.exitCode = 1;

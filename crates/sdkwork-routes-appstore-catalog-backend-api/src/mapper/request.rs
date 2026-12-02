@@ -99,14 +99,19 @@ pub fn map_featured_upsert(
 }
 
 pub fn map_category_create(
-    category_code: String,
+    category_code: Option<String>,
     parent_category_id: Option<String>,
     category_level: Option<i32>,
     sort_order: Option<i32>,
     icon_media_resource_id: Option<String>,
     localizations: Vec<CategoryLocalizationInput>,
 ) -> CategoryCreateRequest {
-    let mut req = CategoryCreateRequest::new(category_code);
+    let mut req = match category_code.map(|code| code.trim().to_string()) {
+        Some(code) if !code.is_empty() => CategoryCreateRequest::new(code),
+        // The operator form sends no code on create; the service derives one
+        // from the display name and guarantees uniqueness.
+        _ => CategoryCreateRequest::new_auto(),
+    };
     if let Some(v) = parent_category_id {
         req = req.with_parent_category_id(v);
     }
@@ -157,6 +162,8 @@ pub fn map_category_update(
 pub fn map_admin_categories_list(
     cursor: Option<String>,
     page_size: Option<i32>,
+    parent_category_id: Option<String>,
+    root_only: Option<bool>,
 ) -> CategoriesListRequest {
     let mut req = CategoriesListRequest::new();
     if let Some(v) = cursor {
@@ -164,6 +171,11 @@ pub fn map_admin_categories_list(
     }
     if let Some(v) = page_size {
         req = req.with_page_size(v);
+    }
+    if let Some(v) = parent_category_id {
+        req = req.with_parent_category_id(v);
+    } else if root_only.unwrap_or(false) {
+        req = req.with_root_only(true);
     }
     req
 }

@@ -10,21 +10,22 @@ use crate::domain::commands::{
     AnalyticsOperatorDashboardRequest, AnalyticsOperatorSearchRequest,
     AnalyticsPublisherListingRetrieveRequest, AnalyticsPublisherListingsListRequest,
     AnalyticsPublisherOverviewRequest, CategoriesListRequest, CategoryCreateRequest,
-    CategoryRetrieveRequest, CategoryUpdateRequest, ChartsRetrieveRequest, CollectionCreateRequest,
-    CollectionItemsUpsertRequest, CollectionRetrieveRequest, CollectionUpdateRequest,
-    CollectionsListRequest, EventRetrieveRequest, EventsListRequest, ExpertRetrieveRequest,
-    ExpertsListRequest, FeaturedListRequest, FeaturedUpsertRequest, FeedbackCreateRequest,
-    HomeRetrieveRequest, ListingsSearchRequest, MetricsRetrieveRequest, PublicFeaturedListRequest,
-    RecentlyUpdatedListRequest, RecommendationsListRequest, SearchHistoryClearRequest,
-    SearchHistoryListRequest, SearchHistoryUpsertRequest, SearchSuggestionsListRequest,
-    SearchTrendingListRequest,
+    CategoryLocalizationInput, CategoryRetrieveRequest, CategoryUpdateRequest, ChartsRetrieveRequest,
+    CollectionCreateRequest, CollectionItemsUpsertRequest, CollectionRetrieveRequest,
+    CollectionUpdateRequest, CollectionsListRequest, EventRetrieveRequest, EventsListRequest,
+    ExpertRetrieveRequest, ExpertsListRequest, FeaturedListRequest, FeaturedUpsertRequest,
+    FeedbackCreateRequest, HomeRetrieveRequest, ListingsSearchRequest, MetricsRetrieveRequest,
+    PublicFeaturedListRequest, RecentlyUpdatedListRequest, RecommendationsListRequest,
+    SearchHistoryClearRequest, SearchHistoryListRequest, SearchHistoryUpsertRequest,
+    SearchSuggestionsListRequest, SearchTrendingListRequest,
 };
 use crate::domain::models::{
-    category_subtree_height, derive_category_level, AudienceScope, CatalogChartSnapshot,
-    CatalogCollection, CatalogCollectionItem, CatalogCollectionLocalization, CatalogFeaturedSlot,
-    Category, CategoryId, CategoryLocalization, CategoryStatus, CategoryWithLocalizations,
-    CollectionId, CollectionStatus, CollectionType, CollectionWithItems, FeaturedSlotId,
-    FeaturedSlotStatus, Feedback, ListingSummary, PlatformScope, SearchHistoryEntry,
+    category_descendant_levels, category_has_children, category_is_descendant_of,
+    category_subtree_height, derive_category_level, slugify_category_code, AudienceScope,
+    CatalogChartSnapshot, CatalogCollection, CatalogCollectionItem, CatalogCollectionLocalization,
+    CatalogFeaturedSlot, Category, CategoryId, CategoryLocalization, CategoryStatus,
+    CategoryWithLocalizations, CollectionId, CollectionStatus, CollectionType, CollectionWithItems,
+    FeaturedSlotId, FeaturedSlotStatus, Feedback, ListingSummary, PlatformScope, SearchHistoryEntry,
     CATEGORY_MAX_DEPTH,
 };
 use crate::domain::results::{
@@ -328,6 +329,60 @@ impl<R: CatalogRepositoryPort> CatalogService<R> {
         }
         Ok(categories)
     }
+
+    /// Derive a stable, unique code for a create that omitted `categoryCode`.
+    ///
+    /// The display name seeds a readable slug; names without ASCII content (or
+    /// an empty localization list) fall back to a generated id. A short random
+    /// suffix is appended only when the readable candidate is already taken, so
+    /// repeated names never collide and the unique `(tenant, code)` constraint
+    /// is not turned into an opaque database error.
+    async fn auto_category_code(
+        &self,
+        context: &AppstoreRequestContext,
+        localizations: &[CategoryLocalizationInput],
+    ) -> AppstoreServiceResult<String> {
+        // Prefer the Simplified Chinese name, but fall back to any localization
+        // with ASCII content when the Chinese name slugifies to nothing (for
+        // example a pure-Chinese name next to an English translation).
+        let mut slug = localizations
+            .iter()
+            .find(|entry| entry.locale.eq_ignore_ascii_case("zh-CN"))
+            .map(|entry| slugify_category_code(entry.display_name.trim()))
+            .unwrap_or_default();
+        if slug.is_empty() {
+            slug = localizations
+                .iter()
+                .map(|entry| slugify_category_code(entry.display_name.trim()))
+                .find(|candidate| !candidate.is_empty())
+                .unwrap_or_default();
+        }
+        let base = if slug.is_empty() {
+            format!("cat-{}", short_id())
+        } else {
+            slug
+        };
+        for attempt in 0..5 {
+            let candidate = if attempt == 0 {
+                base.clone()
+            } else {
+                format!("{base}-{}", short_id())
+            };
+            if self
+                .repository
+                .find_category_by_code(context, &candidate)
+                .await?
+                .is_none()
+            {
+                return Ok(candidate);
+            }
+        }
+        Ok(format!("cat-{}", Uuid::new_v4().simple()))
+    }
+}
+
+fn short_id() -> String {
+    Uuid::new_v4().simple().to_string()[..8].to_string()
 }
 
 fn require_scope(context: &AppstoreRequestContext, required: &str) -> AppstoreServiceResult<()> {
@@ -532,11 +587,8 @@ where
         let limit = request.page_size.unwrap_or(20).clamp(1, 200);
         let categories = self
             .repository
-            .find_categories(context, request.cursor.as_deref(), limit + 1)
-            .await?
-            .into_iter()
-            .filter(|category| category.status == CategoryStatus::Active)
-            .collect::<Vec<_>>();
+            .find_active_categories(context, request.cursor.as_deref(), limit + 1)
+            .await?;
 
         let has_more = categories.len() > limit as usize;
         let categories: Vec<Category> = categories.into_iter().take(limit as usize).collect();
@@ -548,17 +600,26 @@ where
             None
         };
 
-        let mut result_categories = Vec::new();
-        for category in categories {
-            let localizations = self
-                .repository
-                .find_category_localizations(context, &category.id)
-                .await?;
-            result_categories.push(CategoryWithLocalizations {
-                category,
-                localizations,
-            });
-        }
+        let category_ids: Vec<CategoryId> = categories
+            .iter()
+            .map(|category| category.id.clone())
+            .collect();
+        let mut localizations_by_id = self
+            .repository
+            .find_category_localizations_for_ids(context, &category_ids)
+            .await?;
+        let result_categories = categories
+            .into_iter()
+            .map(|category| {
+                let localizations = localizations_by_id
+                    .remove(&category.id)
+                    .unwrap_or_default();
+                CategoryWithLocalizations {
+                    category,
+                    localizations,
+                }
+            })
+            .collect();
 
         Ok(CategoriesListResult::new(
             "appstore.catalog.categories.list",
@@ -605,22 +666,28 @@ where
         request: CategoryCreateRequest,
     ) -> AppstoreServiceResult<CategoryCreateResult> {
         require_scope(context, "appstore.catalog.admin")?;
-        if request.category_code.trim().is_empty() {
-            return Err(AppstoreServiceError::ValidationFailed(
-                "Category code is required".to_string(),
-            ));
-        }
-
-        let existing = self
-            .repository
-            .find_category_by_code(context, &request.category_code)
-            .await?;
-        if existing.is_some() {
-            return Err(AppstoreServiceError::AlreadyExists(format!(
-                "Category code already exists: {}",
-                request.category_code
-            )));
-        }
+        let requested_code = request
+            .category_code
+            .as_deref()
+            .map(str::trim)
+            .filter(|code| !code.is_empty());
+        let category_code = match requested_code {
+            Some(code) => {
+                let existing = self.repository.find_category_by_code(context, code).await?;
+                if existing.is_some() {
+                    return Err(AppstoreServiceError::AlreadyExists(format!(
+                        "Category code already exists: {code}"
+                    )));
+                }
+                code.to_string()
+            }
+            // The operator form no longer asks for a code; the backend derives
+            // one from the display name and keeps it unique.
+            None => {
+                self.auto_category_code(context, &request.localizations)
+                    .await?
+            }
+        };
 
         let now = Utc::now();
         let category_id = CategoryId::new(Uuid::new_v4().to_string());
@@ -645,7 +712,7 @@ where
         let category = Category {
             id: category_id.clone(),
             tenant_id: context.tenant_id.clone(),
-            category_code: request.category_code,
+            category_code,
             parent_category_id: request.parent_category_id,
             category_level,
             status: CategoryStatus::Active,
@@ -702,8 +769,21 @@ where
             })?;
 
         let mut updated_fields = Vec::new();
+        let previous_level = category.category_level;
 
         let requested_parent = request.parent_category_id.clone();
+        // Parent lookup, cycle detection, subtree height, the delete guard, and
+        // the descendant level shift all read one loaded tree instead of one
+        // repository round trip per ancestor or child.
+        let tree = if requested_parent.is_some()
+            || request.category_level.is_some()
+            || request.status.as_deref() == Some("deleted")
+        {
+            Some(self.load_all_categories(context).await?)
+        } else {
+            None
+        };
+
         let mut derived_level = None;
         if let Some(parent_id) = requested_parent.as_deref() {
             if parent_id == request.category_id {
@@ -711,37 +791,23 @@ where
                     "A category cannot be its own parent".to_string(),
                 ));
             }
-            let parent = self
-                .repository
-                .find_category_by_id(context, &CategoryId::new(parent_id.to_string()))
-                .await?
+            let categories = tree.as_deref().unwrap_or(&[]);
+            let parent = categories
+                .iter()
+                .find(|candidate| candidate.id.as_str() == parent_id)
                 .ok_or_else(|| {
                     AppstoreServiceError::ValidationFailed(format!(
                         "Parent category not found: {parent_id}"
                     ))
                 })?;
 
-            // Walk the ancestor chain so a re-parent cannot create a cycle.
-            let mut cursor = parent.parent_category_id.clone();
-            let mut seen = std::collections::HashSet::new();
-            while let Some(ancestor_id) = cursor {
-                if ancestor_id == request.category_id {
-                    return Err(AppstoreServiceError::ValidationFailed(
-                        "A category cannot be moved below its own descendant".to_string(),
-                    ));
-                }
-                if !seen.insert(ancestor_id.clone()) {
-                    break;
-                }
-                cursor = self
-                    .repository
-                    .find_category_by_id(context, &CategoryId::new(ancestor_id))
-                    .await?
-                    .and_then(|ancestor| ancestor.parent_category_id);
+            if category_is_descendant_of(categories, parent_id, category_id.as_str()) {
+                return Err(AppstoreServiceError::ValidationFailed(
+                    "A category cannot be moved below its own descendant".to_string(),
+                ));
             }
 
-            let categories = self.load_all_categories(context).await?;
-            let subtree_height = category_subtree_height(category_id.as_str(), &categories);
+            let subtree_height = category_subtree_height(category_id.as_str(), categories);
             if parent.category_level + subtree_height > CATEGORY_MAX_DEPTH {
                 return Err(AppstoreServiceError::ValidationFailed(format!(
                     "Category subtree cannot exceed {CATEGORY_MAX_DEPTH} levels"
@@ -762,14 +828,16 @@ where
                 updated_fields.push("category_level".to_string());
             }
         } else if let Some(level) = request.category_level {
-            let parent_level = if let Some(parent_id) = category.parent_category_id.clone() {
-                self.repository
-                    .find_category_by_id(context, &CategoryId::new(parent_id))
-                    .await?
-                    .map(|parent| parent.category_level)
-            } else {
-                None
-            };
+            let categories = tree.as_deref().unwrap_or(&[]);
+            let parent_level = category
+                .parent_category_id
+                .as_deref()
+                .and_then(|parent_id| {
+                    categories
+                        .iter()
+                        .find(|candidate| candidate.id.as_str() == parent_id)
+                })
+                .map(|parent| parent.category_level);
             category.category_level = derive_category_level(parent_level, Some(level))
                 .map_err(AppstoreServiceError::ValidationFailed)?;
             updated_fields.push("category_level".to_string());
@@ -792,6 +860,17 @@ where
                     status_str
                 ))
             })?;
+            // Soft-deleting a parent before its children turns each child into
+            // an orphan the cascade can only render as a root row.
+            if status == CategoryStatus::Deleted {
+                let categories = tree.as_deref().unwrap_or(&[]);
+                if category_has_children(categories, category_id.as_str()) {
+                    return Err(AppstoreServiceError::Conflict(
+                        "Category still has child categories; move or delete them first"
+                            .to_string(),
+                    ));
+                }
+            }
             category.status = status;
             updated_fields.push("status".to_string());
         }
@@ -799,6 +878,23 @@ where
         if !updated_fields.is_empty() {
             category.updated_at = Utc::now();
             self.repository.update_category(context, &category).await?;
+        }
+
+        // A re-parent or an explicit root level change moves the whole subtree;
+        // keep every descendant's stored level aligned with its structural
+        // depth instead of leaving grandchildren on the old level.
+        let level_delta = category.category_level - previous_level;
+        if level_delta != 0 {
+            if let Some(categories) = tree.as_deref() {
+                let levels = category_descendant_levels(
+                    categories,
+                    category_id.as_str(),
+                    category.category_level,
+                );
+                self.repository
+                    .update_category_levels(context, &levels)
+                    .await?;
+            }
         }
 
         let mut localizations = Vec::new();
@@ -1195,7 +1291,13 @@ where
         let limit = request.page_size.unwrap_or(20).clamp(1, 200);
         let categories = self
             .repository
-            .find_categories(context, request.cursor.as_deref(), limit + 1)
+            .find_category_children(
+                context,
+                request.parent_category_id.as_deref(),
+                request.root_only,
+                request.cursor.as_deref(),
+                limit + 1,
+            )
             .await?;
 
         let has_more = categories.len() > limit as usize;
@@ -1208,17 +1310,26 @@ where
             None
         };
 
-        let mut result_categories = Vec::new();
-        for category in categories {
-            let localizations = self
-                .repository
-                .find_category_localizations(context, &category.id)
-                .await?;
-            result_categories.push(CategoryWithLocalizations {
-                category,
-                localizations,
-            });
-        }
+        let category_ids: Vec<CategoryId> = categories
+            .iter()
+            .map(|category| category.id.clone())
+            .collect();
+        let mut localizations_by_id = self
+            .repository
+            .find_category_localizations_for_ids(context, &category_ids)
+            .await?;
+        let result_categories = categories
+            .into_iter()
+            .map(|category| {
+                let localizations = localizations_by_id
+                    .remove(&category.id)
+                    .unwrap_or_default();
+                CategoryWithLocalizations {
+                    category,
+                    localizations,
+                }
+            })
+            .collect();
 
         Ok(CategoriesListResult::new(
             "appstore.catalog.admin.categories.list",

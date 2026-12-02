@@ -59,12 +59,41 @@ pub trait CatalogRepositoryPort: Send + Sync {
         limit: i32,
     ) -> AppstoreServiceResult<Vec<Category>>;
 
+    /// Storefront listing: only active rows, filtered before pagination.
+    ///
+    /// Filtering `find_categories` after the page was cut dropped active rows
+    /// whenever an inactive category sat inside the limit window and could even
+    /// report `has_more = false` while active rows remained.
+    async fn find_active_categories(
+        &self,
+        context: &AppstoreRequestContext,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> AppstoreServiceResult<Vec<Category>>;
+
+    /// One page of the operator category tree scoped to a parent.
+    ///
+    /// `parent_id = Some(id)` lists the direct children; `root_only = true`
+    /// (with no parent) lists categories without a parent; both `None`/`false`
+    /// keeps the legacy flat listing. Deleted rows never appear.
+    async fn find_category_children(
+        &self,
+        context: &AppstoreRequestContext,
+        parent_id: Option<&str>,
+        root_only: bool,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> AppstoreServiceResult<Vec<Category>>;
+
     async fn find_category_by_id(
         &self,
         context: &AppstoreRequestContext,
         category_id: &CategoryId,
     ) -> AppstoreServiceResult<Option<Category>>;
 
+    /// Includes soft-deleted rows because `(tenant, category_code)` stays
+    /// unique across the whole table; the create path uses this for its
+    /// uniqueness pre-check.
     async fn find_category_by_code(
         &self,
         context: &AppstoreRequestContext,
@@ -77,6 +106,19 @@ pub trait CatalogRepositoryPort: Send + Sync {
         category_id: &CategoryId,
     ) -> AppstoreServiceResult<Vec<CategoryLocalization>>;
 
+    /// Localizations for many categories in one query.
+    ///
+    /// A list page with 200 rows used to issue one localization query per row;
+    /// the cascade's per-level paging made that N+1 visible again, so list
+    /// readers group one batched answer instead.
+    async fn find_category_localizations_for_ids(
+        &self,
+        context: &AppstoreRequestContext,
+        category_ids: &[CategoryId],
+    ) -> AppstoreServiceResult<
+        std::collections::HashMap<CategoryId, Vec<CategoryLocalization>>,
+    >;
+
     async fn insert_category(
         &self,
         context: &AppstoreRequestContext,
@@ -87,6 +129,16 @@ pub trait CatalogRepositoryPort: Send + Sync {
         &self,
         context: &AppstoreRequestContext,
         category: &Category,
+    ) -> AppstoreServiceResult<()>;
+
+    /// Persist the recalculated levels of a moved subtree in one transaction.
+    ///
+    /// A re-parent shifts every descendant by the same delta; writing them
+    /// individually would leave the tree half-shifted when one row fails.
+    async fn update_category_levels(
+        &self,
+        context: &AppstoreRequestContext,
+        levels: &[(String, i32)],
     ) -> AppstoreServiceResult<()>;
 
     async fn upsert_category_localization(

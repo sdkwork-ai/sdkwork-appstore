@@ -276,6 +276,34 @@ function createPageLoaders(getClient: () => AppstoreAppClient) {
   }
 
   /**
+   * Every active category, paged to exhaustion.
+   *
+   * The home rail used to request only the first 10 rows; the storefront has
+   * 20 seeded categories, so the mini-program silently dropped the rest and
+   * diverged from the PC category list. Read the full catalog with the same
+   * 200-row page the PC uses, then follow the cursor for larger catalogs.
+   */
+  async function listAllCategories(): Promise<Array<Record<string, unknown>>> {
+    const categories: Array<Record<string, unknown>> = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 50; page += 1) {
+      const result = await getClient().catalog.listCategories({
+        limit: 200,
+        locale: 'zh-CN',
+        ...(cursor ? { cursor } : {}),
+      });
+      const rows = ((result.items ?? []) as unknown[]) as Array<Record<string, unknown>>;
+      categories.push(...rows);
+      const nextCursor = result.pageInfo?.nextCursor ?? undefined;
+      if (!nextCursor || rows.length === 0 || nextCursor === cursor) {
+        break;
+      }
+      cursor = nextCursor;
+    }
+    return categories;
+  }
+
+  /**
    * Resolve raw listing references into display rows, keyed by both the
    * listing slug and the listing id, so domain rows carrying either shape
    * (library `listingId`, ranking snapshot ids) find their display card.
@@ -434,12 +462,10 @@ function createPageLoaders(getClient: () => AppstoreAppClient) {
       events: Array<{ id: string; title: string; endsAt: string }>;
       recommendations: ListingRow[];
     }> {
-      const [home, categoriesPage, collectionsPage, eventsPage, recommendationsPage] =
+      const [home, categoryItems, collectionsPage, eventsPage, recommendationsPage] =
         await Promise.all([
           getClient().catalog.getHome().catch(() => undefined),
-          getClient().catalog
-            .listCategories({ limit: 10, locale: 'zh-CN' })
-            .catch(() => undefined),
+          listAllCategories().catch(() => []),
           getClient().catalog
             .listCollections({ limit: 8 })
             .catch(() => undefined),
@@ -465,9 +491,7 @@ function createPageLoaders(getClient: () => AppstoreAppClient) {
       const heroPage = await searchListings({ ids: heroIds, limit: heroIds.length }).catch(
         () => ({ rows: [], nextCursor: undefined }),
       );
-      const categoriesPageItems = ((categoriesPage?.items ?? []) as unknown) as Array<
-        Record<string, unknown>
-      >;
+      const categoriesPageItems = categoryItems;
       const collectionItems = ((collectionsPage?.items ?? []) as unknown) as Array<
         Record<string, unknown>
       >;

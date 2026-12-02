@@ -6,6 +6,7 @@ use sdkwork_appstore_publisher_service::domain::models::*;
 use sdkwork_appstore_publisher_service::ports::repository::PublisherRepositoryPort;
 
 use sdkwork_appstore_catalog_service::context::AppstoreRequestContext as CatalogRequestContext;
+use sdkwork_appstore_catalog_service::domain::models::CategoryId;
 use sdkwork_appstore_catalog_service::ports::repository::CatalogRepositoryPort;
 use sdkwork_appstore_release_service::context::AppstoreRequestContext as ReleaseRequestContext;
 use sdkwork_appstore_release_service::domain::models::{
@@ -1136,4 +1137,206 @@ async fn test_categories_follow_sort_order_with_composite_cursor() {
         .await
         .unwrap();
     assert_eq!(row.get::<i64, _>("total"), 5);
+}
+
+#[tokio::test]
+async fn test_category_children_scope_pages_one_parent_at_a_time() {
+    let pool = setup_db().await;
+    let repo = SqlxCatalogRepository::new(appstore_db(&pool));
+    let ctx = CatalogRequestContext::tenant_scoped("100001", "req-children");
+    let now = Utc::now().to_rfc3339();
+
+    for (id, code, parent_id, sort_order) in [
+        ("cat-root-1", "root-one", None, 10),
+        ("cat-root-2", "root-two", None, 20),
+        ("cat-child-a", "child-a", Some("cat-root-1"), 10),
+        ("cat-child-b", "child-b", Some("cat-root-1"), 20),
+        ("cat-child-c", "child-c", Some("cat-root-2"), 10),
+    ] {
+        sqlx::query(
+            "INSERT INTO appstore_category \
+             (id, tenant_id, category_code, parent_category_id, category_level, category_status, \
+              sort_order, icon_media_resource_id, created_at, updated_at) \
+             VALUES (?, '100001', ?, ?, 1, 'active', ?, NULL, ?, ?)",
+        )
+        .bind(id)
+        .bind(code)
+        .bind(parent_id)
+        .bind(sort_order)
+        .bind(&now)
+        .bind(&now)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    let roots = repo
+        .find_category_children(&ctx, None, true, None, 10)
+        .await
+        .unwrap();
+    assert_eq!(
+        roots
+            .iter()
+            .map(|category| category.category_code.as_str())
+            .collect::<Vec<_>>(),
+        vec!["root-one", "root-two"]
+    );
+
+    let children = repo
+        .find_category_children(&ctx, Some("cat-root-1"), false, None, 10)
+        .await
+        .unwrap();
+    assert_eq!(
+        children
+            .iter()
+            .map(|category| category.category_code.as_str())
+            .collect::<Vec<_>>(),
+        vec!["child-a", "child-b"]
+    );
+
+    let first = repo
+        .find_category_children(&ctx, Some("cat-root-1"), false, None, 1)
+        .await
+        .unwrap();
+    assert_eq!(first.len(), 1);
+    let cursor = format!("{}:{}", first[0].sort_order, first[0].id.as_str());
+    let second = repo
+        .find_category_children(&ctx, Some("cat-root-1"), false, Some(cursor.as_str()), 1)
+        .await
+        .unwrap();
+    assert_eq!(second[0].category_code, "child-b");
+
+    let all = repo
+        .find_category_children(&ctx, None, false, None, 10)
+        .await
+        .unwrap();
+    assert_eq!(all.len(), 5, "no scope keeps the legacy flat listing");
+}
+
+#[tokio::test]
+async fn test_category_localizations_batch_groups_by_category() {
+    let pool = setup_db().await;
+    let repo = SqlxCatalogRepository::new(appstore_db(&pool));
+    let ctx = CatalogRequestContext::tenant_scoped("100001", "req-batch-loc");
+    let now = Utc::now().to_rfc3339();
+
+    for (id, code) in [("cat-a", "alpha"), ("cat-b", "bravo")] {
+        sqlx::query(
+            "INSERT INTO appstore_category \
+             (id, tenant_id, category_code, parent_category_id, category_level, category_status, \
+              sort_order, icon_media_resource_id, created_at, updated_at) \
+             VALUES (?, '100001', ?, NULL, 1, 'active', 0, NULL, ?, ?)",
+        )
+        .bind(id)
+        .bind(code)
+        .bind(&now)
+        .bind(&now)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    for (id, category_id, locale, display_name) in [
+        ("loc-a-zh", "cat-a", "zh-CN", "甲"),
+        ("loc-a-en", "cat-a", "en-US", "A"),
+        ("loc-b-zh", "cat-b", "zh-CN", "乙"),
+    ] {
+        sqlx::query(
+            "INSERT INTO appstore_category_localization \
+             (id, tenant_id, category_id, locale, display_name, created_at, updated_at) \
+             VALUES (?, '100001', ?, ?, ?, ?, ?)",
+        )
+        .bind(id)
+        .bind(category_id)
+        .bind(locale)
+        .bind(display_name)
+        .bind(&now)
+        .bind(&now)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    let grouped = repo
+        .find_category_localizations_for_ids(
+            &ctx,
+            &[
+                CategoryId::new("cat-a"),
+                CategoryId::new("cat-b"),
+                CategoryId::new("missing"),
+            ],
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(grouped.len(), 2);
+    assert_eq!(grouped.get(&CategoryId::new("cat-a")).unwrap().len(), 2);
+    assert_eq!(grouped.get(&CategoryId::new("cat-b")).unwrap().len(), 1);
+    assert!(!grouped.contains_key(&CategoryId::new("missing")));
+    assert!(repo
+        .find_category_localizations_for_ids(&ctx, &[])
+        .await
+        .unwrap()
+        .is_empty());
+}
+
+#[tokio::test]
+async fn test_active_category_paging_does_not_drop_active_rows() {
+    let pool = setup_db().await;
+    let repo = SqlxCatalogRepository::new(appstore_db(&pool));
+    let ctx = CatalogRequestContext::tenant_scoped("100001", "req-active-categories");
+    let now = Utc::now().to_rfc3339();
+
+    for (id, code, sort_order, status) in [
+        ("cat-a", "alpha", 10, "active"),
+        ("cat-gap", "gap", 20, "inactive"),
+        ("cat-b", "bravo", 30, "active"),
+        ("cat-c", "charlie", 40, "active"),
+    ] {
+        sqlx::query(
+            "INSERT INTO appstore_category \
+             (id, tenant_id, category_code, parent_category_id, category_level, category_status, \
+              sort_order, icon_media_resource_id, created_at, updated_at) \
+             VALUES (?, '100001', ?, NULL, 1, ?, ?, NULL, ?, ?)",
+        )
+        .bind(id)
+        .bind(code)
+        .bind(status)
+        .bind(sort_order)
+        .bind(&now)
+        .bind(&now)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    // The legacy flat query would hand the service [alpha, gap]; filtering that
+    // page in memory loses bravo and can stop the cursor before charlie.
+    let flat = repo.find_categories(&ctx, None, 2).await.unwrap();
+    assert_eq!(
+        flat.iter()
+            .map(|category| category.category_code.as_str())
+            .collect::<Vec<_>>(),
+        vec!["alpha", "gap"]
+    );
+
+    let first = repo.find_active_categories(&ctx, None, 2).await.unwrap();
+    assert_eq!(
+        first
+            .iter()
+            .map(|category| category.category_code.as_str())
+            .collect::<Vec<_>>(),
+        vec!["alpha", "bravo"]
+    );
+    let cursor = format!("{}:{}", first[1].sort_order, first[1].id.as_str());
+    let second = repo
+        .find_active_categories(&ctx, Some(cursor.as_str()), 2)
+        .await
+        .unwrap();
+    assert_eq!(
+        second
+            .iter()
+            .map(|category| category.category_code.as_str())
+            .collect::<Vec<_>>(),
+        vec!["charlie"]
+    );
 }

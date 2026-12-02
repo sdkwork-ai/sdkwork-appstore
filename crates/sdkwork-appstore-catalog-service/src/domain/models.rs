@@ -223,6 +223,35 @@ pub struct Category {
 /// The storefront taxonomy is a five-level tree.
 pub const CATEGORY_MAX_DEPTH: i32 = 5;
 
+/// Derive a readable category code from an operator-visible name.
+///
+/// The code is a stable internal identifier, so only ASCII lowercase letters,
+/// digits, and hyphens survive; a name with no ASCII content yields an empty
+/// string and the caller falls back to a generated id. The result is capped at
+/// 48 characters so a numeric/random collision suffix still fits the 64-char
+/// code limit.
+pub fn slugify_category_code(name: &str) -> String {
+    let mut slug = String::new();
+    let mut last_dash = false;
+    for character in name.chars() {
+        let lower = character.to_ascii_lowercase();
+        if lower.is_ascii_alphanumeric() {
+            if slug.len() >= 48 {
+                break;
+            }
+            slug.push(lower);
+            last_dash = false;
+        } else if (character == ' ' || character == '-' || character == '_' || character == '.')
+            && !slug.is_empty()
+            && !last_dash
+        {
+            slug.push('-');
+            last_dash = true;
+        }
+    }
+    slug.trim_matches('-').to_string()
+}
+
 /// Derive the only legal level for a category from its parent.
 ///
 /// Root categories stay at level 1 unless the caller explicitly asks for
@@ -299,6 +328,83 @@ pub fn category_subtree_height(root_id: &str, categories: &[Category]) -> i32 {
     }
 
     visit(root_id, &children, &mut std::collections::HashSet::new())
+}
+
+/// `true` when `candidate_id` is `ancestor_id` or lives somewhere below it.
+///
+/// Used before a re-parent: moving a node below one of its own descendants
+/// would detach that subtree from the tree and create a cycle. The walk guards
+/// a pre-existing corrupt cycle so validation itself cannot hang.
+pub fn category_is_descendant_of(
+    categories: &[Category],
+    candidate_id: &str,
+    ancestor_id: &str,
+) -> bool {
+    if candidate_id == ancestor_id {
+        return true;
+    }
+    let by_id: std::collections::HashMap<&str, &Category> = categories
+        .iter()
+        .map(|category| (category.id.as_str(), category))
+        .collect();
+    let mut current = by_id.get(candidate_id).copied();
+    let mut seen = std::collections::HashSet::new();
+    while let Some(category) = current {
+        if !seen.insert(category.id.as_str()) {
+            return false;
+        }
+        match category.parent_category_id.as_deref() {
+            Some(parent_id) if parent_id == ancestor_id => return true,
+            Some(parent_id) => current = by_id.get(parent_id).copied(),
+            None => return false,
+        }
+    }
+    false
+}
+
+/// `true` when a non-deleted category still names `category_id` as its parent.
+///
+/// Soft-deleting a parent before its children turns every child into an orphan
+/// that the operator console can only render as a root row.
+pub fn category_has_children(categories: &[Category], category_id: &str) -> bool {
+    categories
+        .iter()
+        .any(|category| category.parent_category_id.as_deref() == Some(category_id))
+}
+
+/// Descendant ids with the level each should carry after a subtree move.
+///
+/// `root_id` is excluded because the caller updates the moved row itself. The
+/// level is recomputed from the structural depth below the moved root, so a
+/// re-parent both shifts the subtree and repairs any legacy row whose stored
+/// level had already drifted from the tree.
+pub fn category_descendant_levels(
+    categories: &[Category],
+    root_id: &str,
+    root_level: i32,
+) -> Vec<(String, i32)> {
+    let mut children: std::collections::HashMap<&str, Vec<&Category>> =
+        std::collections::HashMap::new();
+    for category in categories {
+        if let Some(parent_id) = category.parent_category_id.as_deref() {
+            children.entry(parent_id).or_default().push(category);
+        }
+    }
+
+    let mut levels = Vec::new();
+    let mut visited = std::collections::HashSet::new();
+    let mut stack = vec![(root_id.to_string(), root_level)];
+    while let Some((id, level)) = stack.pop() {
+        if !visited.insert(id.clone()) {
+            continue;
+        }
+        for child in children.get(id.as_str()).into_iter().flatten() {
+            let child_level = level + 1;
+            levels.push((child.id.as_str().to_string(), child_level));
+            stack.push((child.id.as_str().to_string(), child_level));
+        }
+    }
+    levels
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -609,8 +715,9 @@ pub struct Feedback {
 #[cfg(test)]
 mod category_level_tests {
     use super::{
-        category_subtree_height, derive_category_level, Category, CategoryId, CategoryStatus,
-        CATEGORY_MAX_DEPTH,
+        category_descendant_levels, category_has_children, category_is_descendant_of,
+        category_subtree_height, derive_category_level, slugify_category_code, Category, CategoryId,
+        CategoryStatus, CATEGORY_MAX_DEPTH,
     };
 
     fn category(id: &str, parent_id: Option<&str>) -> Category {
@@ -655,5 +762,58 @@ mod category_level_tests {
         assert_eq!(category_subtree_height("root", &categories), 3);
         assert_eq!(category_subtree_height("grandchild", &categories), 1);
         assert_eq!(category_subtree_height("missing", &categories), 0);
+    }
+
+    #[test]
+    fn descendant_levels_shift_with_a_re_parented_subtree() {
+        let mut categories = [
+            category("root", None),
+            category("child", Some("root")),
+            category("grandchild", Some("child")),
+            category("other", None),
+        ];
+        categories[1].category_level = 2;
+        categories[2].category_level = 3;
+
+        let shifted = category_descendant_levels(&categories, "root", 2);
+
+        assert!(shifted.contains(&("child".to_string(), 3)));
+        assert!(shifted.contains(&("grandchild".to_string(), 4)));
+        assert!(!shifted.iter().any(|(id, _)| id == "root"));
+        assert!(category_descendant_levels(&categories, "grandchild", 2).is_empty());
+    }
+
+    #[test]
+    fn descendant_walk_survives_a_corrupt_cycle() {
+        let categories = [
+            category("a", Some("b")),
+            category("b", Some("a")),
+        ];
+
+        assert!(category_is_descendant_of(&categories, "a", "b"));
+        assert!(!category_is_descendant_of(&categories, "a", "missing"));
+        assert_eq!(category_descendant_levels(&categories, "a", 1).len(), 2);
+    }
+
+    #[test]
+    fn delete_guard_sees_children_at_any_depth() {
+        let categories = [
+            category("root", None),
+            category("child", Some("root")),
+            category("grandchild", Some("child")),
+        ];
+
+        assert!(category_has_children(&categories, "root"));
+        assert!(category_has_children(&categories, "child"));
+        assert!(!category_has_children(&categories, "grandchild"));
+    }
+
+    #[test]
+    fn auto_codes_slugify_ascii_names_and_skip_non_ascii() {
+        assert_eq!(slugify_category_code("AI Assistants"), "ai-assistants");
+        assert_eq!(slugify_category_code("  AI__Tools..v2  "), "ai-tools-v2");
+        assert_eq!(slugify_category_code("AI 助手与对话"), "ai");
+        assert_eq!(slugify_category_code("工具"), "");
+        assert!(slugify_category_code(&"a".repeat(80)).len() <= 48);
     }
 }

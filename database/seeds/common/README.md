@@ -32,3 +32,19 @@ Every seeded application must be fully deliverable after the standard profile:
 Each artifact must be `verified`, carry a Drive node, a 64-hex SHA-256, a byte size, a MIME type, a minimum OS version, a CDN URL, SBOM/provenance references, a download grant, and belong to a published release. Artifact digests must be unique. Re-run the per-app audit after changing `010`, `013`, `016`, or `018`.
 
 Run `node database/seeds/.audit-seeds.mjs` or `pnpm run db:audit-seeds` to verify listing/release/catalog/download reference integrity and non-empty storefront content.
+
+## Category taxonomy contract
+
+`003`, `004`, `015`, and `017` own one canonical storefront taxonomy of 20
+top-level categories, shared by the App Store admin, the PC/H5 storefront, and
+the WeChat mini-program category rail. Every category must keep both `zh-CN`
+and `en-US` localizations, a unique code and sort order, and the same hierarchy
+on every re-seed. Run the category-only regression:
+
+```bash
+pnpm run db:audit-categories
+```
+
+The audit fails when a category is added, renamed, dropped, re-parented, or
+left without one of the two active locales; it also rejects conflicting
+duplicate ids/codes and duplicate sort orders.

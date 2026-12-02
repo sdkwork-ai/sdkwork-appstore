@@ -460,7 +460,10 @@ function HeaderCreateMenu() {
 
 export function HomePage() {
   const { data: homeFeed, loading: feedLoading, error: feedError, execute: feedExecute } = useHomeFeed();
-  const { data: categories, loading: categoriesLoading, error: categoriesError, execute: categoriesExecute } = useCategories(12);
+  // Keep the H5 home category rail aligned with the PC storefront and the
+  // WeChat mini-program: the full seeded taxonomy (20 categories), not a
+  // truncated first window.
+  const { data: categories, loading: categoriesLoading, error: categoriesError, execute: categoriesExecute } = useCategories(200);
   const { data: recommendations, loading: recLoading, error: recError, execute: recExecute } = useRecommendations(12);
   const { data: collections, loading: collectionsLoading, error: collectionsError, execute: collectionsExecute } = useCollections(8);
   const { data: events, loading: eventsLoading, error: eventsError, execute: eventsExecute } = useActiveEvents(6);

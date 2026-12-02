@@ -75,6 +75,8 @@ export class CatalogAppstoreCatalogCollectionsApi {
 export interface CatalogAppstoreCatalogAdminCategoriesListParams {
   cursor?: string;
   pageSize?: number;
+  parentCategoryId?: string;
+  rootOnly?: boolean;
 }
 
 export class CatalogAppstoreCatalogAdminCategoriesApi {
@@ -90,6 +92,8 @@ export class CatalogAppstoreCatalogAdminCategoriesApi {
     const query = buildQueryString([
       { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
       { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+      { name: 'parent_category_id', value: params?.parentCategoryId, style: 'form', explode: true, allowReserved: false },
+      { name: 'root_only', value: params?.rootOnly, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<SdkWorkPageData>(appendQueryString(backendApiPath(`/appstore/catalog/categories`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }

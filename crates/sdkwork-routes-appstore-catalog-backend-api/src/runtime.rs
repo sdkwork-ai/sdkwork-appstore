@@ -63,7 +63,7 @@ struct FeaturedUpsertBody {
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CategoryCreateBody {
-    category_code: String,
+    category_code: Option<String>,
     parent_category_id: Option<String>,
     category_level: Option<i32>,
     sort_order: Option<i32>,
@@ -83,10 +83,17 @@ struct CategoryUpdateBody {
 }
 
 #[derive(Debug, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 struct AdminListQuery {
     cursor: Option<String>,
     page_size: Option<i32>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct AdminCategoriesListQuery {
+    cursor: Option<String>,
+    page_size: Option<i32>,
+    parent_category_id: Option<String>,
+    root_only: Option<bool>,
 }
 
 pub fn routes() -> Router<AppState> {
@@ -124,14 +131,21 @@ pub fn routes() -> Router<AppState> {
 async fn admin_categories_list(
     State(state): State<AppState>,
     context: Option<Extension<WebRequestContext>>,
-    Query(query): Query<AdminListQuery>,
+    Query(query): Query<AdminCategoriesListQuery>,
 ) -> Response {
     let ctx = match to_catalog_context_auth(context.as_ref()) {
         Ok(ctx) => ctx,
         Err(resp) => return resp,
     };
-    match catalog_admin_categories_list(&state.catalog_service, &ctx, query.cursor, query.page_size)
-        .await
+    match catalog_admin_categories_list(
+        &state.catalog_service,
+        &ctx,
+        query.cursor,
+        query.page_size,
+        query.parent_category_id,
+        query.root_only,
+    )
+    .await
     {
         Ok(result) => ok_page(
             context.as_ref(),

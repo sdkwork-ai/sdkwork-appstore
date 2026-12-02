@@ -421,24 +421,57 @@ const readArg = (name, fallback) => {
 };
 const deploymentProfile = readArg("--deployment-profile", "standalone");
 const environment = readArg("--environment", "development");
-const profileId = \`\${deploymentProfile}.\${environment}\`;
+const requestedProfileId = \`\${deploymentProfile}.\${environment}\`;
 
 const source = path.join(
   root,
   "config/mini-program",
-  \`runtime-env.\${profileId}.json\`,
+  \`runtime-env.\${requestedProfileId}.json\`,
 );
 if (!fs.existsSync(source)) {
-  throw new Error(\`missing runtime env config: \${profileId}\`);
+  throw new Error(\`missing runtime env config: \${requestedProfileId}\`);
 }
 const env = JSON.parse(fs.readFileSync(source, "utf8"));
+
+// Profile files are materialized by the workspace client-env pipeline, which
+// writes canonical SDKWORK_* keys (no camelCase aliases). Accept both shapes
+// and derive the app-api base URL from the deployment index when the profile
+// file carries no explicit URL, so a materialized profile never builds an
+// empty runtime document.
+const profileId = env.profileId ?? env.SDKWORK_PROFILE_ID ?? requestedProfileId;
+const environmentName = env.SDKWORK_ENVIRONMENT ?? environment;
+let appstoreAppApiBaseUrl =
+  env.appstoreAppApiBaseUrl ?? env.SDKWORK_APPSTORE_APP_API_BASE_URL;
+if (!appstoreAppApiBaseUrl) {
+  const componentConfigPath = path.join(root, "etc/sdkwork.deployment.config.json");
+  const componentConfig = JSON.parse(fs.readFileSync(componentConfigPath, "utf8"));
+  const parentConfigPath = path.resolve(
+    path.dirname(componentConfigPath),
+    componentConfig.parentDeploymentConfig,
+  );
+  const deployment = JSON.parse(fs.readFileSync(parentConfigPath, "utf8"));
+  const environmentConfig = deployment.environments?.[environmentName];
+  const origin =
+    deploymentProfile === "cloud"
+      ? String(environmentConfig?.cloudApiBaseUrl ?? "").split(";")[0]
+      : environmentConfig?.applicationOrigin;
+  if (!origin) {
+    throw new Error(
+      "cannot derive the app-api base URL for " +
+        profileId +
+        ": no applicationOrigin/cloudApiBaseUrl in " +
+        parentConfigPath,
+    );
+  }
+  appstoreAppApiBaseUrl = origin.replace(/\\/+$/u, "") + "/app/v3/api";
+}
 
 fs.mkdirSync(path.join(root, "src/runtime"), { recursive: true });
 
 const define = {
   __SDKWORK_RUNTIME_ENV__: JSON.stringify({
-    SDKWORK_PROFILE_ID: env.profileId,
-    SDKWORK_APPSTORE_APP_API_BASE_URL: env.appstoreAppApiBaseUrl,
+    SDKWORK_PROFILE_ID: profileId,
+    SDKWORK_APPSTORE_APP_API_BASE_URL: appstoreAppApiBaseUrl,
   }),
 };
 
@@ -456,8 +489,8 @@ fs.writeFileSync(
   path.join(root, "src/runtime/runtime-env.js"),
   \`module.exports = \${JSON.stringify(
     {
-      SDKWORK_PROFILE_ID: env.profileId,
-      SDKWORK_APPSTORE_APP_API_BASE_URL: env.appstoreAppApiBaseUrl,
+      SDKWORK_PROFILE_ID: profileId,
+      SDKWORK_APPSTORE_APP_API_BASE_URL: appstoreAppApiBaseUrl,
     },
     null,
     2,

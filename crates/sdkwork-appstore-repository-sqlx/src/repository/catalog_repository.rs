@@ -184,6 +184,136 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .map_err(AppstoreServiceError::Internal)
     }
 
+    async fn find_category_children(
+        &self,
+        context: &AppstoreRequestContext,
+        parent_id: Option<&str>,
+        root_only: bool,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> Result<Vec<Category>, AppstoreServiceError> {
+        // The operator cascade pages one level at a time: roots first, then the
+        // direct children of the selected node. `(sort_order, id)` stays the
+        // strict cursor order inside that scope.
+        let scope = if root_only {
+            "parent_category_id IS NULL"
+        } else if parent_id.is_some() {
+            "parent_category_id = ?"
+        } else {
+            "1 = 1"
+        };
+        let rows = if let Some(cursor_value) = cursor {
+            let (cursor_sort_order, cursor_id) = parse_category_cursor(cursor_value);
+            let mut query = self.db.query_as::<CategoryRow>(&format!(
+                r#"
+                SELECT {}
+                FROM appstore_category
+                WHERE tenant_id = ? AND category_status != 'deleted' AND {scope}
+                  AND (sort_order > ? OR (sort_order = ? AND id > ?))
+                ORDER BY sort_order ASC, id ASC
+                LIMIT ?
+                "#,
+                columns_csv(APPSTORE_CATEGORY_COLUMNS)
+            ));
+            query = query.bind(&context.tenant_id);
+            if let Some(parent_id) = parent_id {
+                if !root_only {
+                    query = query.bind(parent_id);
+                }
+            }
+            query
+                .bind(cursor_sort_order)
+                .bind(cursor_sort_order)
+                .bind(cursor_id)
+                .bind(limit)
+                .fetch_all(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?
+        } else {
+            let mut query = self.db.query_as::<CategoryRow>(&format!(
+                r#"
+                SELECT {}
+                FROM appstore_category
+                WHERE tenant_id = ? AND category_status != 'deleted' AND {scope}
+                ORDER BY sort_order ASC, id ASC
+                LIMIT ?
+                "#,
+                columns_csv(APPSTORE_CATEGORY_COLUMNS)
+            ));
+            query = query.bind(&context.tenant_id);
+            if let Some(parent_id) = parent_id {
+                if !root_only {
+                    query = query.bind(parent_id);
+                }
+            }
+            query
+                .bind(limit)
+                .fetch_all(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?
+        };
+
+        rows.into_iter()
+            .map(map_category_row_to_domain)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn find_active_categories(
+        &self,
+        context: &AppstoreRequestContext,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> Result<Vec<Category>, AppstoreServiceError> {
+        // Storefront paging must apply the status filter in SQL; filtering the
+        // page after LIMIT discards active rows and corrupts the cursor.
+        let rows = if let Some(cursor_value) = cursor {
+            let (cursor_sort_order, cursor_id) = parse_category_cursor(cursor_value);
+            self.db
+                .query_as::<CategoryRow>(&format!(
+                    r#"
+                SELECT {}
+                FROM appstore_category
+                WHERE tenant_id = ? AND category_status = 'active'
+                  AND (sort_order > ? OR (sort_order = ? AND id > ?))
+                ORDER BY sort_order ASC, id ASC
+                LIMIT ?
+                "#,
+                    columns_csv(APPSTORE_CATEGORY_COLUMNS)
+                ))
+                .bind(&context.tenant_id)
+                .bind(cursor_sort_order)
+                .bind(cursor_sort_order)
+                .bind(cursor_id)
+                .bind(limit)
+                .fetch_all(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?
+        } else {
+            self.db
+                .query_as::<CategoryRow>(&format!(
+                    r#"
+                SELECT {}
+                FROM appstore_category
+                WHERE tenant_id = ? AND category_status = 'active'
+                ORDER BY sort_order ASC, id ASC
+                LIMIT ?
+                "#,
+                    columns_csv(APPSTORE_CATEGORY_COLUMNS)
+                ))
+                .bind(&context.tenant_id)
+                .bind(limit)
+                .fetch_all(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?
+        };
+
+        rows.into_iter()
+            .map(map_category_row_to_domain)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppstoreServiceError::Internal)
+    }
+
     async fn find_category_by_id(
         &self,
         context: &AppstoreRequestContext,
@@ -221,7 +351,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_category
-            WHERE category_code = ? AND tenant_id = ? AND category_status != 'deleted'
+            WHERE category_code = ? AND tenant_id = ?
             "#,
                 columns_csv(APPSTORE_CATEGORY_COLUMNS)
             ))
@@ -261,6 +391,51 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .map(map_category_localization_row_to_domain)
             .collect::<Result<Vec<_>, _>>()
             .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn find_category_localizations_for_ids(
+        &self,
+        context: &AppstoreRequestContext,
+        category_ids: &[CategoryId],
+    ) -> Result<
+        std::collections::HashMap<CategoryId, Vec<CategoryLocalization>>,
+        AppstoreServiceError,
+    > {
+        if category_ids.is_empty() {
+            return Ok(std::collections::HashMap::new());
+        }
+        let placeholders = vec!["?"; category_ids.len()].join(", ");
+        let mut query = self
+            .db
+            .query_as::<CategoryLocalizationRow>(&format!(
+                r#"
+            SELECT {}
+            FROM appstore_category_localization
+            WHERE tenant_id = ? AND category_id IN ({placeholders})
+            ORDER BY category_id ASC, locale ASC
+            "#,
+                columns_csv(APPSTORE_CATEGORY_LOCALIZATION_COLUMNS)
+            ))
+            .bind(&context.tenant_id);
+        for category_id in category_ids {
+            query = query.bind(category_id.as_str());
+        }
+        let rows = query
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+
+        let mut grouped: std::collections::HashMap<CategoryId, Vec<CategoryLocalization>> =
+            std::collections::HashMap::new();
+        for row in rows {
+            let localization = map_category_localization_row_to_domain(row)
+                .map_err(AppstoreServiceError::Internal)?;
+            grouped
+                .entry(localization.category_id.clone())
+                .or_default()
+                .push(localization);
+        }
+        Ok(grouped)
     }
 
     async fn insert_category(
@@ -325,6 +500,43 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
 
+        Ok(())
+    }
+
+    async fn update_category_levels(
+        &self,
+        context: &AppstoreRequestContext,
+        levels: &[(String, i32)],
+    ) -> Result<(), AppstoreServiceError> {
+        if levels.is_empty() {
+            return Ok(());
+        }
+        let mut tx = self
+            .db
+            .begin()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        let now = chrono::Utc::now();
+        for (category_id, level) in levels {
+            self.db
+                .query(
+                    r#"
+                UPDATE appstore_category
+                SET category_level = ?, updated_at = ?
+                WHERE id = ? AND tenant_id = ? AND category_status != 'deleted'
+                "#,
+                )
+                .bind(level)
+                .bind(now)
+                .bind(category_id)
+                .bind(&context.tenant_id)
+                .execute_tx(&mut tx)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        }
+        tx.commit()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
         Ok(())
     }
 

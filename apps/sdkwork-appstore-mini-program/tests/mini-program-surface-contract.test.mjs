@@ -151,11 +151,56 @@ test("every configured runtime profile declares an app-api base URL", () => {
     const filePath = path.join(configDir, `runtime-env.${profileId}.json`);
     assert.ok(existsSync(filePath), `missing runtime env config: ${profileId}`);
     const env = JSON.parse(readFileSync(filePath, "utf8"));
-    assert.equal(env.profileId, profileId);
-    assert.match(
-      env.appstoreAppApiBaseUrl ?? "",
-      /\/app\/v3\/api$/u,
-      `${profileId} app-api base URL must keep the /app/v3/api suffix`,
+    // The workspace client-env pipeline writes the canonical SDKWORK_* shape;
+    // the scaffold's older camelCase shape stays accepted for compatibility.
+    assert.equal(env.profileId ?? env.SDKWORK_PROFILE_ID, profileId);
+    const declared = env.appstoreAppApiBaseUrl ?? env.SDKWORK_APPSTORE_APP_API_BASE_URL;
+    if (declared) {
+      assert.match(
+        declared,
+        /\/app\/v3\/api$/u,
+        `${profileId} app-api base URL must keep the /app/v3/api suffix`,
+      );
+      continue;
+    }
+    // A materialized profile may omit the URL; the runtime build derives it
+    // from the deployment index, so the environment must expose an origin.
+    const componentPath = path.join(ROOT, "etc/sdkwork.deployment.config.json");
+    const component = JSON.parse(readFileSync(componentPath, "utf8"));
+    const index = JSON.parse(
+      readFileSync(
+        path.resolve(path.dirname(componentPath), component.parentDeploymentConfig),
+        "utf8",
+      ),
+    );
+    const [deploymentProfile, environment] = profileId.split(".");
+    const environmentConfig = index.environments?.[environment];
+    const origin =
+      deploymentProfile === "cloud"
+        ? String(environmentConfig?.cloudApiBaseUrl ?? "").split(";")[0]
+        : environmentConfig?.applicationOrigin;
+    assert.ok(
+      origin,
+      `${profileId} needs an applicationOrigin/cloudApiBaseUrl to derive /app/v3/api`,
     );
   }
+});
+
+test("the discover loader reads the full category catalog", () => {
+  const bundle = read("src/runtime/appstore-app.js");
+  assert.match(
+    bundle,
+    /listAllCategories/u,
+    "discover must use the exhaustive category loader",
+  );
+  assert.match(
+    bundle,
+    /listCategories\(\{\s*limit:\s*200/u,
+    "category paging must request the same 200-row page as the PC storefront",
+  );
+  assert.match(
+    bundle,
+    /nextCursor/u,
+    "category paging must follow the cursor for larger catalogs",
+  );
 });

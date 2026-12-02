@@ -370,6 +370,17 @@ paths:
       parameters:
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/PageSize'
+      - name: parent_category_id
+        in: query
+        description: Return only the direct children of this category.
+        schema:
+          type: string
+      - name: root_only
+        in: query
+        description: Return only categories with no parent. Ignored when parent_category_id
+          is set.
+        schema:
+          type: boolean
       responses:
         '200':
           description: Success
@@ -1140,11 +1151,11 @@ components:
     CategoryCreateRequest:
       type: object
       additionalProperties: false
-      required:
-      - categoryCode
       properties:
         categoryCode:
           type: string
+          description: Stable platform code. Omit to let the backend derive a unique
+            code from the display name.
         parentCategoryId:
           type: string
         categoryLevel:

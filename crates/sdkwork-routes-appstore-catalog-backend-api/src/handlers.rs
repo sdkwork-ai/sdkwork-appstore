@@ -158,7 +158,7 @@ pub async fn catalog_featured_upsert<S: CatalogOperations>(
 pub async fn catalog_categories_create<S: CatalogOperations>(
     service: &S,
     context: &AppstoreRequestContext,
-    category_code: String,
+    category_code: Option<String>,
     parent_category_id: Option<String>,
     category_level: Option<i32>,
     sort_order: Option<i32>,
@@ -204,8 +204,15 @@ pub async fn catalog_admin_categories_list<S: CatalogOperations>(
     context: &AppstoreRequestContext,
     cursor: Option<String>,
     page_size: Option<i32>,
+    parent_category_id: Option<String>,
+    root_only: Option<bool>,
 ) -> Result<CategoriesListResult, AppstoreServiceError> {
-    let cmd = mapper::request::map_admin_categories_list(cursor, page_size);
+    let cmd = mapper::request::map_admin_categories_list(
+        cursor,
+        page_size,
+        parent_category_id,
+        root_only,
+    );
     service.admin_categories_list(context, cmd).await
 }
 
