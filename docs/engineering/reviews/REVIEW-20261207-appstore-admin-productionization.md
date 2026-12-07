@@ -51,6 +51,9 @@
 
 - `agent.app.config.json` 的 `backend.accessTokenPermissionScope` 补齐 `appstore.*` 运营 scope；此前应用中心的 7 个 appstore 面板即使可见也必然 403。
 - `etc/topology/*.env` 与 `etc/client-env.materialization.json` 增加 `VITE_SDKWORK_APPSTORE_BACKEND_API_BASE_URL`；此前 appstore backend 调用会回落到 cloudrouter 自己的 backend 网关。
+- 新增两个 App Center 面板并接入菜单、路由与中英双语（cloudrouter 侧）：
+  - 发布与版本 `/admin/applications/releases`：全部管理态版本、安装包与运营代下载、版本下架、灰度调整/暂停/恢复；
+  - 下载授权 `/admin/applications/download-grants`：授权台账（状态/上架项筛选）与吊销。
 
 ## 验证证据
 
@@ -71,7 +74,6 @@ node tools/verify-appstore-design.mjs                                           
 
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
-| cloudrouter 应用中心的「发布 / 下载授权」面板 | 未实现 | 后端与 appstore 运营台已具备完整能力；cloudrouter 侧需要新增两个面板并同步 `adminModuleRegistry` 菜单与导航测试 |
 | 上架 `visibility.update` 的 `reason` | 契约保留、未落库 | 改由 `status.update` 承载原因并落审计台账；`visibility` 的 reason 建议后续从契约移除或复用台账 |
 | 批量操作（批量下架 / 批量通过） | 未实现 | 需要后端批量端点，避免前端 N 次调用 |
 | 审核 SLA / 优先级展示与「分配给我」筛选 | 未实现 | 数据模型已有 `priority` / `sla_due_at`，后端 queue 未暴露筛选 |

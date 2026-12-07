@@ -128,7 +128,7 @@ All catalog, listing, library, publisher, moderation, compliance, analytics, and
 | 下载授权台账 / 吊销 | Implemented | `GET /backend/v3/api/download_grants`、`POST /download_grants/{grantId}/revoke`；运营台 `/admin/downloads` |
 | 运营操作审计台账 | Implemented | `appstore_operator_action`（additive migration `0012_operator_action_audit`）；状态变更与台账行同事务提交 |
 | 运营台能力包 | Implemented | `@sdkwork/appstore-pc-admin-operations`（发布 / 版本 / 下载） |
-| cloudrouter 应用中心接线 | Partially implemented | 补齐 `appstore.*` 权限 scope 与 `VITE_SDKWORK_APPSTORE_BACKEND_API_BASE_URL`；发布 / 下载授权面板待补 |
+| cloudrouter 应用中心接线 | Implemented | 补齐 `appstore.*` 权限 scope 与 `VITE_SDKWORK_APPSTORE_BACKEND_API_BASE_URL`；新增 `/admin/applications/releases`（发布/版本/灰度）与 `/admin/applications/download-grants`（下载授权/吊销）两个 App Center 面板 |
 
 ## Verification
 
