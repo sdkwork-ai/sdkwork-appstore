@@ -36,7 +36,7 @@ describe('PC architecture contracts', () => {
     expect(mcpService).not.toContain('localStorage');
     expect(mcpService).not.toContain('mockMcpServers');
     expect(skillsBootstrap).toContain('client.skills.marketplace.list');
-    expect(mcpBootstrap).toContain('client.mcp.servers.list');
+    expect(mcpBootstrap).toContain('client.mcp.listServers');
   });
 
   it('keeps AI execution behind the Agents SDK boundary', () => {

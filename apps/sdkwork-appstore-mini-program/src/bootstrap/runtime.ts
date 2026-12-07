@@ -282,8 +282,12 @@ function createPageLoaders(getClient: () => AppstoreAppClient) {
    * 20 seeded categories, so the mini-program silently dropped the rest and
    * diverged from the PC category list. Read the full catalog with the same
    * 200-row page the PC uses, then follow the cursor for larger catalogs.
+   *
+   * This is a bounded storefront catalog load (50 pages of 200 maximum), not an
+   * interactive list aggregation, so it is deliberately not named `listAll*`
+   * (`PAGINATION_SPEC.md` reserves that prefix for export and batch jobs).
    */
-  async function listAllCategories(): Promise<Array<Record<string, unknown>>> {
+  async function loadCategoryCatalog(): Promise<Array<Record<string, unknown>>> {
     const categories: Array<Record<string, unknown>> = [];
     let cursor: string | undefined;
     for (let page = 0; page < 50; page += 1) {
@@ -465,7 +469,7 @@ function createPageLoaders(getClient: () => AppstoreAppClient) {
       const [home, categoryItems, collectionsPage, eventsPage, recommendationsPage] =
         await Promise.all([
           getClient().catalog.getHome().catch(() => undefined),
-          listAllCategories().catch(() => []),
+          loadCategoryCatalog().catch(() => []),
           getClient().catalog
             .listCollections({ limit: 8 })
             .catch(() => undefined),

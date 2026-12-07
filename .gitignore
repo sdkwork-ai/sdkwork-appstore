@@ -154,3 +154,6 @@ temp/
 *.tmp
 *.temp
 .next/
+
+# Local admin regression audit scratch (do not commit)
+.tmp-admin-audit/

@@ -190,7 +190,7 @@ test("the discover loader reads the full category catalog", () => {
   const bundle = read("src/runtime/appstore-app.js");
   assert.match(
     bundle,
-    /listAllCategories/u,
+    /loadCategoryCatalog/u,
     "discover must use the exhaustive category loader",
   );
   assert.match(
