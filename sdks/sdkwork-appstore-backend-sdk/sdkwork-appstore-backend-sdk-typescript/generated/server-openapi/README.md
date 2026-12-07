@@ -90,10 +90,12 @@ const result = await client.catalog.appstore.catalog.admin.featured.list();
 ```typescript
 // List listings for operators
 const params = {
+  q: 'q',
   status_filter: 'status_filter',
   review_status_filter: 'review_status_filter',
+  publisher_id: 'publisher_id',
   cursor: 'cursor',
-  page_size: 4,
+  page_size: 6,
 };
 const result = await client.listings.appstore.listings.admin.list(params);
 ```

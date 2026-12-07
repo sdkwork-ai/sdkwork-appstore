@@ -450,6 +450,8 @@ pub struct AdminListListingsRequest {
     pub status_filter: Option<String>,
     pub review_status_filter: Option<String>,
     pub publisher_id: Option<String>,
+    /// Case-insensitive keyword over listing slug, listing number, and app key.
+    pub q: Option<String>,
     pub cursor: Option<String>,
     pub page_size: Option<i32>,
     pub idempotency_key: Option<String>,
@@ -461,6 +463,7 @@ impl AdminListListingsRequest {
             status_filter: None,
             review_status_filter: None,
             publisher_id: None,
+            q: None,
             cursor: None,
             page_size: None,
             idempotency_key: None,
@@ -479,6 +482,11 @@ impl AdminListListingsRequest {
 
     pub fn with_publisher_id(mut self, id: impl Into<String>) -> Self {
         self.publisher_id = Some(id.into());
+        self
+    }
+
+    pub fn with_q(mut self, q: impl Into<String>) -> Self {
+        self.q = Some(q.into());
         self
     }
 

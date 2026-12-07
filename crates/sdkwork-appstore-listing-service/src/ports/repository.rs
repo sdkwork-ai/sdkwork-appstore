@@ -199,6 +199,8 @@ pub trait ListingRepositoryPort: Send + Sync {
         status_filter: Option<&str>,
         review_status_filter: Option<&str>,
         publisher_id: Option<&str>,
+        // Case-insensitive keyword over slug, listing number, and app key.
+        q: Option<&str>,
         cursor: Option<&str>,
         limit: i32,
     ) -> AppstoreServiceResult<Vec<Listing>>;

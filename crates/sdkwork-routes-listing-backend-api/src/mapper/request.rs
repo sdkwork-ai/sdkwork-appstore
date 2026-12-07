@@ -7,12 +7,16 @@ pub fn map_admin_list_listings(
     status_filter: Option<String>,
     review_status_filter: Option<String>,
     publisher_id: Option<String>,
+    q: Option<String>,
     cursor: Option<String>,
     page_size: Option<i32>,
 ) -> AdminListListingsRequest {
     let mut req = AdminListListingsRequest::new();
     if let Some(v) = status_filter {
         req = req.with_status_filter(v);
+    }
+    if let Some(v) = q {
+        req = req.with_q(v);
     }
     if let Some(v) = review_status_filter {
         req = req.with_review_status_filter(v);

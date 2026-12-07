@@ -1491,6 +1491,12 @@ where
     ) -> AppstoreServiceResult<AdminListListingsResult> {
         Self::require_scope(context, "appstore.listings.admin")?;
         let limit = request.page_size.unwrap_or(20).clamp(1, 200);
+        // A blank keyword is "no keyword", not an empty LIKE pattern.
+        let keyword = request
+            .q
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
         let listings = self
             .repository
             .admin_list_listings(
@@ -1498,6 +1504,7 @@ where
                 request.status_filter.as_deref(),
                 request.review_status_filter.as_deref(),
                 request.publisher_id.as_deref(),
+                keyword,
                 request.cursor.as_deref(),
                 limit + 1,
             )

@@ -444,12 +444,23 @@ paths:
         AccessToken: []
       summary: List listings for operators
       parameters:
+      - name: q
+        in: query
+        description: Case-insensitive keyword matched against the listing slug, the
+          listing number, and the app key.
+        schema:
+          type: string
       - name: status_filter
         in: query
         schema:
           type: string
       - name: review_status_filter
         in: query
+        schema:
+          type: string
+      - name: publisher_id
+        in: query
+        description: Only listings owned by this publisher.
         schema:
           type: string
       - $ref: '#/components/parameters/Cursor'

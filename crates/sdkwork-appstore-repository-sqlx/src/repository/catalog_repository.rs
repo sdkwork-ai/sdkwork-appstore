@@ -1,7 +1,7 @@
 use crate::pool::AppstoreSqlxDb;
 
 /// Escapes LIKE wildcards so user input cannot widen the match (e.g. `%`/`_`).
-fn escape_like(input: &str) -> String {
+pub(crate) fn escape_like(input: &str) -> String {
     input
         .replace('\\', "\\\\")
         .replace('%', "\\%")

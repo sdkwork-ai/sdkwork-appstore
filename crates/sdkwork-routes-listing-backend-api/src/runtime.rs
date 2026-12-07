@@ -18,6 +18,7 @@ struct AdminListingsQuery {
     status_filter: Option<String>,
     review_status_filter: Option<String>,
     publisher_id: Option<String>,
+    q: Option<String>,
     cursor: Option<String>,
     page_size: Option<i32>,
 }
@@ -70,6 +71,7 @@ async fn admin_listings_list(
         query.status_filter,
         query.review_status_filter,
         query.publisher_id,
+        query.q,
         query.cursor,
         query.page_size,
     )

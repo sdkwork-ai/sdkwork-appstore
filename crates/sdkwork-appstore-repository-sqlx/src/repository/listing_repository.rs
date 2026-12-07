@@ -2,6 +2,7 @@ use crate::pool::AppstoreSqlxDb;
 use chrono::Utc;
 
 use crate::executor::AppstoreTransaction;
+use crate::repository::catalog_repository::escape_like;
 use crate::repository::operator_action::insert_operator_action_tx;
 
 use crate::db::columns::columns_csv;
@@ -968,6 +969,7 @@ impl ListingRepositoryPort for SqlxListingRepository {
         status_filter: Option<&str>,
         review_status_filter: Option<&str>,
         publisher_id: Option<&str>,
+        q: Option<&str>,
         cursor: Option<&str>,
         limit: i32,
     ) -> Result<Vec<Listing>, AppstoreServiceError> {
@@ -985,6 +987,14 @@ impl ListingRepositoryPort for SqlxListingRepository {
         if publisher_id.is_some() {
             sql.push_str(&format!(" AND publisher_id = ?"));
         }
+        // Keyword search over the identifiers an operator can see in the table.
+        // The pattern is escaped so `%`/`_` cannot widen the match.
+        let like_pattern = q.map(|value| format!("%{}%", escape_like(&value.to_lowercase())));
+        if like_pattern.is_some() {
+            sql.push_str(
+                " AND (LOWER(listing_slug) LIKE ? ESCAPE '\\' OR LOWER(listing_no) LIKE ? ESCAPE '\\' OR LOWER(app_key) LIKE ? ESCAPE '\\')",
+            );
+        }
         if cursor.is_some() {
             sql.push_str(&format!(" AND id > ?"));
         }
@@ -1000,6 +1010,9 @@ impl ListingRepositoryPort for SqlxListingRepository {
         }
         if let Some(s) = publisher_id {
             query = query.bind(s);
+        }
+        if let Some(pattern) = &like_pattern {
+            query = query.bind(pattern).bind(pattern).bind(pattern);
         }
         if let Some(c) = cursor {
             query = query.bind(c);

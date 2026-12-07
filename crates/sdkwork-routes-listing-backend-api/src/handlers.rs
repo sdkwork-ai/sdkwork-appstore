@@ -47,6 +47,7 @@ pub async fn listings_admin_list<S: ListingOperations>(
     status_filter: Option<String>,
     review_status_filter: Option<String>,
     publisher_id: Option<String>,
+    q: Option<String>,
     cursor: Option<String>,
     page_size: Option<i32>,
 ) -> Result<AdminListListingsResult, AppstoreServiceError> {
@@ -54,6 +55,7 @@ pub async fn listings_admin_list<S: ListingOperations>(
         status_filter,
         review_status_filter,
         publisher_id,
+        q,
         cursor,
         page_size,
     );
