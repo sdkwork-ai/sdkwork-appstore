@@ -10,14 +10,15 @@ use crate::domain::commands::{
     AnalyticsOperatorDashboardRequest, AnalyticsOperatorSearchRequest,
     AnalyticsPublisherListingRetrieveRequest, AnalyticsPublisherListingsListRequest,
     AnalyticsPublisherOverviewRequest, CategoriesListRequest, CategoryCreateRequest,
-    CategoryLocalizationInput, CategoryRetrieveRequest, CategoryUpdateRequest, ChartsRetrieveRequest,
-    CollectionCreateRequest, CollectionItemsUpsertRequest, CollectionRetrieveRequest,
-    CollectionUpdateRequest, CollectionsListRequest, EventRetrieveRequest, EventsListRequest,
-    ExpertRetrieveRequest, ExpertsListRequest, FeaturedListRequest, FeaturedUpsertRequest,
-    FeedbackCreateRequest, HomeRetrieveRequest, ListingsSearchRequest, MetricsRetrieveRequest,
-    PublicFeaturedListRequest, RecentlyUpdatedListRequest, RecommendationsListRequest,
-    SearchHistoryClearRequest, SearchHistoryListRequest, SearchHistoryUpsertRequest,
-    SearchSuggestionsListRequest, SearchTrendingListRequest,
+    CategoryLocalizationInput, CategoryRetrieveRequest, CategoryUpdateRequest,
+    ChartsRetrieveRequest, CollectionCreateRequest, CollectionItemsUpsertRequest,
+    CollectionRetrieveRequest, CollectionUpdateRequest, CollectionsListRequest,
+    EventRetrieveRequest, EventsListRequest, ExpertRetrieveRequest, ExpertsListRequest,
+    FeaturedListRequest, FeaturedUpsertRequest, FeedbackCreateRequest, HomeRetrieveRequest,
+    ListingsSearchRequest, MetricsRetrieveRequest, PublicFeaturedListRequest,
+    RecentlyUpdatedListRequest, RecommendationsListRequest, SearchHistoryClearRequest,
+    SearchHistoryListRequest, SearchHistoryUpsertRequest, SearchSuggestionsListRequest,
+    SearchTrendingListRequest,
 };
 use crate::domain::models::{
     category_descendant_levels, category_has_children, category_is_descendant_of,
@@ -25,8 +26,8 @@ use crate::domain::models::{
     CatalogChartSnapshot, CatalogCollection, CatalogCollectionItem, CatalogCollectionLocalization,
     CatalogFeaturedSlot, Category, CategoryId, CategoryLocalization, CategoryStatus,
     CategoryWithLocalizations, CollectionId, CollectionStatus, CollectionType, CollectionWithItems,
-    FeaturedSlotId, FeaturedSlotStatus, Feedback, ListingSummary, PlatformScope, SearchHistoryEntry,
-    CATEGORY_MAX_DEPTH,
+    FeaturedSlotId, FeaturedSlotStatus, Feedback, ListingSummary, PlatformScope,
+    SearchHistoryEntry, CATEGORY_MAX_DEPTH,
 };
 use crate::domain::results::{
     AnalyticsOperatorDashboardResult, AnalyticsOperatorSearchResult,
@@ -611,9 +612,7 @@ where
         let result_categories = categories
             .into_iter()
             .map(|category| {
-                let localizations = localizations_by_id
-                    .remove(&category.id)
-                    .unwrap_or_default();
+                let localizations = localizations_by_id.remove(&category.id).unwrap_or_default();
                 CategoryWithLocalizations {
                     category,
                     localizations,
@@ -1321,9 +1320,7 @@ where
         let result_categories = categories
             .into_iter()
             .map(|category| {
-                let localizations = localizations_by_id
-                    .remove(&category.id)
-                    .unwrap_or_default();
+                let localizations = localizations_by_id.remove(&category.id).unwrap_or_default();
                 CategoryWithLocalizations {
                     category,
                     localizations,

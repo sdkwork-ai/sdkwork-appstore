@@ -52,10 +52,7 @@ fn operator_ctx() -> AppstoreRequestContext {
         user_id: "operator-user".to_string(),
         request_id: "req-operator".to_string(),
         trace_id: Some("trace-operator".to_string()),
-        permission_scopes: vec![
-            ADMIN_READ_SCOPE.to_string(),
-            ADMIN_ACTION_SCOPE.to_string(),
-        ],
+        permission_scopes: vec![ADMIN_READ_SCOPE.to_string(), ADMIN_ACTION_SCOPE.to_string()],
     }
 }
 
@@ -65,10 +62,7 @@ fn release_ctx() -> ReleaseContext {
         organization_id: Some("org-1".to_string()),
         user_id: Some("operator-user".to_string()),
         request_id: "req-operator".to_string(),
-        permission_scopes: vec![
-            ADMIN_READ_SCOPE.to_string(),
-            ADMIN_ACTION_SCOPE.to_string(),
-        ],
+        permission_scopes: vec![ADMIN_READ_SCOPE.to_string(), ADMIN_ACTION_SCOPE.to_string()],
     }
 }
 
@@ -188,7 +182,10 @@ async fn suspending_a_listing_requires_a_reason_and_records_the_operator() {
     let ctx = operator_ctx();
 
     let without_reason = service
-        .admin_update_status(&ctx, AdminUpdateListingStatusRequest::new("listing-1", "suspended"))
+        .admin_update_status(
+            &ctx,
+            AdminUpdateListingStatusRequest::new("listing-1", "suspended"),
+        )
         .await;
     assert!(
         without_reason.is_err(),
@@ -198,8 +195,10 @@ async fn suspending_a_listing_requires_a_reason_and_records_the_operator() {
     let result = service
         .admin_update_status(
             &ctx,
-            AdminUpdateListingStatusRequest::new("listing-1", "suspended")
-                .with_reason(Some("policy_violation".to_string()), Some("leaked content".to_string())),
+            AdminUpdateListingStatusRequest::new("listing-1", "suspended").with_reason(
+                Some("policy_violation".to_string()),
+                Some("leaked content".to_string()),
+            ),
         )
         .await
         .unwrap();
@@ -264,7 +263,10 @@ async fn reinstating_a_listing_clears_the_delist_marker_and_returns_it_to_sale()
         .await
         .unwrap();
     let reinstated = service
-        .admin_update_status(&ctx, AdminUpdateListingStatusRequest::new("listing-1", "active"))
+        .admin_update_status(
+            &ctx,
+            AdminUpdateListingStatusRequest::new("listing-1", "active"),
+        )
         .await
         .unwrap();
 
@@ -288,7 +290,10 @@ async fn operators_cannot_publish_a_draft_listing_without_moderation() {
     let ctx = operator_ctx();
 
     let result = service
-        .admin_update_status(&ctx, AdminUpdateListingStatusRequest::new("listing-1", "active"))
+        .admin_update_status(
+            &ctx,
+            AdminUpdateListingStatusRequest::new("listing-1", "active"),
+        )
         .await;
     assert!(
         result.is_err(),
@@ -315,8 +320,10 @@ async fn retiring_a_release_requires_a_reason_and_records_the_operator() {
     let retired = service
         .admin_retire_release(
             &ctx,
-            AdminRetireReleaseRequest::new("release-1")
-                .with_reason(Some("security".to_string()), Some("compromised build".to_string())),
+            AdminRetireReleaseRequest::new("release-1").with_reason(
+                Some("security".to_string()),
+                Some("compromised build".to_string()),
+            ),
         )
         .await
         .unwrap();
@@ -356,8 +363,10 @@ async fn revoking_a_grant_stops_it_from_being_consumable() {
     let revoked = service
         .revoke_download_grant(
             &ctx,
-            RevokeDownloadGrantRequest::new("grant-1")
-                .with_reason(Some("leak".to_string()), Some("URL posted publicly".to_string())),
+            RevokeDownloadGrantRequest::new("grant-1").with_reason(
+                Some("leak".to_string()),
+                Some("URL posted publicly".to_string()),
+            ),
         )
         .await
         .unwrap();

@@ -115,9 +115,7 @@ pub trait CatalogRepositoryPort: Send + Sync {
         &self,
         context: &AppstoreRequestContext,
         category_ids: &[CategoryId],
-    ) -> AppstoreServiceResult<
-        std::collections::HashMap<CategoryId, Vec<CategoryLocalization>>,
-    >;
+    ) -> AppstoreServiceResult<std::collections::HashMap<CategoryId, Vec<CategoryLocalization>>>;
 
     async fn insert_category(
         &self,

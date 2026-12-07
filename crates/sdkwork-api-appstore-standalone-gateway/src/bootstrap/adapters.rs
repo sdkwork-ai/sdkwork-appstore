@@ -34,9 +34,8 @@ impl DependencyAdapters {
     /// toggles; it does not build adapters, so it cannot fail and cannot make
     /// startup depend on a sibling endpoint.
     pub fn from_env() -> Self {
-        let mode =
-            sdkwork_api_appstore_assembly::integrations::integration_mode()
-                .unwrap_or(IntegrationMode::InProcess);
+        let mode = sdkwork_api_appstore_assembly::integrations::integration_mode()
+            .unwrap_or(IntegrationMode::InProcess);
         Self::from_parts(
             mode,
             std::env::var("APPSTORE_PLATFORM_BASE_URL")
@@ -81,7 +80,8 @@ mod tests {
 
     #[test]
     fn the_default_transport_is_in_process() {
-        let adapters = DependencyAdapters::from_parts(IntegrationMode::InProcess, false, false, false);
+        let adapters =
+            DependencyAdapters::from_parts(IntegrationMode::InProcess, false, false, false);
         assert!(adapters.in_process());
         assert!(!adapters.http());
     }

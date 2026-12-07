@@ -716,8 +716,8 @@ pub struct Feedback {
 mod category_level_tests {
     use super::{
         category_descendant_levels, category_has_children, category_is_descendant_of,
-        category_subtree_height, derive_category_level, slugify_category_code, Category, CategoryId,
-        CategoryStatus, CATEGORY_MAX_DEPTH,
+        category_subtree_height, derive_category_level, slugify_category_code, Category,
+        CategoryId, CategoryStatus, CATEGORY_MAX_DEPTH,
     };
 
     fn category(id: &str, parent_id: Option<&str>) -> Category {
@@ -785,10 +785,7 @@ mod category_level_tests {
 
     #[test]
     fn descendant_walk_survives_a_corrupt_cycle() {
-        let categories = [
-            category("a", Some("b")),
-            category("b", Some("a")),
-        ];
+        let categories = [category("a", Some("b")), category("b", Some("a"))];
 
         assert!(category_is_descendant_of(&categories, "a", "b"));
         assert!(!category_is_descendant_of(&categories, "a", "missing"));

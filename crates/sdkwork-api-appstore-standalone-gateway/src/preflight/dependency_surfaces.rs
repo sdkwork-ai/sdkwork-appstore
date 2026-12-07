@@ -133,8 +133,8 @@ pub fn active_dependency_surfaces_for(
 #[cfg(test)]
 mod tests {
     use super::{
-        active_dependency_surfaces_for, dependency_surfaces, DependencySurface,
-        EnvironmentFlags, SurfaceActivation,
+        active_dependency_surfaces_for, dependency_surfaces, DependencySurface, EnvironmentFlags,
+        SurfaceActivation,
     };
     use sdkwork_api_appstore_assembly::integrations::IntegrationMode;
 
@@ -150,7 +150,11 @@ mod tests {
             DependencySurface::SearchProjection,
             DependencySurface::MarketChannels,
         ] {
-            assert_eq!(surface.activation(), SurfaceActivation::OptIn, "{surface:?}");
+            assert_eq!(
+                surface.activation(),
+                SurfaceActivation::OptIn,
+                "{surface:?}"
+            );
         }
     }
 

@@ -122,7 +122,13 @@ mod tests {
 
     #[test]
     fn in_process_spellings_are_accepted() {
-        for value in ["in-process", "IN-PROCESS", "in_process", "inprocess", " In-Process "] {
+        for value in [
+            "in-process",
+            "IN-PROCESS",
+            "in_process",
+            "inprocess",
+            " In-Process ",
+        ] {
             assert_eq!(
                 resolve_integration_mode(Some(value)),
                 Ok(IntegrationMode::InProcess),

@@ -68,11 +68,12 @@ pub fn appstore_search_index_key() -> String {
 /// The PostgreSQL provider owns the `search_document` table, so App Store can
 /// read and write the same index sdkwork-search serves without a socket hop.
 fn postgres_registry(pool: PgPool) -> Result<Arc<SearchProviderRegistry>, String> {
-    let provider: Arc<dyn SearchProvider> =
-        Arc::new(sdkwork_search_provider_postgresql::PostgresqlSearchProvider::new(
+    let provider: Arc<dyn SearchProvider> = Arc::new(
+        sdkwork_search_provider_postgresql::PostgresqlSearchProvider::new(
             "appstore-postgresql",
             pool,
-        ));
+        ),
+    );
     Ok(Arc::new(
         SearchProviderRegistry::builder()
             .register_provider(provider)
@@ -95,7 +96,9 @@ fn search_tenant_id(tenant_id: &str) -> Result<i64, String> {
 /// Build the provider context for one tenant.
 fn provider_context(tenant_id: &str) -> Result<SearchProviderContext, String> {
     let tenant_id = search_tenant_id(tenant_id)?;
-    Ok(SearchProviderContext::builder().tenant_id(tenant_id).build())
+    Ok(SearchProviderContext::builder()
+        .tenant_id(tenant_id)
+        .build())
 }
 
 /// Catalog search federation backed by the in-process Search provider.
@@ -219,9 +222,7 @@ impl InProcessSearchProjectionAdapter {
         })
     }
 
-    fn indexing_provider(
-        &self,
-    ) -> Result<Arc<dyn SearchProvider>, String> {
+    fn indexing_provider(&self) -> Result<Arc<dyn SearchProvider>, String> {
         self.registry
             .select_for_capability(sdkwork_search_provider_spi::SearchProviderCapability::Indexing)
             .or_else(|_| self.registry.select_default())
@@ -288,8 +289,8 @@ impl ListingSearchProjectionPort for InProcessSearchProjectionAdapter {
 #[cfg(test)]
 mod tests {
     use super::{
-        appstore_search_index_key, search_tenant_id, DEFAULT_APPSTORE_SEARCH_INDEX_KEY,
-        APPSTORE_SEARCH_INDEX_KEY_ENV,
+        appstore_search_index_key, search_tenant_id, APPSTORE_SEARCH_INDEX_KEY_ENV,
+        DEFAULT_APPSTORE_SEARCH_INDEX_KEY,
     };
     use crate::test_support::{env_lock, with_env};
 
