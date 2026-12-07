@@ -16,7 +16,8 @@ use sqlx::SqlitePool;
 
 use sdkwork_appstore_authorization::operator_action::action_code;
 use sdkwork_appstore_listing_service::{
-    AdminUpdateListingStatusRequest, AppstoreRequestContext, ListingOperations, ListingService,
+    AdminListListingsRequest, AdminUpdateListingStatusRequest, AppstoreRequestContext,
+    ListingOperations, ListingService,
 };
 use sdkwork_appstore_release_service::{
     AdminRetireReleaseRequest, AppstoreRequestContext as ReleaseContext, GrantStatus,
@@ -424,4 +425,34 @@ async fn the_grant_inventory_filters_and_pages_by_cursor() {
         .unwrap();
     assert_eq!(second_page.grants.len(), 1);
     assert!(!second_page.has_more);
+}
+
+#[tokio::test]
+async fn the_listing_inventory_searches_on_the_server_and_escapes_wildcards() {
+    let pool = setup_db().await;
+    insert_listing(&pool, "alpha", "active").await;
+    insert_listing(&pool, "beta", "active").await;
+    let service = ListingService::new(SqlxListingRepository::new(AppstoreSqlxDb::sqlite(
+        pool.clone(),
+    )));
+    let ctx = operator_ctx();
+
+    // The seed helper derives `slug-<id>`, `LN-<id>`, and `app.<id>` from the id.
+    let matched = service
+        .admin_list_listings(&ctx, AdminListListingsRequest::new().with_q("alp"))
+        .await
+        .unwrap();
+    assert_eq!(matched.listings.len(), 1);
+    assert_eq!(matched.listings[0].id.as_str(), "alpha");
+
+    // A wildcard in the operator's input is data, not a pattern: `%` must not
+    // widen the match.
+    let wildcard = service
+        .admin_list_listings(&ctx, AdminListListingsRequest::new().with_q("alp%"))
+        .await
+        .unwrap();
+    assert!(
+        wildcard.listings.is_empty(),
+        "a literal percent sign must not match every row"
+    );
 }
