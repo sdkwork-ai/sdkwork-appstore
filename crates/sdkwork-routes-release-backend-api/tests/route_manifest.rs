@@ -30,7 +30,11 @@ fn route_definitions_cover_the_operator_release_surface() {
             "appstore.releases.list",
             "appstore.releases.retrieve",
             "appstore.releases.artifacts.list",
+            "appstore.releases.admin.retire",
+            "appstore.releases.admin.rollout.update",
             "appstore.downloadGrants.create",
+            "appstore.downloadGrants.admin.list",
+            "appstore.downloadGrants.admin.revoke",
         ]
     );
 }

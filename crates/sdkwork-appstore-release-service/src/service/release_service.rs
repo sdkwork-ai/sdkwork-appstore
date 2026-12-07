@@ -645,7 +645,19 @@ where
             .await?;
 
         Ok(match release {
-            Some(release) => RetrieveReleaseResult::found("appstore.releases.retrieve", release),
+            Some(release) => {
+                // Delivery controls belong to the operator surface, so the
+                // rollout travels with the operator detail read only.
+                let rollout = self
+                    .repository
+                    .find_rollout_by_release(context, &release.id)
+                    .await?;
+                RetrieveReleaseResult::found_with_rollout(
+                    "appstore.releases.retrieve",
+                    release,
+                    rollout,
+                )
+            }
             None => RetrieveReleaseResult::not_found("appstore.releases.retrieve"),
         })
     }

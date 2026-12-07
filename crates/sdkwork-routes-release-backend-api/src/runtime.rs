@@ -5,7 +5,7 @@ use crate::handlers::{
 };
 use crate::mapper::response::{
     map_admin_download_grant, map_download_grant_summary, map_release, map_release_artifact,
-    map_rollout,
+    map_release_with_rollout, map_rollout,
 };
 use axum::extract::{Extension, Json, Path, Query, State};
 use axum::response::Response;
@@ -155,7 +155,10 @@ async fn releases_admin_retrieve_handler(
     };
     match releases_admin_retrieve(&state.release_service, &ctx, release_id).await {
         Ok(result) => match result.release {
-            Some(release) => ok_item(context.as_ref(), map_release(release)),
+            Some(release) => ok_item(
+                context.as_ref(),
+                map_release_with_rollout(release, result.rollout),
+            ),
             None => map_release_error(
                 context.as_ref(),
                 sdkwork_appstore_release_service::error::AppstoreServiceError::NotFound(

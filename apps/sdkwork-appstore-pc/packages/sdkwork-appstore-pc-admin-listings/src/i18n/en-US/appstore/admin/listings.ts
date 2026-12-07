@@ -51,7 +51,25 @@ export const adminListings = {
       latestReleaseVersion: 'Latest release',
       updatedAt: 'Updated at',
     },
-    actions: { changeVisibility: 'Change visibility' },
+    actions: { changeVisibility: 'Change visibility', changeStatus: 'Suspend / delist / reinstate' },
+  },
+  statusDialog: {
+    title: 'Change listing status',
+    description:
+      'Suspending or delisting removes the application from the storefront and stops downloads immediately; reinstating clears the delist marker. The action is recorded in the operator audit ledger.',
+    target: 'Target status',
+    reasonCode: 'Reason code',
+    reasonCodePlaceholder: 'for example policy_violation / compliance',
+    reasonDetail: 'Reason detail',
+    reasonDetailPlaceholder: 'Describe why the listing is removed',
+    submit: 'Apply change',
+    submitting: 'Submitting…',
+    reasonRequired: 'Provide a reason code or a reason detail.',
+    status: {
+      active: 'Reinstate',
+      suspended: 'Suspend',
+      delisted: 'Delist',
+    },
   },
   metrics: {
     title: 'Listing metrics',

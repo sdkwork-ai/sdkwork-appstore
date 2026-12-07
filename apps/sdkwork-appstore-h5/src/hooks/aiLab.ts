@@ -219,7 +219,7 @@ export interface McpServerCard {
 export function useMcpServers(query: string) {
   return useApi(
     async () => {
-      const response = await getMcpClient().mcp.servers.list({
+      const response = await getMcpClient().mcp.listServers({
         page: 1,
         pageSize: 48,
         q: query.trim() || undefined,

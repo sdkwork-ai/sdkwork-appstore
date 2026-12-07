@@ -1502,6 +1502,8 @@ components:
         retiredAt:
           type: string
           format: date-time
+        rollout:
+          $ref: '#/components/schemas/Rollout'
         createdAt:
           type: string
           format: date-time

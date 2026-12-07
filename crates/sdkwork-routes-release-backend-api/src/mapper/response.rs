@@ -27,6 +27,8 @@ pub(crate) struct ReleaseResponse {
     published_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     retired_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rollout: Option<RolloutResponse>,
     created_at: String,
     updated_at: String,
 }
@@ -84,6 +86,13 @@ pub(crate) struct DeliveryResponse {
 }
 
 pub(crate) fn map_release(release: Release) -> ReleaseResponse {
+    map_release_with_rollout(release, None)
+}
+
+pub(crate) fn map_release_with_rollout(
+    release: Release,
+    rollout: Option<ReleaseRollout>,
+) -> ReleaseResponse {
     ReleaseResponse {
         id: release.id.0,
         release_no: release.release_no,
@@ -100,6 +109,7 @@ pub(crate) fn map_release(release: Release) -> ReleaseResponse {
         retired_at: release.retired_at.map(|value| value.to_rfc3339()),
         created_at: release.created_at.to_rfc3339(),
         updated_at: release.updated_at.to_rfc3339(),
+        rollout: rollout.map(map_rollout),
     }
 }
 

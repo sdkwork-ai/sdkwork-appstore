@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Eye, RefreshCw, ShieldAlert } from 'lucide-react';
 import {
   APPSTORE_ADMIN_LISTING_OPERATIONS,
   APPSTORE_ADMIN_PERMISSIONS,
@@ -25,6 +25,7 @@ import {
 
 import { ListingStatusBadge, ListingVisibilityBadge } from '../components/ListingStatusBadge';
 import { VisibilityChangeDialog } from '../components/VisibilityChangeDialog';
+import { ListingStatusDialog } from '../components/ListingStatusDialog';
 import { formatListingCount, formatListingRating } from '../format';
 
 /** `listings-detail` — listing inspector with storefront visibility control. */
@@ -38,6 +39,7 @@ export function ListingDetailPage() {
   const canReadMetrics = useAppstoreAdminPermission(APPSTORE_ADMIN_PERMISSIONS.listingMetricsRead);
 
   const [changingVisibility, setChangingVisibility] = useState(false);
+  const [changingStatus, setChangingStatus] = useState(false);
 
   const query = useAppstoreAdminQuery(
     APPSTORE_ADMIN_LISTING_OPERATIONS.retrieveListing,
@@ -77,6 +79,12 @@ export function ListingDetailPage() {
               <AdminActionButton onClick={() => setChangingVisibility(true)} variant="primary">
                 <Eye className="h-3.5 w-3.5" />
                 {t('adminListings.detail.actions.changeVisibility')}
+              </AdminActionButton>
+            ) : null}
+            {canManageVisibility && listing ? (
+              <AdminActionButton onClick={() => setChangingStatus(true)} variant="danger">
+                <ShieldAlert className="h-3.5 w-3.5" />
+                {t('adminListings.detail.actions.changeStatus')}
               </AdminActionButton>
             ) : null}
           </>
@@ -121,6 +129,17 @@ export function ListingDetailPage() {
         onCompleted={query.reload}
         open={changingVisibility}
       />
+
+      {listing && changingStatus ? (
+        <ListingStatusDialog
+          listing={listing}
+          open
+          onClose={() => {
+            setChangingStatus(false);
+            query.reload();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

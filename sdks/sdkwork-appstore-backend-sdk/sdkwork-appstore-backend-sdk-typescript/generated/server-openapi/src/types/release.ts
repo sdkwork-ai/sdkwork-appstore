@@ -1,3 +1,5 @@
+import type { Rollout } from './rollout';
+
 export interface Release {
   id: string;
   releaseNo: string;
@@ -12,6 +14,7 @@ export interface Release {
   approvedAt?: string;
   publishedAt?: string;
   retiredAt?: string;
+  rollout?: Rollout;
   createdAt: string;
   updatedAt: string;
 }

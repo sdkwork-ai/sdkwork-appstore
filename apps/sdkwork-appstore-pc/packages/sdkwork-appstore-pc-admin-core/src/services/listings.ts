@@ -1,4 +1,5 @@
 import type { SdkworkAppstoreBackendClient } from '@sdkwork/appstore-backend-sdk';
+import { uuid } from '@sdkwork/utils/id';
 
 import { executeAdminOperation, requireAdminIdentifier } from './errors';
 import {
@@ -24,6 +25,7 @@ export const APPSTORE_ADMIN_LISTING_OPERATIONS = {
   listListings: 'appstore.listings.admin.list',
   retrieveListing: 'appstore.listings.admin.retrieve',
   updateVisibility: 'appstore.listings.admin.visibility.update',
+  updateStatus: 'appstore.listings.admin.status.update',
   retrieveMetrics: 'appstore.metrics.listings.retrieve',
 } as const;
 
@@ -88,12 +90,35 @@ export interface AppstoreAdminVisibilityInput {
   reason?: string;
 }
 
+/** Operator-owned lifecycle states. `draft` stays publisher/moderation owned. */
+export const APPSTORE_ADMIN_LIFECYCLE_STATES = ['active', 'suspended', 'delisted'] as const;
+
+export type AppstoreAdminLifecycleState = (typeof APPSTORE_ADMIN_LIFECYCLE_STATES)[number];
+
+/**
+ * Narrow a candidate value to an operator-owned lifecycle state.
+ * @param value - candidate state from a UI control.
+ */
+export function toAdminLifecycleState(
+  value: string | undefined,
+): AppstoreAdminLifecycleState | undefined {
+  return APPSTORE_ADMIN_LIFECYCLE_STATES.find((state) => state === value);
+}
+
+export interface AppstoreAdminStatusInput {
+  listingStatus: AppstoreAdminLifecycleState;
+  reasonCode?: string;
+  reasonDetail?: string;
+}
+
 export interface AppstoreAdminListingsPort {
   listListings(
     query?: AppstoreAdminListingsQuery,
   ): Promise<AppstoreAdminPage<AppstoreAdminListingSummary>>;
   getListing(listingId: string): Promise<AppstoreAdminListingSummary | undefined>;
   updateVisibility(listingId: string, input: AppstoreAdminVisibilityInput): Promise<void>;
+  /** Reinstate, suspend, or delist a listing; audited with the operator reason. */
+  updateStatus(listingId: string, input: AppstoreAdminStatusInput): Promise<void>;
   getListingMetrics(
     listingId: string,
     range?: AppstoreAdminDateRange,
@@ -140,6 +165,32 @@ export function createAppstoreAdminListingsPort(
           storefrontVisibility,
           ...(input.reason?.trim() ? { reason: input.reason.trim() } : {}),
         }),
+      );
+    },
+
+    async updateStatus(listingId, input) {
+      const id = requireAdminIdentifier(listingId, 'listingId');
+      const listingStatus = toAdminLifecycleState(input.listingStatus);
+      if (!listingStatus) {
+        throw new Error(`unsupported listing status: ${input.listingStatus}`);
+      }
+      if (
+        listingStatus !== 'active' &&
+        !input.reasonCode?.trim() &&
+        !input.reasonDetail?.trim()
+      ) {
+        throw new Error('a reason is required to suspend or delist a listing');
+      }
+      await executeAdminOperation(operations.updateStatus, () =>
+        client.listings.appstore.listings.admin.status.update(
+          id,
+          {
+            listingStatus,
+            ...(input.reasonCode?.trim() ? { reasonCode: input.reasonCode.trim() } : {}),
+            ...(input.reasonDetail?.trim() ? { reasonDetail: input.reasonDetail.trim() } : {}),
+          },
+          { idempotencyKey: uuid() },
+        ),
       );
     },
 

@@ -25,6 +25,7 @@
     "@sdkwork/appstore-pc-admin-demands": "workspace:*",
     "@sdkwork/appstore-pc-admin-listings": "workspace:*",
     "@sdkwork/appstore-pc-admin-market": "workspace:*",
+    "@sdkwork/appstore-pc-admin-operations": "workspace:*",
     "@sdkwork/appstore-pc-admin-moderation": "workspace:*",
     "@sdkwork/appstore-pc-admin-publishers": "workspace:*",
     "@sdkwork/appstore-pc-admin-shell": "workspace:*",

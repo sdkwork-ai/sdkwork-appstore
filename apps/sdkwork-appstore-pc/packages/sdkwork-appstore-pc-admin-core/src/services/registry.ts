@@ -24,6 +24,14 @@ import {
 } from './publishers';
 import { createAppstoreAdminMarketPort, type AppstoreAdminMarketPort } from './market';
 import { createAppstoreAdminDemandsPort, type AppstoreAdminDemandsPort } from './demands';
+import {
+  createAppstoreAdminReleasesPort,
+  type AppstoreAdminReleasesPort,
+} from './releases';
+import {
+  createAppstoreAdminDownloadGrantsPort,
+  type AppstoreAdminDownloadGrantsPort,
+} from './downloads';
 
 /**
  * Every backend-admin service port the App Store operator console consumes.
@@ -48,6 +56,10 @@ export interface AppstoreAdminServicePorts {
   market: AppstoreAdminMarketPort;
   /** `company.demandCategories.*` — demand hall category tree governance. */
   demands: AppstoreAdminDemandsPort;
+  /** `releases.*` — release inventory, retirement, rollout, admin download. */
+  releases: AppstoreAdminReleasesPort;
+  /** `downloadGrants.admin.*` — download authorisation inventory and revocation. */
+  downloadGrants: AppstoreAdminDownloadGrantsPort;
 }
 
 /**
@@ -69,6 +81,8 @@ export function createAppstoreAdminServicePorts(
     publishers: createAppstoreAdminPublishersPort(client),
     market: createAppstoreAdminMarketPort(client),
     demands: createAppstoreAdminDemandsPort(companyClient.company.demandCategories),
+    releases: createAppstoreAdminReleasesPort(client),
+    downloadGrants: createAppstoreAdminDownloadGrantsPort(client),
   };
 }
 
@@ -130,5 +144,11 @@ export const AppstoreAdminService: AppstoreAdminServicePorts = {
   },
   get demands(): AppstoreAdminDemandsPort {
     return getAppstoreAdminServicePorts().demands;
+  },
+  get releases(): AppstoreAdminReleasesPort {
+    return getAppstoreAdminServicePorts().releases;
+  },
+  get downloadGrants(): AppstoreAdminDownloadGrantsPort {
+    return getAppstoreAdminServicePorts().downloadGrants;
   },
 };

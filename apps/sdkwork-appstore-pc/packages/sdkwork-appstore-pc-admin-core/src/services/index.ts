@@ -7,4 +7,6 @@ export * from './catalog';
 export * from './publishers';
 export * from './market';
 export * from './demands';
+export * from './releases';
+export * from './downloads';
 export * from './registry';

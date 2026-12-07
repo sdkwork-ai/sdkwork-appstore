@@ -114,6 +114,22 @@ All catalog, listing, library, publisher, moderation, compliance, analytics, and
 | H5 / mobile surfaces | Pending | 阶段二 |
 | Healthcare review-report reason | Deferred | 依赖评论级举报入口（见 REQ-2026-0004 Capability Requirements） |
 
+## Operator Admin Lifecycle & Audit Ledger (2026-12-07)
+
+回归报告：[docs/engineering/reviews/REVIEW-20261207-appstore-admin-productionization.md](../docs/engineering/reviews/REVIEW-20261207-appstore-admin-productionization.md)。
+
+| 能力 | 状态 | 入口 |
+| --- | --- | --- |
+| 应用下架 / 暂停 / 恢复 | Implemented | `PATCH /backend/v3/api/listings/{listingId}/status`（`appstore.listings.admin`）；运营台 `/admin/listings/:listingId` |
+| 版本下架（运营） | Implemented | `POST /backend/v3/api/releases/{releaseId}/retire`；运营台 `/admin/releases/:releaseId` |
+| 灰度调整 / 紧急停量（运营） | Implemented | `PUT /backend/v3/api/releases/{releaseId}/rollout`；运营台同页 |
+| 版本清单与安装包 | Implemented | `GET /backend/v3/api/releases`、`/releases/{id}/artifacts`；`appstore.releases.retrieve` 附带 `rollout` |
+| 运营代下载 | Implemented | `POST /backend/v3/api/download_grants`（5 分钟一次性链接） |
+| 下载授权台账 / 吊销 | Implemented | `GET /backend/v3/api/download_grants`、`POST /download_grants/{grantId}/revoke`；运营台 `/admin/downloads` |
+| 运营操作审计台账 | Implemented | `appstore_operator_action`（additive migration `0012_operator_action_audit`）；状态变更与台账行同事务提交 |
+| 运营台能力包 | Implemented | `@sdkwork/appstore-pc-admin-operations`（发布 / 版本 / 下载） |
+| cloudrouter 应用中心接线 | Partially implemented | 补齐 `appstore.*` 权限 scope 与 `VITE_SDKWORK_APPSTORE_BACKEND_API_BASE_URL`；发布 / 下载授权面板待补 |
+
 ## Verification
 
 ```bash

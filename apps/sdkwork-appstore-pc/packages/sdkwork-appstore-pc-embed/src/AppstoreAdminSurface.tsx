@@ -11,6 +11,10 @@ import { appstoreAdminDashboardI18nBundle, appstoreAdminDashboardModule } from '
 import { appstoreAdminDemandsI18nBundle, appstoreAdminDemandsModule } from '@sdkwork/appstore-pc-admin-demands';
 import { appstoreAdminListingsI18nBundle, appstoreAdminListingsModule } from '@sdkwork/appstore-pc-admin-listings';
 import { appstoreAdminMarketI18nBundle, appstoreAdminMarketModule } from '@sdkwork/appstore-pc-admin-market';
+import {
+  appstoreAdminOperationsI18nBundle,
+  appstoreAdminOperationsModule,
+} from '@sdkwork/appstore-pc-admin-operations';
 import { appstoreAdminModerationI18nBundle, appstoreAdminModerationModule } from '@sdkwork/appstore-pc-admin-moderation';
 import { appstoreAdminPublishersI18nBundle, appstoreAdminPublishersModule } from '@sdkwork/appstore-pc-admin-publishers';
 import {
@@ -33,6 +37,7 @@ export const APPSTORE_ADMIN_MODULES = [
   appstoreAdminDashboardModule,
   appstoreAdminModerationModule,
   appstoreAdminListingsModule,
+  appstoreAdminOperationsModule,
   appstoreAdminCatalogModule,
   appstoreAdminDemandsModule,
   appstoreAdminPublishersModule,
@@ -59,6 +64,7 @@ export function ensureAppstoreAdminLocalesRegistered(): void {
     appstoreAdminDashboardI18nBundle,
     appstoreAdminModerationI18nBundle,
     appstoreAdminListingsI18nBundle,
+    appstoreAdminOperationsI18nBundle,
     appstoreAdminCatalogI18nBundle,
     appstoreAdminDemandsI18nBundle,
     appstoreAdminPublishersI18nBundle,

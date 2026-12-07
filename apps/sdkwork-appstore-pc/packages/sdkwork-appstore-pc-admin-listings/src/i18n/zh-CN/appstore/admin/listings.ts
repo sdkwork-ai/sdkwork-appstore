@@ -50,7 +50,25 @@ export const adminListings = {
       latestReleaseVersion: '最新版本',
       updatedAt: '更新时间',
     },
-    actions: { changeVisibility: '变更可见性' },
+    actions: { changeVisibility: '变更可见性', changeStatus: '下架 / 暂停 / 恢复' },
+  },
+  statusDialog: {
+    title: '变更应用状态',
+    description:
+      '下架或暂停后应用立即离开商店并停止下载；恢复上架会清除下架标记。操作会记录到审计台账。',
+    target: '目标状态',
+    reasonCode: '原因代码',
+    reasonCodePlaceholder: '例如 policy_violation / compliance',
+    reasonDetail: '原因说明',
+    reasonDetailPlaceholder: '填写下架或暂停的具体原因',
+    submit: '确认变更',
+    submitting: '正在提交…',
+    reasonRequired: '下架或暂停需要填写原因代码或原因说明。',
+    status: {
+      active: '恢复上架',
+      suspended: '暂停',
+      delisted: '下架',
+    },
   },
   metrics: {
     title: '应用指标',

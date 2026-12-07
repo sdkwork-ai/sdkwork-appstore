@@ -1,5 +1,3 @@
-import type { SdkWorkPageData } from '@sdkwork/appstore-backend-sdk';
-
 /**
  * Canonical paginated projection returned by every App Store backend-admin
  * service port.
@@ -188,10 +186,11 @@ export function emptyPage<TItem>(): AppstoreAdminPage<TItem> {
  * `mapper` receives the raw unknown record so each port owns its projection.
  */
 export function mapPage<TItem>(
-  value: SdkWorkPageData | undefined,
+  value: unknown,
   mapper: (record: UnknownRecord) => TItem | undefined,
 ): AppstoreAdminPage<TItem> {
-  const rawItems = Array.isArray(value?.items) ? value.items : [];
+  const container = asRecord(value) ?? {};
+  const rawItems = Array.isArray(container.items) ? container.items : [];
   const items: TItem[] = [];
   for (const entry of rawItems) {
     const record = asRecord(entry);
@@ -203,7 +202,7 @@ export function mapPage<TItem>(
       items.push(mapped);
     }
   }
-  return { items, pageInfo: normalizePageInfo(value?.pageInfo) };
+  return { items, pageInfo: normalizePageInfo(container.pageInfo) };
 }
 
 /**

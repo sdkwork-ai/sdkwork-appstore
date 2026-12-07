@@ -48,6 +48,10 @@ impl CreateReleaseResult {
 pub struct RetrieveReleaseResult {
     pub operation_id: &'static str,
     pub release: Option<Release>,
+    /// Rollout of the same release, when one is configured. Only the operator
+    /// detail read populates it; the storefront read never exposes delivery
+    /// controls.
+    pub rollout: Option<ReleaseRollout>,
 }
 
 impl RetrieveReleaseResult {
@@ -55,6 +59,19 @@ impl RetrieveReleaseResult {
         Self {
             operation_id,
             release: Some(release),
+            rollout: None,
+        }
+    }
+
+    pub fn found_with_rollout(
+        operation_id: &'static str,
+        release: Release,
+        rollout: Option<ReleaseRollout>,
+    ) -> Self {
+        Self {
+            operation_id,
+            release: Some(release),
+            rollout,
         }
     }
 
@@ -62,6 +79,7 @@ impl RetrieveReleaseResult {
         Self {
             operation_id,
             release: None,
+            rollout: None,
         }
     }
 }
