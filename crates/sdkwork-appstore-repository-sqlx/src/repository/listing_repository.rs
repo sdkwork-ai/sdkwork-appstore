@@ -1,6 +1,9 @@
 use crate::pool::AppstoreSqlxDb;
 use chrono::Utc;
 
+use crate::executor::AppstoreTransaction;
+use crate::repository::operator_action::insert_operator_action_tx;
+
 use crate::db::columns::columns_csv;
 use crate::db::columns::APPSTORE_LISTING_COLUMNS;
 use crate::db::rows::{
@@ -14,6 +17,7 @@ use crate::mapper::row_mapper::{
     map_regional_row_to_domain, map_submission_domain_to_row, map_submission_row_to_domain,
 };
 
+use sdkwork_appstore_authorization::operator_action::OperatorAction;
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext;
 use sdkwork_appstore_listing_service::domain::models::{
     Listing, ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingRating,
@@ -30,6 +34,85 @@ pub struct SqlxListingRepository {
 impl SqlxListingRepository {
     pub fn new(db: AppstoreSqlxDb) -> Self {
         Self { db }
+    }
+
+    /// Writes one listing row (optimistic `version` guard) inside `transaction`.
+    ///
+    /// Shared by the plain update and the operator-audited update so both write
+    /// exactly the same columns.
+    async fn write_listing_row(
+        &self,
+        transaction: &mut AppstoreTransaction<'_>,
+        context: &AppstoreRequestContext,
+        listing: &Listing,
+    ) -> Result<(), AppstoreServiceError> {
+        let (
+            _listing_type,
+            pricing_model,
+            listing_status,
+            storefront_visibility,
+            review_status,
+            content_rating_json,
+        ) = map_listing_domain_to_row(listing);
+
+        let result = self
+            .db
+            .query(
+                r#"UPDATE appstore_application_listing SET
+                listing_no = ?, app_id = ?, app_key = ?,
+                listing_slug = ?, pricing_model = ?, listing_status = ?,
+                storefront_visibility = ?, review_status = ?, primary_category_id = ?,
+                default_locale = ?, age_rating_code = ?, content_rating_json = ?,
+                official_website_url = ?, support_url = ?, privacy_policy_url = ?,
+                comments_thread_id = ?, commerce_product_id = ?, current_release_id = ?,
+                featured_score = ?, download_count = ?, average_rating = ?,
+                rating_count = ?, version = ?, submitted_at = ?, published_at = ?,
+                delisted_at = ?, deleted_at = ?, updated_at = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ? AND version = ?"#,
+            )
+            .bind(&listing.listing_no)
+            .bind(&listing.app_id)
+            .bind(&listing.app_key)
+            .bind(&listing.listing_slug)
+            .bind(&pricing_model)
+            .bind(&listing_status)
+            .bind(&storefront_visibility)
+            .bind(&review_status)
+            .bind(&listing.primary_category_id)
+            .bind(&listing.default_locale)
+            .bind(&listing.age_rating_code)
+            .bind(&content_rating_json)
+            .bind(&listing.official_website_url)
+            .bind(&listing.support_url)
+            .bind(&listing.privacy_policy_url)
+            .bind(&listing.comments_thread_id)
+            .bind(&listing.commerce_product_id)
+            .bind(&listing.current_release_id)
+            .bind(listing.featured_score)
+            .bind(listing.download_count)
+            .bind(&listing.average_rating)
+            .bind(listing.rating_count)
+            .bind(listing.version)
+            .bind(listing.submitted_at)
+            .bind(listing.published_at)
+            .bind(listing.delisted_at)
+            .bind(listing.deleted_at)
+            .bind(listing.updated_at)
+            .bind(listing.id.as_str())
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(listing.version - 1)
+            .execute_tx(transaction)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+
+        if result.rows_affected() == 0 {
+            return Err(AppstoreServiceError::Conflict(
+                "Listing was modified by another request".to_string(),
+            ));
+        }
+
+        Ok(())
     }
 
     /// Verified-artifact installer projections for the given releases, keyed
@@ -318,75 +401,48 @@ impl ListingRepositoryPort for SqlxListingRepository {
         context: &AppstoreRequestContext,
         listing: &Listing,
     ) -> Result<(), AppstoreServiceError> {
-        let (
-            _listing_type,
-            pricing_model,
-            listing_status,
-            storefront_visibility,
-            review_status,
-            content_rating_json,
-        ) = map_listing_domain_to_row(listing);
-
-        let result = self
+        let mut transaction = self
             .db
-            .query(
-                r#"UPDATE appstore_application_listing SET
-                listing_no = ?, app_id = ?, app_key = ?,
-                listing_slug = ?, pricing_model = ?, listing_status = ?,
-                storefront_visibility = ?, review_status = ?, primary_category_id = ?,
-                default_locale = ?, age_rating_code = ?, content_rating_json = ?,
-                official_website_url = ?, support_url = ?, privacy_policy_url = ?,
-                comments_thread_id = ?, commerce_product_id = ?, current_release_id = ?,
-                featured_score = ?, download_count = ?, average_rating = ?,
-                rating_count = ?, version = ?, submitted_at = ?, published_at = ?,
-                delisted_at = ?, deleted_at = ?, updated_at = ?
-            WHERE id = ? AND tenant_id = ? AND organization_id = ? AND version = ?"#,
-            )
-            .bind(&listing.listing_no)
-            .bind(&listing.app_id)
-            .bind(&listing.app_key)
-            .bind(&listing.listing_slug)
-            .bind(&pricing_model)
-            .bind(&listing_status)
-            .bind(&storefront_visibility)
-            .bind(&review_status)
-            .bind(&listing.primary_category_id)
-            .bind(&listing.default_locale)
-            .bind(&listing.age_rating_code)
-            .bind(&content_rating_json)
-            .bind(&listing.official_website_url)
-            .bind(&listing.support_url)
-            .bind(&listing.privacy_policy_url)
-            .bind(&listing.comments_thread_id)
-            .bind(&listing.commerce_product_id)
-            .bind(&listing.current_release_id)
-            .bind(listing.featured_score)
-            .bind(listing.download_count)
-            .bind(&listing.average_rating)
-            .bind(listing.rating_count)
-            .bind(listing.version)
-            .bind(listing.submitted_at)
-            .bind(listing.published_at)
-            .bind(listing.delisted_at)
-            .bind(listing.deleted_at)
-            .bind(listing.updated_at)
-            .bind(listing.id.as_str())
-            .bind(&context.tenant_id)
-            .bind(&context.organization_id)
-            .bind(listing.version - 1)
-            .execute_unified(&self.db)
+            .begin()
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
-
-        if result.rows_affected() == 0 {
-            return Err(AppstoreServiceError::Conflict(
-                "Listing was modified by another request".to_string(),
-            ));
-        }
-
+        self.write_listing_row(&mut transaction, context, listing)
+            .await?;
+        transaction
+            .commit()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
         Ok(())
     }
 
+    async fn update_listing_with_operator_action(
+        &self,
+        context: &AppstoreRequestContext,
+        listing: &Listing,
+        action: &OperatorAction,
+    ) -> Result<(), AppstoreServiceError> {
+        let mut transaction = self
+            .db
+            .begin()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        self.write_listing_row(&mut transaction, context, listing)
+            .await?;
+        insert_operator_action_tx(
+            &self.db,
+            &mut transaction,
+            &context.tenant_id,
+            &context.organization_id,
+            action,
+        )
+        .await
+        .map_err(AppstoreServiceError::Internal)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        Ok(())
+    }
     async fn find_localization(
         &self,
         context: &AppstoreRequestContext,

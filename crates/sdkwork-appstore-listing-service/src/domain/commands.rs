@@ -539,6 +539,43 @@ impl AdminUpdateListingVisibilityRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct AdminUpdateListingStatusRequest {
+    pub listing_id: String,
+    pub listing_status: String,
+    pub reason_code: Option<String>,
+    pub reason_detail: Option<String>,
+    pub idempotency_key: Option<String>,
+}
+
+impl AdminUpdateListingStatusRequest {
+    pub fn new(listing_id: impl Into<String>, listing_status: impl Into<String>) -> Self {
+        Self {
+            listing_id: listing_id.into(),
+            listing_status: listing_status.into(),
+            reason_code: None,
+            reason_detail: None,
+            idempotency_key: None,
+        }
+    }
+
+    pub fn with_reason(
+        mut self,
+        reason_code: Option<String>,
+        reason_detail: Option<String>,
+    ) -> Self {
+        self.reason_code = reason_code;
+        self.reason_detail = reason_detail;
+        self
+    }
+
+    pub fn with_idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PublicRetrieveListingRequest {
     pub listing_slug: String,
     pub idempotency_key: Option<String>,

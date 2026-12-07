@@ -18,7 +18,7 @@
   "generatedOutput": "sdkwork-appstore-backend-sdk-typescript/generated/server-openapi",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 37,
+  "ownerOnlyOperationCount": 42,
   "sdkDependencies": [
     "sdkwork-iam-backend-sdk"
   ],

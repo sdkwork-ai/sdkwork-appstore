@@ -20,6 +20,7 @@ sdkwork-database-sqlx = { workspace = true }
 sdkwork-web-core.workspace = true
 tracing = "0.1"
 sdkwork-appstore-catalog-service.workspace = true
+sdkwork-appstore-authorization.workspace = true
 sdkwork-appstore-listing-service.workspace = true
 sdkwork-appstore-remix-service.workspace = true
 sdkwork-appstore-publisher-service.workspace = true

@@ -1,7 +1,8 @@
 use crate::mapper;
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext;
 use sdkwork_appstore_listing_service::domain::results::{
-    AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingVisibilityResult,
+    AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingStatusResult,
+    AdminUpdateListingVisibilityResult,
 };
 use sdkwork_appstore_listing_service::error::AppstoreServiceError;
 use sdkwork_appstore_listing_service::ListingOperations;
@@ -28,6 +29,11 @@ pub const ROUTE_HANDLER_PLANS: &[RouteHandlerPlan] = &[
         operation_id: "appstore.listings.admin.visibility.update",
         handler_name: "listings_admin_visibility_update",
         service_method: "admin_update_listing_visibility",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.listings.admin.status.update",
+        handler_name: "listings_admin_status_update",
+        service_method: "admin_update_status",
     },
 ];
 
@@ -72,4 +78,21 @@ pub async fn listings_admin_visibility_update<S: ListingOperations>(
     let cmd =
         mapper::request::map_admin_update_listing_visibility(listing_id, storefront_visibility);
     service.admin_update_visibility(context, cmd).await
+}
+
+pub async fn listings_admin_status_update<S: ListingOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    listing_id: String,
+    listing_status: String,
+    reason_code: Option<String>,
+    reason_detail: Option<String>,
+) -> Result<AdminUpdateListingStatusResult, AppstoreServiceError> {
+    let cmd = mapper::request::map_admin_update_listing_status(
+        listing_id,
+        listing_status,
+        reason_code,
+        reason_detail,
+    );
+    service.admin_update_status(context, cmd).await
 }

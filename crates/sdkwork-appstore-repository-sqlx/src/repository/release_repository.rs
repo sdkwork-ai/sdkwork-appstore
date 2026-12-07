@@ -1,5 +1,8 @@
 use crate::pool::AppstoreSqlxDb;
 
+use crate::executor::AppstoreTransaction;
+use crate::repository::operator_action::insert_operator_action_tx;
+
 use crate::db::columns::{
     columns_csv, APPSTORE_DOWNLOAD_GRANT_COLUMNS, APPSTORE_RELEASE_ARTIFACT_COLUMNS,
     APPSTORE_RELEASE_CHANNEL_COLUMNS, APPSTORE_RELEASE_COLUMNS, APPSTORE_RELEASE_ROLLOUT_COLUMNS,
@@ -15,6 +18,7 @@ use crate::mapper::row_mapper::{
     map_rollout_row_to_domain,
 };
 
+use sdkwork_appstore_authorization::operator_action::OperatorAction;
 use sdkwork_appstore_release_service::context::AppstoreRequestContext;
 use sdkwork_appstore_release_service::domain::models::{
     ArtifactId, DownloadGrant, DownloadGrantId, Release, ReleaseArtifact, ReleaseChannel,
@@ -22,7 +26,7 @@ use sdkwork_appstore_release_service::domain::models::{
 };
 use sdkwork_appstore_release_service::error::AppstoreServiceError;
 use sdkwork_appstore_release_service::ports::repository::{
-    ReleaseListFilter, ReleaseRepositoryPort,
+    DownloadGrantFilter, ReleaseListFilter, ReleaseRepositoryPort,
 };
 
 /// The release listing queries join the channel table, so every selected
@@ -57,6 +61,155 @@ pub struct SqlxReleaseRepository {
 impl SqlxReleaseRepository {
     pub fn new(db: AppstoreSqlxDb) -> Self {
         Self { db }
+    }
+
+    /// Writes one release row (optimistic `version` guard) inside `transaction`.
+    async fn write_release_row(
+        &self,
+        transaction: &mut AppstoreTransaction<'_>,
+        context: &AppstoreRequestContext,
+        release: &Release,
+    ) -> Result<(), AppstoreServiceError> {
+        let (release_status, manifest_snapshot_json) = map_release_domain_to_row(release);
+
+        let result = self
+            .db
+            .query(
+                r#"UPDATE appstore_application_release SET
+                listing_id = ?, release_no = ?, channel_id = ?, version_name = ?,
+                version_code = ?, build_number = ?, release_status = ?, minimum_os_version = ?,
+                release_notes_default_locale = ?, manifest_snapshot_json = ?, submitted_at = ?,
+                approved_at = ?, published_at = ?, retired_at = ?, version = ?, updated_at = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ? AND version = ?"#,
+            )
+            .bind(&release.listing_id)
+            .bind(&release.release_no)
+            .bind(release.channel_id.as_str())
+            .bind(&release.version_name)
+            .bind(&release.version_code)
+            .bind(&release.build_number)
+            .bind(&release_status)
+            .bind(&release.minimum_os_version)
+            .bind(&release.release_notes_default_locale)
+            .bind(&manifest_snapshot_json)
+            .bind(release.submitted_at)
+            .bind(release.approved_at)
+            .bind(release.published_at)
+            .bind(release.retired_at)
+            .bind(release.version)
+            .bind(release.updated_at)
+            .bind(release.id.as_str())
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(release.version - 1)
+            .execute_tx(transaction)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+
+        if result.rows_affected() == 0 {
+            return Err(AppstoreServiceError::Conflict(
+                "Release was modified by another request".to_string(),
+            ));
+        }
+
+        Ok(())
+    }
+
+    /// Inserts or updates one rollout row inside `transaction`.
+    async fn write_rollout_row(
+        &self,
+        transaction: &mut AppstoreTransaction<'_>,
+        context: &AppstoreRequestContext,
+        rollout: &ReleaseRollout,
+        is_update: bool,
+    ) -> Result<(), AppstoreServiceError> {
+        let (rollout_strategy, rollout_status, region_filter_json, device_filter_json) =
+            map_rollout_domain_to_row(rollout);
+
+        let query = if is_update {
+            self.db
+                .query(
+                    r#"UPDATE appstore_application_release_rollout SET
+                rollout_strategy = ?, rollout_status = ?, target_percentage = ?,
+                current_percentage = ?, region_filter_json = ?, device_filter_json = ?,
+                started_at = ?, completed_at = ?, paused_at = ?, updated_at = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ?"#,
+                )
+                .bind(&rollout_strategy)
+                .bind(&rollout_status)
+                .bind(rollout.target_percentage)
+                .bind(rollout.current_percentage)
+                .bind(&region_filter_json)
+                .bind(&device_filter_json)
+                .bind(rollout.started_at)
+                .bind(rollout.completed_at)
+                .bind(rollout.paused_at)
+                .bind(rollout.updated_at)
+                .bind(&rollout.id)
+                .bind(&context.tenant_id)
+                .bind(&context.organization_id)
+        } else {
+            self.db
+                .query(
+                    r#"INSERT INTO appstore_application_release_rollout (
+                id, tenant_id, organization_id, release_id, rollout_strategy, rollout_status,
+                target_percentage, current_percentage, region_filter_json, device_filter_json,
+                started_at, completed_at, paused_at, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"#,
+                )
+                .bind(&rollout.id)
+                .bind(&context.tenant_id)
+                .bind(&context.organization_id)
+                .bind(rollout.release_id.as_str())
+                .bind(&rollout_strategy)
+                .bind(&rollout_status)
+                .bind(rollout.target_percentage)
+                .bind(rollout.current_percentage)
+                .bind(&region_filter_json)
+                .bind(&device_filter_json)
+                .bind(rollout.started_at)
+                .bind(rollout.completed_at)
+                .bind(rollout.paused_at)
+                .bind(rollout.created_at)
+                .bind(rollout.updated_at)
+        };
+
+        query
+            .execute_tx(transaction)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(())
+    }
+
+    /// Writes one download-grant row inside `transaction`.
+    async fn write_grant_row(
+        &self,
+        transaction: &mut AppstoreTransaction<'_>,
+        context: &AppstoreRequestContext,
+        grant: &DownloadGrant,
+    ) -> Result<(), AppstoreServiceError> {
+        let (grant_status, grant_reason) = map_grant_domain_to_row(grant);
+
+        self.db
+            .query(
+                r#"UPDATE appstore_download_grant SET
+                grant_status = ?, grant_reason = ?, expires_at = ?, consumed_at = ?,
+                download_count = ?, max_download_count = ?, updated_at = ?
+            WHERE id = ? AND tenant_id = ?"#,
+            )
+            .bind(&grant_status)
+            .bind(&grant_reason)
+            .bind(grant.expires_at)
+            .bind(grant.consumed_at)
+            .bind(grant.download_count)
+            .bind(grant.max_download_count)
+            .bind(grant.updated_at)
+            .bind(grant.id.as_str())
+            .bind(&context.tenant_id)
+            .execute_tx(transaction)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(())
     }
 }
 
@@ -855,6 +1008,169 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
 
         Ok(())
+    }
+
+    async fn update_release_with_operator_action(
+        &self,
+        context: &AppstoreRequestContext,
+        release: &Release,
+        action: &OperatorAction,
+    ) -> Result<(), AppstoreServiceError> {
+        let mut transaction = self
+            .db
+            .begin()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        self.write_release_row(&mut transaction, context, release)
+            .await?;
+        insert_operator_action_tx(
+            &self.db,
+            &mut transaction,
+            &context.tenant_id,
+            context.organization_id.as_deref().unwrap_or("0"),
+            action,
+        )
+        .await
+        .map_err(AppstoreServiceError::Internal)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(())
+    }
+
+    async fn upsert_rollout_with_operator_action(
+        &self,
+        context: &AppstoreRequestContext,
+        rollout: &ReleaseRollout,
+        is_update: bool,
+        action: &OperatorAction,
+    ) -> Result<(), AppstoreServiceError> {
+        let mut transaction = self
+            .db
+            .begin()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        self.write_rollout_row(&mut transaction, context, rollout, is_update)
+            .await?;
+        insert_operator_action_tx(
+            &self.db,
+            &mut transaction,
+            &context.tenant_id,
+            context.organization_id.as_deref().unwrap_or("0"),
+            action,
+        )
+        .await
+        .map_err(AppstoreServiceError::Internal)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(())
+    }
+
+    async fn update_grant_with_operator_action(
+        &self,
+        context: &AppstoreRequestContext,
+        grant: &DownloadGrant,
+        action: &OperatorAction,
+    ) -> Result<(), AppstoreServiceError> {
+        let mut transaction = self
+            .db
+            .begin()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        self.write_grant_row(&mut transaction, context, grant)
+            .await?;
+        insert_operator_action_tx(
+            &self.db,
+            &mut transaction,
+            &context.tenant_id,
+            context.organization_id.as_deref().unwrap_or("0"),
+            action,
+        )
+        .await
+        .map_err(AppstoreServiceError::Internal)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(())
+    }
+
+    async fn find_download_grants_filtered(
+        &self,
+        context: &AppstoreRequestContext,
+        filter: &DownloadGrantFilter,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> Result<Vec<DownloadGrant>, AppstoreServiceError> {
+        let mut sql = format!(
+            r#"SELECT {} FROM appstore_download_grant WHERE tenant_id = ?"#,
+            columns_csv(APPSTORE_DOWNLOAD_GRANT_COLUMNS)
+        );
+        if filter.grant_status.is_some() {
+            sql.push_str(" AND grant_status = ?");
+        }
+        if filter.listing_id.is_some() {
+            sql.push_str(" AND listing_id = ?");
+        }
+        if filter.release_id.is_some() {
+            sql.push_str(" AND release_id = ?");
+        }
+        if filter.artifact_id.is_some() {
+            sql.push_str(" AND artifact_id = ?");
+        }
+        if filter.user_id.is_some() {
+            sql.push_str(" AND user_id = ?");
+        }
+        if cursor.is_some() {
+            // Keyset on (created_at DESC, id DESC): the cursor row's own
+            // ordering tuple is resolved in SQL so the page never drifts.
+            sql.push_str(
+                " AND (created_at < (SELECT c.created_at FROM appstore_download_grant c WHERE c.id = ? AND c.tenant_id = ?)
+                   OR (created_at = (SELECT c.created_at FROM appstore_download_grant c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))",
+            );
+        }
+        sql.push_str(" ORDER BY created_at DESC, id DESC LIMIT ?");
+
+        let mut query = self
+            .db
+            .query_as::<DownloadGrantRow>(&self.db.adapt_sql(&sql))
+            .bind(&context.tenant_id);
+        if let Some(status) = filter.grant_status.as_deref() {
+            query = query.bind(status);
+        }
+        if let Some(listing_id) = filter.listing_id.as_deref() {
+            query = query.bind(listing_id);
+        }
+        if let Some(release_id) = filter.release_id.as_deref() {
+            query = query.bind(release_id);
+        }
+        if let Some(artifact_id) = filter.artifact_id.as_deref() {
+            query = query.bind(artifact_id);
+        }
+        if let Some(user_id) = filter.user_id.as_deref() {
+            query = query.bind(user_id);
+        }
+        if let Some(cursor_id) = cursor {
+            query = query
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id);
+        }
+        let rows = query
+            .bind(limit)
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+
+        rows.into_iter()
+            .map(map_grant_row_to_domain)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppstoreServiceError::Internal)
     }
 
     async fn consume_grant_atomically(

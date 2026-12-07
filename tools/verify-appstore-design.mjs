@@ -285,7 +285,14 @@ for (const table of registryTables) {
     `CREATE\\s+TABLE\\s+IF\\s+NOT\\s+EXISTS\\s+${escapeRegex(table)}\\s*\\(`,
     "i",
   );
-  if (!tablePattern.test(migration)) {
+  // The application-factory restructure renames legacy tables forward
+  // (`ALTER TABLE appstore_listing_price RENAME TO appstore_application_listing_price`)
+  // instead of re-creating them, so a rename is also a declaration of the table.
+  const renamePattern = new RegExp(
+    `ALTER\\s+TABLE\\s+[A-Za-z0-9_]+\\s+RENAME\\s+TO\\s+${escapeRegex(table)}\\b`,
+    "i",
+  );
+  if (!tablePattern.test(migration) && !renamePattern.test(migration)) {
     errors.push(`Migration missing table from schema registry: ${table}`);
   }
 }

@@ -1,9 +1,10 @@
 use crate::handlers::{
-    listings_admin_list, listings_admin_retrieve, listings_admin_visibility_update,
+    listings_admin_list, listings_admin_retrieve, listings_admin_status_update,
+    listings_admin_visibility_update,
 };
 use axum::extract::{Extension, Json, Path, Query, State};
 use axum::response::Response;
-use axum::routing::{get, patch};
+use axum::routing::{get, patch, post};
 use axum::Router;
 use sdkwork_web_core::WebRequestContext;
 
@@ -27,6 +28,16 @@ struct AdminVisibilityUpdateBody {
     storefront_visibility: String,
 }
 
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AdminStatusUpdateBody {
+    listing_status: String,
+    #[serde(default)]
+    reason_code: Option<String>,
+    #[serde(default)]
+    reason_detail: Option<String>,
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/backend/v3/api/listings", get(admin_listings_list))
@@ -37,6 +48,10 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/backend/v3/api/listings/{listingId}/visibility",
             patch(admin_listing_visibility_update),
+        )
+        .route(
+            "/backend/v3/api/listings/{listingId}/status",
+            patch(admin_listing_status_update),
         )
 }
 
@@ -100,6 +115,31 @@ async fn admin_listing_visibility_update(
         &ctx,
         listing_id,
         body.storefront_visibility,
+    )
+    .await
+    {
+        Ok(result) => ok_item(context.as_ref(), result.listing),
+        Err(error) => map_listing_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_listing_status_update(
+    State(state): State<AppState>,
+    Path(listing_id): Path<String>,
+    context: Option<Extension<WebRequestContext>>,
+    Json(body): Json<AdminStatusUpdateBody>,
+) -> Response {
+    let ctx = match to_listing_context(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match listings_admin_status_update(
+        &state.listing_service,
+        &ctx,
+        listing_id,
+        body.listing_status,
+        body.reason_code,
+        body.reason_detail,
     )
     .await
     {

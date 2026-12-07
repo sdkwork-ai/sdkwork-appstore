@@ -6,6 +6,7 @@ use crate::domain::models::{
     ListingSubmission, RegionalAvailability, StoreApp,
 };
 use crate::error::AppstoreServiceResult;
+use sdkwork_appstore_authorization::operator_action::OperatorAction;
 
 /// Distribution projection of one app (`appstore_application`) resolving the
 /// acquisition mode: raw platform codes plus the direct-open URL.
@@ -80,6 +81,18 @@ pub trait ListingRepositoryPort: Send + Sync {
         &self,
         context: &AppstoreRequestContext,
         listing: &Listing,
+    ) -> AppstoreServiceResult<()>;
+
+    /// Applies one operator-owned listing transition and appends its ledger row
+    /// in the same transaction.
+    ///
+    /// The ledger row is the only record of the acting operator and the reason,
+    /// so a state change must never commit without it.
+    async fn update_listing_with_operator_action(
+        &self,
+        context: &AppstoreRequestContext,
+        listing: &Listing,
+        action: &OperatorAction,
     ) -> AppstoreServiceResult<()>;
 
     async fn find_localization(

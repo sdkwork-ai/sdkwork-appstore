@@ -1,11 +1,12 @@
 pub use context::AppstoreRequestContext;
 pub use domain::commands::{
-    AttachArtifactRequest, AutomationSubmissionCreateRequest, CheckUpdateRequest,
-    ConsumeDownloadGrantRequest, CreateAdminDownloadGrantRequest, CreateDownloadGrantRequest,
-    CreateReleaseRequest, ListReleaseArtifactsRequest, ListReleasesRequest,
+    AdminRetireReleaseRequest, AdminUpdateRolloutRequest, AttachArtifactRequest,
+    AutomationSubmissionCreateRequest, CheckUpdateRequest, ConsumeDownloadGrantRequest,
+    CreateAdminDownloadGrantRequest, CreateDownloadGrantRequest, CreateReleaseRequest,
+    ListDownloadGrantsRequest, ListReleaseArtifactsRequest, ListReleasesRequest,
     ReleaseOperationRequest, ResolveDownloadRequest, RetireReleaseRequest,
-    RetrievePublicReleaseRequest, RetrieveReleaseRequest, UpdateReleaseRequest,
-    UpdateRolloutRequest, UpsertReleaseNotesRequest,
+    RetrievePublicReleaseRequest, RetrieveReleaseRequest, RevokeDownloadGrantRequest,
+    UpdateReleaseRequest, UpdateRolloutRequest, UpsertReleaseNotesRequest,
 };
 pub use domain::models::{
     ArtifactId, ArtifactStatus, AudienceScope, ChannelStatus, ChannelType, DownloadGrant,
@@ -16,13 +17,13 @@ pub use domain::models::{
 pub use domain::results::{
     AdminDownloadDelivery, AdminDownloadGrantResult, AttachArtifactResult,
     AutomationSubmissionResult, CheckUpdateResult, ConsumeDownloadGrantResult,
-    CreateDownloadGrantResult, CreateReleaseResult, ListReleaseArtifactsResult, ListReleasesResult,
-    ReleaseOperationResult, ResolveDownloadResult, RetireReleaseResult,
-    RetrievePublicReleaseResult, RetrieveReleaseResult, UpdateReleaseResult, UpdateRolloutResult,
-    UpsertReleaseNotesResult,
+    CreateDownloadGrantResult, CreateReleaseResult, ListDownloadGrantsResult,
+    ListReleaseArtifactsResult, ListReleasesResult, ReleaseOperationResult, ResolveDownloadResult,
+    RetireReleaseResult, RetrievePublicReleaseResult, RetrieveReleaseResult,
+    RevokeDownloadGrantResult, UpdateReleaseResult, UpdateRolloutResult, UpsertReleaseNotesResult,
 };
 pub use error::{AppstoreServiceError, AppstoreServiceResult};
-pub use ports::repository::{ReleaseListFilter, ReleaseRepositoryPort};
+pub use ports::repository::{DownloadGrantFilter, ReleaseListFilter, ReleaseRepositoryPort};
 pub use service::release_service::{ReleaseOperations, ReleaseService};
 
 pub mod context;

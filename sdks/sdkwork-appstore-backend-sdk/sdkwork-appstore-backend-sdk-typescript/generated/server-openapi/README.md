@@ -163,15 +163,17 @@ const result = await client.releases.appstore.releases.list(params);
 ### download_grants
 
 ```typescript
-// Mint a short-lived admin download grant and resolve the installer URL
-const body = {
-  artifactId: 'artifactId',
-};
-const idempotencyKey = 'Idempotency-Key';
+// List operator download grants
 const params = {
-  idempotencyKey,
+  status: 'active',
+  listing_id: 'listing_id',
+  release_id: 'release_id',
+  artifact_id: 'artifact_id',
+  user_id: 'user_id',
+  cursor: 'cursor',
+  page_size: 7,
 };
-const result = await client.downloadGrants.appstore.downloadGrants.create(body, params);
+const result = await client.downloadGrants.appstore.downloadGrants.admin.list(params);
 ```
 
 ## Error Handling

@@ -21,6 +21,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "appstore",
         "appstore.listings.admin.visibility.update",
     ),
+    HttpRoute::dual_token(
+        HttpMethod::Patch,
+        "/backend/v3/api/listings/{listingId}/status",
+        "appstore",
+        "appstore.listings.admin.status.update",
+    ),
 ];
 
 pub fn backend_route_manifest() -> HttpRouteManifest {

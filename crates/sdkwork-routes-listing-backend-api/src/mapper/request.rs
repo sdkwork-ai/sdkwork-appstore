@@ -1,5 +1,6 @@
 use sdkwork_appstore_listing_service::domain::commands::{
-    AdminListListingsRequest, AdminRetrieveListingRequest, AdminUpdateListingVisibilityRequest,
+    AdminListListingsRequest, AdminRetrieveListingRequest, AdminUpdateListingStatusRequest,
+    AdminUpdateListingVisibilityRequest,
 };
 
 pub fn map_admin_list_listings(
@@ -37,4 +38,14 @@ pub fn map_admin_update_listing_visibility(
     storefront_visibility: String,
 ) -> AdminUpdateListingVisibilityRequest {
     AdminUpdateListingVisibilityRequest::new(listing_id, storefront_visibility)
+}
+
+pub fn map_admin_update_listing_status(
+    listing_id: String,
+    listing_status: String,
+    reason_code: Option<String>,
+    reason_detail: Option<String>,
+) -> AdminUpdateListingStatusRequest {
+    AdminUpdateListingStatusRequest::new(listing_id, listing_status)
+        .with_reason(reason_code, reason_detail)
 }

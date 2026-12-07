@@ -158,6 +158,7 @@ Prefix lock:
 | `appstore.listings.admin.list` | GET | `/backend/v3/api/listings` | `appstore.listings.admin.read` |
 | `appstore.listings.admin.retrieve` | GET | `/backend/v3/api/listings/{listingId}` | `appstore.listings.admin.read` |
 | `appstore.listings.admin.visibility.update` | PATCH | `/backend/v3/api/listings/{listingId}/visibility` | `appstore.listings.admin` |
+| `appstore.listings.admin.status.update` | PATCH | `/backend/v3/api/listings/{listingId}/status` | `appstore.listings.admin` |
 | `appstore.publishers.admin.list` | GET | `/backend/v3/api/publishers` | `appstore.publishers.admin` |
 | `appstore.publishers.admin.verify` | POST | `/backend/v3/api/publishers/{publisherId}/verify` | `appstore.publishers.admin` |
 | `appstore.metrics.listings.retrieve` | GET | `/backend/v3/api/metrics/listings/{listingId}` | `appstore.metrics.read` |
@@ -185,7 +186,11 @@ Prefix lock:
 | `appstore.releases.list` | GET | `/backend/v3/api/releases` | `appstore.listings.admin.read` |
 | `appstore.releases.retrieve` | GET | `/backend/v3/api/releases/{releaseId}` | `appstore.listings.admin.read` |
 | `appstore.releases.artifacts.list` | GET | `/backend/v3/api/releases/{releaseId}/artifacts` | `appstore.listings.admin.read` |
+| `appstore.releases.admin.retire` | POST | `/backend/v3/api/releases/{releaseId}/retire` | `appstore.listings.admin` |
+| `appstore.releases.admin.rollout.update` | PUT | `/backend/v3/api/releases/{releaseId}/rollout` | `appstore.listings.admin` |
 | `appstore.downloadGrants.create` | POST | `/backend/v3/api/download_grants` | `appstore.listings.admin` |
+| `appstore.downloadGrants.admin.list` | GET | `/backend/v3/api/download_grants` | `appstore.listings.admin.read` |
+| `appstore.downloadGrants.admin.revoke` | POST | `/backend/v3/api/download_grants/{grantId}/revoke` | `appstore.listings.admin` |
 
 ## Open API 锟?Distribution
 

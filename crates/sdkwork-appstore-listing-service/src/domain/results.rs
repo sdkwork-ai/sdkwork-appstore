@@ -341,6 +341,22 @@ impl AdminUpdateListingVisibilityResult {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct AdminUpdateListingStatusResult {
+    pub operation_id: &'static str,
+    pub listing: Listing,
+}
+
+impl AdminUpdateListingStatusResult {
+    pub fn updated(operation_id: &'static str, listing: Listing) -> Self {
+        Self {
+            operation_id,
+            listing,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PublicRetrieveListingResult {
     pub operation_id: &'static str,
     pub listing: Option<Listing>,

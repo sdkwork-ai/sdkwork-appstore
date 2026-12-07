@@ -330,6 +330,47 @@ impl ListReleaseArtifactsResult {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListDownloadGrantsResult {
+    pub operation_id: &'static str,
+    pub grants: Vec<DownloadGrant>,
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+}
+
+impl ListDownloadGrantsResult {
+    pub fn new(
+        operation_id: &'static str,
+        grants: Vec<DownloadGrant>,
+        next_cursor: Option<String>,
+        has_more: bool,
+    ) -> Self {
+        Self {
+            operation_id,
+            grants,
+            next_cursor,
+            has_more,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RevokeDownloadGrantResult {
+    pub operation_id: &'static str,
+    pub grant: DownloadGrant,
+}
+
+impl RevokeDownloadGrantResult {
+    pub fn revoked(operation_id: &'static str, grant: DownloadGrant) -> Self {
+        Self {
+            operation_id,
+            grant,
+        }
+    }
+}
+
 /// Server-issued download location for one verified artifact.
 ///
 /// `download_url` is a presigned, short-lived URL minted by the deployment's

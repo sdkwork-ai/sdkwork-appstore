@@ -1,5 +1,9 @@
 //! Shared authorization helpers for App Store domain services.
 
+pub mod operator_action;
+
+pub use operator_action::{action_code, target_type, OperatorAction, OperatorActionDraft};
+
 /// Returns true when `granted` satisfies `required`, including wildcard suffix `.*`.
 pub fn scope_granted(scopes: &[String], required: &str) -> bool {
     scopes.iter().any(|granted| {

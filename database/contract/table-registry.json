@@ -153,6 +153,12 @@
       "lifecycle_status": "active"
     },
     {
+      "table_name": "appstore_operator_action",
+      "owner": "appstore-platform",
+      "compliance_level": "L3",
+      "lifecycle_status": "active"
+    },
+    {
       "table_name": "appstore_catalog_search_history",
       "owner": "appstore-platform",
       "compliance_level": "L2",

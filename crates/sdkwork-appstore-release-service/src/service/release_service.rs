@@ -3,11 +3,13 @@ use uuid::Uuid;
 
 use crate::context::AppstoreRequestContext;
 use crate::domain::commands::{
-    AttachArtifactRequest, AutomationSubmissionCreateRequest, CheckUpdateRequest,
-    ConsumeDownloadGrantRequest, CreateAdminDownloadGrantRequest, CreateDownloadGrantRequest,
-    CreateReleaseRequest, ListReleaseArtifactsRequest, ListReleasesRequest, ResolveDownloadRequest,
-    RetireReleaseRequest, RetrievePublicReleaseRequest, RetrieveReleaseRequest,
-    UpdateReleaseRequest, UpdateRolloutRequest, UpsertReleaseNotesRequest,
+    AdminRetireReleaseRequest, AdminUpdateRolloutRequest, AttachArtifactRequest,
+    AutomationSubmissionCreateRequest, CheckUpdateRequest, ConsumeDownloadGrantRequest,
+    CreateAdminDownloadGrantRequest, CreateDownloadGrantRequest, CreateReleaseRequest,
+    ListDownloadGrantsRequest, ListReleaseArtifactsRequest, ListReleasesRequest,
+    ResolveDownloadRequest, RetireReleaseRequest, RetrievePublicReleaseRequest,
+    RetrieveReleaseRequest, RevokeDownloadGrantRequest, UpdateReleaseRequest, UpdateRolloutRequest,
+    UpsertReleaseNotesRequest,
 };
 use crate::domain::models::{
     ArtifactId, ArtifactStatus, ChannelStatus, DownloadGrant, DownloadGrantId, GrantReason,
@@ -17,12 +19,25 @@ use crate::domain::models::{
 use crate::domain::results::{
     AdminDownloadDelivery, AdminDownloadGrantResult, AttachArtifactResult,
     AutomationSubmissionResult, CheckUpdateResult, ConsumeDownloadGrantResult,
-    CreateDownloadGrantResult, CreateReleaseResult, ListReleaseArtifactsResult, ListReleasesResult,
-    ResolveDownloadResult, RetireReleaseResult, RetrievePublicReleaseResult, RetrieveReleaseResult,
+    CreateDownloadGrantResult, CreateReleaseResult, ListDownloadGrantsResult,
+    ListReleaseArtifactsResult, ListReleasesResult, ResolveDownloadResult, RetireReleaseResult,
+    RetrievePublicReleaseResult, RetrieveReleaseResult, RevokeDownloadGrantResult,
     UpdateReleaseResult, UpdateRolloutResult, UpsertReleaseNotesResult,
 };
 use crate::error::{AppstoreServiceError, AppstoreServiceResult};
-use crate::ports::repository::{ReleaseListFilter, ReleaseRepositoryPort};
+use crate::ports::repository::{DownloadGrantFilter, ReleaseListFilter, ReleaseRepositoryPort};
+use sdkwork_appstore_authorization::operator_action::{
+    action_code, target_type, OperatorAction, OperatorActionDraft,
+};
+
+/// True when an operator-supplied text field carries no content.
+fn blank(value: &Option<String>) -> bool {
+    value
+        .as_deref()
+        .map(str::trim)
+        .map(str::is_empty)
+        .unwrap_or(true)
+}
 
 #[async_trait::async_trait]
 pub trait ReleaseOperations {
@@ -97,6 +112,37 @@ pub trait ReleaseOperations {
         context: &AppstoreRequestContext,
         request: RetireReleaseRequest,
     ) -> AppstoreServiceResult<RetireReleaseResult>;
+
+    /// Operator takedown of one published version.
+    ///
+    /// Retiring is the version-level half of "下架": the listing stays published
+    /// but this version stops being offered by update resolution.
+    async fn admin_retire_release(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminRetireReleaseRequest,
+    ) -> AppstoreServiceResult<RetireReleaseResult>;
+
+    /// Operator rollout control for a published release.
+    async fn admin_update_rollout(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminUpdateRolloutRequest,
+    ) -> AppstoreServiceResult<UpdateRolloutResult>;
+
+    /// Operator download-grant inventory, newest first.
+    async fn list_download_grants(
+        &self,
+        context: &AppstoreRequestContext,
+        request: ListDownloadGrantsRequest,
+    ) -> AppstoreServiceResult<ListDownloadGrantsResult>;
+
+    /// Operator revocation of one download grant.
+    async fn revoke_download_grant(
+        &self,
+        context: &AppstoreRequestContext,
+        request: RevokeDownloadGrantRequest,
+    ) -> AppstoreServiceResult<RevokeDownloadGrantResult>;
 
     async fn check_update(
         &self,
@@ -1081,108 +1127,81 @@ where
         self.ensure_listing_publisher_access(context, &release.listing_id)
             .await?;
 
-        if !release.is_published() {
-            return Err(AppstoreServiceError::InvalidState(
-                "Can only update rollout for published releases".to_string(),
-            ));
-        }
+        let rollout = apply_rollout(
+            &self.repository,
+            context,
+            &release,
+            &request.rollout_strategy,
+            request.target_percentage,
+            request.region_filter,
+            request.device_filter,
+            None,
+        )
+        .await?;
 
-        if request.target_percentage < 0 || request.target_percentage > 100 {
+        Ok(UpdateRolloutResult::updated(
+            "appstore.releases.rollout.update",
+            rollout,
+        ))
+    }
+
+    async fn admin_update_rollout(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminUpdateRolloutRequest,
+    ) -> AppstoreServiceResult<UpdateRolloutResult> {
+        Self::require_scope(context, ADMIN_ACTION_SCOPE)?;
+        let release_id = ReleaseId::new(&request.release_id);
+
+        let release = self
+            .repository
+            .find_release_by_id(context, &release_id)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!("Release not found: {}", request.release_id))
+            })?;
+
+        // Pausing a rollout is the operator's emergency brake, so it carries a
+        // reason. Widening or resuming a rollout is a routine action.
+        let pausing = request.rollout_strategy.eq_ignore_ascii_case("pause");
+        if pausing && blank(&request.reason_code) && blank(&request.reason_detail) {
             return Err(AppstoreServiceError::ValidationFailed(
-                "Target percentage must be between 0 and 100".to_string(),
+                "A reason is required to pause a rollout".to_string(),
             ));
         }
-
-        let strategy = RolloutStrategy::from_str(&request.rollout_strategy).ok_or_else(|| {
-            AppstoreServiceError::ValidationFailed(format!(
-                "Invalid rollout strategy: {}",
-                request.rollout_strategy
-            ))
-        })?;
 
         let now = Utc::now();
-        let organization_id = context.organization_id.clone().unwrap_or_default();
+        let action = OperatorActionDraft::new(
+            action_code::RELEASE_ROLLOUT_UPDATE,
+            target_type::RELEASE,
+            release.id.as_str(),
+            context
+                .user_id
+                .clone()
+                .unwrap_or_else(|| "system".to_string()),
+        )
+        .with_reason(request.reason_code.clone(), request.reason_detail.clone())
+        .with_correlation(None, Some(context.request_id.clone()))
+        .with_payload(
+            serde_json::json!({
+                "rolloutStrategy": request.rollout_strategy,
+                "targetPercentage": request.target_percentage,
+            })
+            .to_string(),
+        )
+        .into_action(now);
 
-        let existing = self
-            .repository
-            .find_rollout_by_release(context, &release_id)
-            .await?;
-
-        let is_update = existing.is_some();
-        let existing_id = existing.as_ref().map(|r| r.id.clone());
-        let existing_created_at = existing.as_ref().map(|r| r.created_at);
-
-        let (rollout_status, started_at, paused_at, completed_at) = match &strategy {
-            RolloutStrategy::Pause => {
-                if let Some(ref existing_rollout) = existing {
-                    if existing_rollout.rollout_status == RolloutStatus::InProgress {
-                        (
-                            RolloutStatus::Paused,
-                            existing_rollout.started_at,
-                            Some(now),
-                            None,
-                        )
-                    } else {
-                        return Err(AppstoreServiceError::InvalidState(
-                            "Can only pause an in-progress rollout".to_string(),
-                        ));
-                    }
-                } else {
-                    return Err(AppstoreServiceError::NotFound(
-                        "No rollout found to pause".to_string(),
-                    ));
-                }
-            }
-            RolloutStrategy::Full => (
-                RolloutStatus::InProgress,
-                existing.as_ref().and_then(|r| r.started_at).or(Some(now)),
-                None,
-                if request.target_percentage == 100 {
-                    Some(now)
-                } else {
-                    None
-                },
-            ),
-            RolloutStrategy::Staged => (
-                RolloutStatus::InProgress,
-                existing.as_ref().and_then(|r| r.started_at).or(Some(now)),
-                None,
-                None,
-            ),
-        };
-
-        let is_full_and_in_progress =
-            request.target_percentage == 100 && rollout_status == RolloutStatus::InProgress;
-
-        let rollout = ReleaseRollout {
-            id: existing_id.unwrap_or_else(|| Uuid::new_v4().to_string()),
-            tenant_id: context.tenant_id.clone(),
-            organization_id,
-            release_id,
-            rollout_strategy: strategy,
-            rollout_status,
-            target_percentage: request.target_percentage,
-            current_percentage: if is_full_and_in_progress {
-                100
-            } else {
-                existing.as_ref().map(|r| r.current_percentage).unwrap_or(0)
-            },
-            region_filter: request.region_filter.unwrap_or_default(),
-            device_filter: request
-                .device_filter
-                .unwrap_or(serde_json::Value::Object(serde_json::Map::new())),
-            started_at,
-            completed_at,
-            paused_at,
-            created_at: existing_created_at.unwrap_or(now),
-            updated_at: now,
-        };
-
-        if is_update {
-            self.repository.update_rollout(context, &rollout).await?;
-        } else {
-            self.repository.insert_rollout(context, &rollout).await?;
-        }
+        let rollout = apply_rollout(
+            &self.repository,
+            context,
+            &release,
+            &request.rollout_strategy,
+            request.target_percentage,
+            request.region_filter,
+            request.device_filter,
+            Some(&action),
+        )
+        .await?;
 
         Ok(UpdateRolloutResult::updated(
             "appstore.releases.rollout.update",
@@ -1231,6 +1250,205 @@ where
         Ok(RetireReleaseResult::retired(
             "appstore.releases.retire",
             release,
+        ))
+    }
+
+    async fn admin_retire_release(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminRetireReleaseRequest,
+    ) -> AppstoreServiceResult<RetireReleaseResult> {
+        Self::require_scope(context, ADMIN_ACTION_SCOPE)?;
+        let release_id = ReleaseId::new(&request.release_id);
+
+        let mut release = self
+            .repository
+            .find_release_by_id(context, &release_id)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!("Release not found: {}", request.release_id))
+            })?;
+
+        // A retried console action must not append a second ledger row.
+        if release.is_retired() {
+            return Ok(RetireReleaseResult::retired(
+                "appstore.releases.retire",
+                release,
+            ));
+        }
+
+        if blank(&request.reason_code) && blank(&request.reason_detail) {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "A reason is required to retire a release".to_string(),
+            ));
+        }
+
+        if !release.is_published() {
+            return Err(AppstoreServiceError::InvalidState(
+                "Can only retire published releases".to_string(),
+            ));
+        }
+
+        let now = Utc::now();
+        let listing_id = release.listing_id.clone();
+        let version_name = release.version_name.clone();
+        release.release_status = ReleaseStatus::Retired;
+        release.retired_at = Some(now);
+        release.version += 1;
+        release.updated_at = now;
+
+        let action = OperatorActionDraft::new(
+            action_code::RELEASE_RETIRE,
+            target_type::RELEASE,
+            release.id.as_str(),
+            context
+                .user_id
+                .clone()
+                .unwrap_or_else(|| "system".to_string()),
+        )
+        .with_reason(request.reason_code.clone(), request.reason_detail.clone())
+        .with_correlation(None, Some(context.request_id.clone()))
+        .with_payload(
+            serde_json::json!({
+                "listingId": listing_id,
+                "versionName": version_name,
+                "fromStatus": "published",
+                "toStatus": "retired",
+            })
+            .to_string(),
+        )
+        .into_action(now);
+
+        self.repository
+            .update_release_with_operator_action(context, &release, &action)
+            .await?;
+
+        Ok(RetireReleaseResult::retired(
+            "appstore.releases.retire",
+            release,
+        ))
+    }
+
+    async fn list_download_grants(
+        &self,
+        context: &AppstoreRequestContext,
+        request: ListDownloadGrantsRequest,
+    ) -> AppstoreServiceResult<ListDownloadGrantsResult> {
+        Self::require_scope(context, ADMIN_READ_SCOPE)?;
+
+        let grant_status = Self::normalize_filter(request.grant_status);
+        if let Some(ref status) = grant_status {
+            if GrantStatus::from_str(status).is_none() {
+                return Err(AppstoreServiceError::ValidationFailed(format!(
+                    "Invalid grant status: {status}"
+                )));
+            }
+        }
+
+        let filter = DownloadGrantFilter {
+            grant_status,
+            listing_id: Self::normalize_filter(request.listing_id),
+            release_id: Self::normalize_filter(request.release_id),
+            artifact_id: Self::normalize_filter(request.artifact_id),
+            user_id: Self::normalize_filter(request.user_id),
+        };
+        let cursor = Self::normalize_filter(request.cursor);
+        let limit = Self::normalize_page_size(request.page_size);
+
+        let mut grants = self
+            .repository
+            .find_download_grants_filtered(context, &filter, cursor.as_deref(), limit + 1)
+            .await?;
+
+        let has_more = grants.len() > limit as usize;
+        grants.truncate(limit as usize);
+        let next_cursor = if has_more {
+            grants.last().map(|grant| grant.id.as_str().to_string())
+        } else {
+            None
+        };
+
+        Ok(ListDownloadGrantsResult::new(
+            "appstore.downloadGrants.list",
+            grants,
+            next_cursor,
+            has_more,
+        ))
+    }
+
+    async fn revoke_download_grant(
+        &self,
+        context: &AppstoreRequestContext,
+        request: RevokeDownloadGrantRequest,
+    ) -> AppstoreServiceResult<RevokeDownloadGrantResult> {
+        Self::require_scope(context, ADMIN_ACTION_SCOPE)?;
+        let grant_id = DownloadGrantId::new(request.grant_id.trim());
+        if grant_id.as_str().is_empty() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "grant_id is required".to_string(),
+            ));
+        }
+        let grant_ref = grant_id.as_str().to_string();
+
+        let mut grant = self
+            .repository
+            .find_grant_by_id(context, &grant_id)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!("Download grant not found: {grant_ref}"))
+            })?;
+
+        // Revoking twice is an idempotent success, and a consumed or expired grant
+        // is already unusable, so neither is an error.
+        if grant.grant_status != GrantStatus::Active {
+            return Ok(RevokeDownloadGrantResult::revoked(
+                "appstore.downloadGrants.revoke",
+                grant,
+            ));
+        }
+        if blank(&request.reason_code) && blank(&request.reason_detail) {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "A reason is required to revoke a download grant".to_string(),
+            ));
+        }
+
+        let now = Utc::now();
+        let listing_id = grant.listing_id.clone();
+        let release_id = grant.release_id.as_str().to_string();
+        let artifact_id = grant.artifact_id.as_str().to_string();
+        grant.grant_status = GrantStatus::Revoked;
+        grant.updated_at = now;
+
+        let action = OperatorActionDraft::new(
+            action_code::DOWNLOAD_GRANT_REVOKE,
+            target_type::DOWNLOAD_GRANT,
+            grant.id.as_str(),
+            context
+                .user_id
+                .clone()
+                .unwrap_or_else(|| "system".to_string()),
+        )
+        .with_reason(request.reason_code.clone(), request.reason_detail.clone())
+        .with_correlation(None, Some(context.request_id.clone()))
+        .with_payload(
+            serde_json::json!({
+                "listingId": listing_id,
+                "releaseId": release_id,
+                "artifactId": artifact_id,
+                "fromStatus": "active",
+                "toStatus": "revoked",
+            })
+            .to_string(),
+        )
+        .into_action(now);
+
+        self.repository
+            .update_grant_with_operator_action(context, &grant, &action)
+            .await?;
+
+        Ok(RevokeDownloadGrantResult::revoked(
+            "appstore.downloadGrants.revoke",
+            grant,
         ))
     }
 
@@ -1780,4 +1998,125 @@ mod tests {
         assert!(!pricing_is_free("paid"));
         assert!(!pricing_is_free(""));
     }
+}
+
+/// Validates and persists one rollout transition.
+///
+/// Shared by the publisher action and the operator action so both enforce the
+/// same state machine; only the authorization gate and the ledger row differ.
+async fn apply_rollout<R: ReleaseRepositoryPort>(
+    repository: &R,
+    context: &AppstoreRequestContext,
+    release: &Release,
+    rollout_strategy: &str,
+    target_percentage: i32,
+    region_filter: Option<Vec<String>>,
+    device_filter: Option<serde_json::Value>,
+    action: Option<&OperatorAction>,
+) -> AppstoreServiceResult<ReleaseRollout> {
+    if !release.is_published() {
+        return Err(AppstoreServiceError::InvalidState(
+            "Can only update rollout for published releases".to_string(),
+        ));
+    }
+
+    if !(0..=100).contains(&target_percentage) {
+        return Err(AppstoreServiceError::ValidationFailed(
+            "Target percentage must be between 0 and 100".to_string(),
+        ));
+    }
+
+    let strategy = RolloutStrategy::from_str(rollout_strategy).ok_or_else(|| {
+        AppstoreServiceError::ValidationFailed(format!(
+            "Invalid rollout strategy: {rollout_strategy}"
+        ))
+    })?;
+
+    let release_id = release.id.clone();
+    let now = Utc::now();
+    let organization_id = context.organization_id.clone().unwrap_or_default();
+
+    let existing = repository
+        .find_rollout_by_release(context, &release_id)
+        .await?;
+
+    let is_update = existing.is_some();
+    let existing_id = existing.as_ref().map(|r| r.id.clone());
+    let existing_created_at = existing.as_ref().map(|r| r.created_at);
+
+    let (rollout_status, started_at, paused_at, completed_at) = match &strategy {
+        RolloutStrategy::Pause => {
+            if let Some(ref existing_rollout) = existing {
+                if existing_rollout.rollout_status == RolloutStatus::InProgress {
+                    (
+                        RolloutStatus::Paused,
+                        existing_rollout.started_at,
+                        Some(now),
+                        None,
+                    )
+                } else {
+                    return Err(AppstoreServiceError::InvalidState(
+                        "Can only pause an in-progress rollout".to_string(),
+                    ));
+                }
+            } else {
+                return Err(AppstoreServiceError::NotFound(
+                    "No rollout found to pause".to_string(),
+                ));
+            }
+        }
+        RolloutStrategy::Full => (
+            RolloutStatus::InProgress,
+            existing.as_ref().and_then(|r| r.started_at).or(Some(now)),
+            None,
+            if target_percentage == 100 {
+                Some(now)
+            } else {
+                None
+            },
+        ),
+        RolloutStrategy::Staged => (
+            RolloutStatus::InProgress,
+            existing.as_ref().and_then(|r| r.started_at).or(Some(now)),
+            None,
+            None,
+        ),
+    };
+
+    let is_full_and_in_progress =
+        target_percentage == 100 && rollout_status == RolloutStatus::InProgress;
+
+    let rollout = ReleaseRollout {
+        id: existing_id.unwrap_or_else(|| Uuid::new_v4().to_string()),
+        tenant_id: context.tenant_id.clone(),
+        organization_id,
+        release_id,
+        rollout_strategy: strategy,
+        rollout_status,
+        target_percentage,
+        current_percentage: if is_full_and_in_progress {
+            100
+        } else {
+            existing.as_ref().map(|r| r.current_percentage).unwrap_or(0)
+        },
+        region_filter: region_filter.unwrap_or_default(),
+        device_filter: device_filter.unwrap_or(serde_json::Value::Object(serde_json::Map::new())),
+        started_at,
+        completed_at,
+        paused_at,
+        created_at: existing_created_at.unwrap_or(now),
+        updated_at: now,
+    };
+
+    match (is_update, action) {
+        (_, Some(action)) => {
+            repository
+                .upsert_rollout_with_operator_action(context, &rollout, is_update, action)
+                .await?;
+        }
+        (true, None) => repository.update_rollout(context, &rollout).await?,
+        (false, None) => repository.insert_rollout(context, &rollout).await?,
+    }
+
+    Ok(rollout)
 }

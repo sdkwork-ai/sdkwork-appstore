@@ -128,6 +128,9 @@ tables:
   - name: appstore_install_event
     profile: audit_event
     complianceLevel: L2
+  - name: appstore_operator_action
+    profile: audit_event
+    complianceLevel: L3
   - name: appstore_listing_metric_snapshot
     profile: read_model
     complianceLevel: L2
@@ -209,3 +212,5 @@ migrations:
     file: ../../database/migrations/postgres/0004_appstore_app_sku_and_deployment_binding.up.sql
   - id: "0006"
     file: ../../database/migrations/postgres/0005_appstore_web_stores.up.sql
+  - id: "0007"
+    file: ../../database/migrations/postgres/0012_operator_action_audit.up.sql

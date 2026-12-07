@@ -108,6 +108,7 @@ This document maps each route operation to its generated handler and service met
 | `appstore.listings.admin.list` | `sdkwork-routes-listing-backend-api` | `listings_admin_list` | `sdkwork-appstore-listing-service` | `listings_admin_list` | Implemented |
 | `appstore.listings.admin.retrieve` | `sdkwork-routes-listing-backend-api` | `listings_admin_retrieve` | `sdkwork-appstore-listing-service` | `listings_admin_retrieve` | Implemented |
 | `appstore.listings.admin.visibility.update` | `sdkwork-routes-listing-backend-api` | `listings_admin_visibility_update` | `sdkwork-appstore-listing-service` | `listings_admin_visibility_update` | Implemented |
+| `appstore.listings.admin.status.update` | `sdkwork-routes-listing-backend-api` | `listings_admin_status_update` | `sdkwork-appstore-listing-service` | `listings_admin_status_update` | Implemented |
 | `appstore.listings.public.retrieve` | `sdkwork-routes-listing-open-api` | `listings_public_retrieve` | `sdkwork-appstore-listing-service` | `listings_public_retrieve` | Implemented |
 | `appstore.listings.releases.history.list` | `sdkwork-routes-listing-app-api` | `listings_releases_history_list` | `sdkwork-appstore-listing-service` | `listings_releases_history_list` | Implemented |
 | `appstore.listings.similar.list` | `sdkwork-routes-listing-app-api` | `listings_similar_list` | `sdkwork-appstore-listing-service` | `listings_similar_list` | Implemented |
@@ -171,10 +172,13 @@ This document maps each route operation to its generated handler and service met
 | `appstore.releases.retrieve` | `sdkwork-routes-release-backend-api` | `releases_admin_retrieve` | `sdkwork-appstore-release-service` | `retrieve_release_for_admin` | Implemented |
 | `appstore.releases.artifacts.list` | `sdkwork-routes-release-backend-api` | `releases_admin_artifacts_list` | `sdkwork-appstore-release-service` | `list_release_artifacts` | Implemented |
 | `appstore.downloadGrants.create` | `sdkwork-routes-release-backend-api` | `admin_download_grants_create` | `sdkwork-appstore-release-service` | `create_admin_download_grant` | Implemented |
+| `appstore.releases.admin.retire` | `sdkwork-routes-release-backend-api` | `releases_admin_retire` | `sdkwork-appstore-release-service` | `admin_retire_release` | Implemented |
+| `appstore.releases.admin.rollout.update` | `sdkwork-routes-release-backend-api` | `releases_admin_rollout_update` | `sdkwork-appstore-release-service` | `admin_update_rollout` | Implemented |
+| `appstore.downloadGrants.admin.list` | `sdkwork-routes-release-backend-api` | `admin_download_grants_list` | `sdkwork-appstore-release-service` | `list_download_grants` | Implemented |
+| `appstore.downloadGrants.admin.revoke` | `sdkwork-routes-release-backend-api` | `admin_download_grants_revoke` | `sdkwork-appstore-release-service` | `revoke_download_grant` | Implemented |
 
 ## sdkwork-appstore-remix-service
 
 | operationId | routeCrate | handler | serviceCrate | serviceMethod | Status |
 | --- | --- | --- | --- | --- | --- |
 | `appstore.listings.remix.retrieve` | `sdkwork-routes-listing-app-api` | `listings_remix_retrieve` | `sdkwork-appstore-remix-service` | `resolve_listing_remix` | Implemented |
-

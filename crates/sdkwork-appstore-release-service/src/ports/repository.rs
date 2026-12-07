@@ -4,6 +4,7 @@ use crate::domain::models::{
     ReleaseChannelId, ReleaseId, ReleaseNoteLocalization, ReleaseRollout,
 };
 use crate::error::AppstoreServiceResult;
+use sdkwork_appstore_authorization::operator_action::OperatorAction;
 
 /// Normalized operator inventory filters.
 ///
@@ -17,6 +18,19 @@ pub struct ReleaseListFilter {
     pub platform: Option<String>,
     pub channel_id: Option<String>,
     pub listing_id: Option<String>,
+}
+
+/// Normalized operator download-grant filters.
+///
+/// The service strips blank values before building this filter, so a `Some("")`
+/// never reaches SQL.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DownloadGrantFilter {
+    pub grant_status: Option<String>,
+    pub listing_id: Option<String>,
+    pub release_id: Option<String>,
+    pub artifact_id: Option<String>,
+    pub user_id: Option<String>,
 }
 
 #[async_trait::async_trait]
@@ -182,6 +196,47 @@ pub trait ReleaseRepositoryPort: Send + Sync {
         context: &AppstoreRequestContext,
         grant: &DownloadGrant,
     ) -> AppstoreServiceResult<()>;
+
+    /// Applies one operator-owned release transition and appends its ledger row
+    /// in the same transaction.
+    async fn update_release_with_operator_action(
+        &self,
+        context: &AppstoreRequestContext,
+        release: &Release,
+        action: &OperatorAction,
+    ) -> AppstoreServiceResult<()>;
+
+    /// Inserts or updates one rollout and appends the operator ledger row in the
+    /// same transaction.
+    ///
+    /// `is_update` selects the statement, mirroring
+    /// [`Self::insert_rollout`]/[`Self::update_rollout`].
+    async fn upsert_rollout_with_operator_action(
+        &self,
+        context: &AppstoreRequestContext,
+        rollout: &ReleaseRollout,
+        is_update: bool,
+        action: &OperatorAction,
+    ) -> AppstoreServiceResult<()>;
+
+    /// Applies one operator-owned grant transition and appends its ledger row in
+    /// the same transaction.
+    async fn update_grant_with_operator_action(
+        &self,
+        context: &AppstoreRequestContext,
+        grant: &DownloadGrant,
+        action: &OperatorAction,
+    ) -> AppstoreServiceResult<()>;
+
+    /// Operator download-grant inventory: newest first, keyset-paginated by the
+    /// last returned grant id. Returns at most `limit` rows for the tenant.
+    async fn find_download_grants_filtered(
+        &self,
+        context: &AppstoreRequestContext,
+        filter: &DownloadGrantFilter,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> AppstoreServiceResult<Vec<DownloadGrant>>;
 
     /// Atomically consumes one download of a grant owned by `user_id`.
     /// Returns `None` when the grant is missing, not owned, or not consumable.

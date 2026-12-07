@@ -23,9 +23,33 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Post,
+        "/backend/v3/api/releases/{releaseId}/retire",
+        "appstore",
+        "appstore.releases.admin.retire",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Put,
+        "/backend/v3/api/releases/{releaseId}/rollout",
+        "appstore",
+        "appstore.releases.admin.rollout.update",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
         "/backend/v3/api/download_grants",
         "appstore",
         "appstore.downloadGrants.create",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/download_grants",
+        "appstore",
+        "appstore.downloadGrants.admin.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/download_grants/{grantId}/revoke",
+        "appstore",
+        "appstore.downloadGrants.admin.revoke",
     ),
 ];
 

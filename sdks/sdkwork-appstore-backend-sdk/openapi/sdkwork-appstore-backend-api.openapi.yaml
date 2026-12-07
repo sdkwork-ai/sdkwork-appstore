@@ -510,6 +510,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SdkWorkListResponse'
+  /backend/v3/api/listings/{listingId}/status:
+    patch:
+      tags:
+      - listings
+      operationId: appstore.listings.admin.status.update
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Reinstate, suspend, or delist a listing
+      description: Operator lifecycle transition. Suspending or delisting requires
+        a reason and hides the listing from the storefront; reinstating clears the
+        delist marker. Every transition is appended to the operator action ledger.
+      parameters:
+      - $ref: '#/components/parameters/ListingId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminListingStatusUpdateRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SdkWorkResourceResponse'
+        '404':
+          description: Listing not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Listing state does not allow the transition
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      x-sdkwork-idempotent: true
   /backend/v3/api/publishers:
     get:
       tags:
@@ -945,6 +986,86 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /backend/v3/api/releases/{releaseId}/retire:
+    post:
+      tags:
+      - releases
+      operationId: appstore.releases.admin.retire
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Retire a published release version
+      description: Operator takedown of one published version. The listing stays published;
+        this version stops being offered by update resolution. A reason is required
+        and is appended to the operator action ledger.
+      parameters:
+      - $ref: '#/components/parameters/ReleaseId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReleaseRetireRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseResponse'
+        '404':
+          description: Release not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Release is not in a retirable state
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      x-sdkwork-idempotent: true
+  /backend/v3/api/releases/{releaseId}/rollout:
+    put:
+      tags:
+      - releases
+      operationId: appstore.releases.admin.rollout.update
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Control a published release rollout
+      description: Sets the staged percentage, pauses, resumes, or completes the rollout
+        of a published release. Pausing requires a reason and is appended to the operator
+        action ledger.
+      parameters:
+      - $ref: '#/components/parameters/ReleaseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRolloutUpdateRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolloutResponse'
+        '404':
+          description: Release or rollout not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Release is not published, or the transition is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
   /backend/v3/api/download_grants:
     post:
       tags:
@@ -972,6 +1093,86 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminDownloadGrantResponse'
+      x-sdkwork-idempotent: true
+    get:
+      tags:
+      - downloadGrants
+      operationId: appstore.downloadGrants.admin.list
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: List operator download grants
+      description: Operator inventory of minted download authorisations. Never returns
+        a download URL; a URL is minted only by the explicit admin download operation.
+      parameters:
+      - name: status
+        in: query
+        description: Grant lifecycle status filter.
+        schema:
+          type: string
+          enum:
+          - active
+          - consumed
+          - expired
+          - revoked
+      - name: listing_id
+        in: query
+        schema:
+          type: string
+      - name: release_id
+        in: query
+        schema:
+          type: string
+      - name: artifact_id
+        in: query
+        schema:
+          type: string
+      - name: user_id
+        in: query
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadGrantPageResponse'
+  /backend/v3/api/download_grants/{grantId}/revoke:
+    post:
+      tags:
+      - downloadGrants
+      operationId: appstore.downloadGrants.admin.revoke
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Revoke a download grant
+      description: Immediately stops a minted grant from being consumable. Requires
+        a reason, which is appended to the operator action ledger.
+      parameters:
+      - $ref: '#/components/parameters/GrantId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDownloadGrantRevokeRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadGrantSummaryResponse'
+        '404':
+          description: Grant not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
       x-sdkwork-idempotent: true
 components:
   securitySchemes:
@@ -1055,6 +1256,12 @@ components:
         type: string
     ReleaseId:
       name: releaseId
+      in: path
+      required: true
+      schema:
+        type: string
+    GrantId:
+      name: grantId
       in: path
       required: true
       schema:
@@ -1501,6 +1708,220 @@ components:
             properties:
               item:
                 $ref: '#/components/schemas/AdminDownloadGrant'
+    AdminListingStatusUpdateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - listingStatus
+      properties:
+        listingStatus:
+          type: string
+          description: Target operator-owned lifecycle state.
+          enum:
+          - active
+          - suspended
+          - delisted
+        reasonCode:
+          type: string
+          description: Stable machine-readable reason; required for suspend/delist.
+        reasonDetail:
+          type: string
+          description: Operator note; required when reasonCode is absent.
+    AdminReleaseRetireRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reasonCode:
+          type: string
+          description: Stable machine-readable reason.
+        reasonDetail:
+          type: string
+          description: Operator note; at least one reason field is required.
+    AdminRolloutUpdateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - rolloutStrategy
+      - targetPercentage
+      properties:
+        rolloutStrategy:
+          type: string
+          enum:
+          - full
+          - staged
+          - pause
+        targetPercentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+        regionFilter:
+          type: array
+          items:
+            type: string
+        deviceFilter:
+          type: object
+          additionalProperties: true
+        reasonCode:
+          type: string
+          description: Required when pausing a rollout.
+        reasonDetail:
+          type: string
+          description: Required when pausing a rollout and reasonCode is absent.
+    Rollout:
+      type: object
+      additionalProperties: false
+      required:
+      - releaseId
+      - rolloutStrategy
+      - rolloutStatus
+      - targetPercentage
+      - currentPercentage
+      - regionFilter
+      - deviceFilter
+      - createdAt
+      - updatedAt
+      properties:
+        releaseId:
+          type: string
+        rolloutStrategy:
+          type: string
+        rolloutStatus:
+          type: string
+        targetPercentage:
+          type: integer
+        currentPercentage:
+          type: integer
+        regionFilter:
+          type: array
+          items:
+            type: string
+        deviceFilter:
+          type: object
+          additionalProperties: true
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        pausedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    RolloutResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - item
+            properties:
+              item:
+                $ref: '#/components/schemas/Rollout'
+    AdminDownloadGrantRevokeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reasonCode:
+          type: string
+          description: Stable machine-readable reason.
+        reasonDetail:
+          type: string
+          description: Operator note; at least one reason field is required.
+    DownloadGrantSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - grantNo
+      - listingId
+      - releaseId
+      - artifactId
+      - grantStatus
+      - grantReason
+      - expiresAt
+      - downloadCount
+      - maxDownloadCount
+      - createdAt
+      - updatedAt
+      properties:
+        id:
+          type: string
+        grantNo:
+          type: string
+        listingId:
+          type: string
+        releaseId:
+          type: string
+        artifactId:
+          type: string
+        userId:
+          type: string
+        grantStatus:
+          type: string
+        grantReason:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        consumedAt:
+          type: string
+          format: date-time
+        downloadCount:
+          type: integer
+        maxDownloadCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    DownloadGrantSummaryResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - item
+            properties:
+              item:
+                $ref: '#/components/schemas/DownloadGrantSummary'
+    DownloadGrantPageResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            - pageInfo
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DownloadGrantSummary'
+              pageInfo:
+                $ref: '#/components/schemas/PageInfo'
     SdkWorkApiResponse:
       type: object
       additionalProperties: false
@@ -1597,7 +2018,7 @@ components:
       format: int32
       minimum: 40001
       maximum: 79999
-      description: Platform or domain error code per API_SPEC.md §15.3.
+      description: Platform or domain error code per API_SPEC.md 搂15.3.
     ProblemDetail:
       type: object
       additionalProperties: true

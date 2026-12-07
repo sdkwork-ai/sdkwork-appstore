@@ -5,14 +5,15 @@ use uuid::Uuid;
 
 use crate::context::AppstoreRequestContext;
 use crate::domain::commands::{
-    AdminListListingsRequest, AdminRetrieveListingRequest, AdminUpdateListingVisibilityRequest,
-    ApplyModerationDecisionRequest, AttachListingMediaRequest, BindListingCategoriesRequest,
-    BootstrapPublisherAppRequest, CreateListingRequest, CreateListingSubmissionRequest,
-    ListDeveloperOtherListingsRequest, ListListingMediaRequest, ListListingReleaseHistoryRequest,
-    ListListingReleasesRequest, ListPublisherListingsRequest, ListSimilarListingsRequest,
-    PublicRetrieveListingRequest, RatingUpdateRequest, RatingsListRequest,
-    RemoveListingMediaRequest, RetrieveListingEditorialRequest, RetrieveListingRequest,
-    UpdateListingRequest, UpdateRegionalAvailabilityRequest, UpsertListingLocalizationRequest,
+    AdminListListingsRequest, AdminRetrieveListingRequest, AdminUpdateListingStatusRequest,
+    AdminUpdateListingVisibilityRequest, ApplyModerationDecisionRequest, AttachListingMediaRequest,
+    BindListingCategoriesRequest, BootstrapPublisherAppRequest, CreateListingRequest,
+    CreateListingSubmissionRequest, ListDeveloperOtherListingsRequest, ListListingMediaRequest,
+    ListListingReleaseHistoryRequest, ListListingReleasesRequest, ListPublisherListingsRequest,
+    ListSimilarListingsRequest, PublicRetrieveListingRequest, RatingUpdateRequest,
+    RatingsListRequest, RemoveListingMediaRequest, RetrieveListingEditorialRequest,
+    RetrieveListingRequest, UpdateListingRequest, UpdateRegionalAvailabilityRequest,
+    UpsertListingLocalizationRequest,
 };
 use crate::domain::models::{
     Listing, ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingRating,
@@ -20,18 +21,31 @@ use crate::domain::models::{
     ReviewStatus, StoreApp, StorefrontVisibility, SubmissionStatus, SubmissionType,
 };
 use crate::domain::results::{
-    AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingVisibilityResult,
-    ApplyModerationDecisionResult, AttachListingMediaResult, BindListingCategoriesResult,
-    BootstrapPublisherAppResult, CreateListingResult, CreateListingSubmissionResult,
-    ListDeveloperOtherListingsResult, ListListingMediaResult, ListListingReleaseHistoryResult,
-    ListListingReleasesResult, ListPublisherListingsResult, ListSimilarListingsResult,
-    ListingEditorialContent, PublicRetrieveListingResult, RatingUpdateResult, RatingsListResult,
-    RemoveListingMediaResult, RetrieveListingEditorialResult, RetrieveListingResult,
-    UpdateListingResult, UpdateRegionalAvailabilityResult, UpsertListingLocalizationResult,
+    AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingStatusResult,
+    AdminUpdateListingVisibilityResult, ApplyModerationDecisionResult, AttachListingMediaResult,
+    BindListingCategoriesResult, BootstrapPublisherAppResult, CreateListingResult,
+    CreateListingSubmissionResult, ListDeveloperOtherListingsResult, ListListingMediaResult,
+    ListListingReleaseHistoryResult, ListListingReleasesResult, ListPublisherListingsResult,
+    ListSimilarListingsResult, ListingEditorialContent, PublicRetrieveListingResult,
+    RatingUpdateResult, RatingsListResult, RemoveListingMediaResult,
+    RetrieveListingEditorialResult, RetrieveListingResult, UpdateListingResult,
+    UpdateRegionalAvailabilityResult, UpsertListingLocalizationResult,
 };
 use crate::error::{AppstoreServiceError, AppstoreServiceResult};
 use crate::ports::provider::AppReference;
 use crate::ports::repository::ListingRepositoryPort;
+use sdkwork_appstore_authorization::operator_action::{
+    action_code, target_type, OperatorActionDraft,
+};
+
+/// True when an operator-supplied text field carries no content.
+fn blank(value: &Option<String>) -> bool {
+    value
+        .as_deref()
+        .map(str::trim)
+        .map(str::is_empty)
+        .unwrap_or(true)
+}
 
 fn validate_app_binding(
     reference: &AppReference,
@@ -175,6 +189,17 @@ pub trait ListingOperations {
         context: &AppstoreRequestContext,
         request: AdminUpdateListingVisibilityRequest,
     ) -> AppstoreServiceResult<AdminUpdateListingVisibilityResult>;
+
+    /// Operator lifecycle transition: reinstate, suspend, or delist a listing.
+    ///
+    /// This is the operator-side counterpart of moderation approval: approval
+    /// publishes, this operation removes an application from sale or restores it,
+    /// and every transition is appended to the operator action ledger.
+    async fn admin_update_status(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminUpdateListingStatusRequest,
+    ) -> AppstoreServiceResult<AdminUpdateListingStatusResult>;
 
     async fn public_retrieve_listing(
         &self,
@@ -1561,6 +1586,126 @@ where
 
         Ok(AdminUpdateListingVisibilityResult::updated(
             "appstore.listings.admin.visibility.update",
+            listing,
+        ))
+    }
+
+    async fn admin_update_status(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminUpdateListingStatusRequest,
+    ) -> AppstoreServiceResult<AdminUpdateListingStatusResult> {
+        Self::require_scope(context, "appstore.listings.admin")?;
+        let listing_id = ListingId::new(&request.listing_id);
+
+        let mut listing = self
+            .repository
+            .find_listing_by_id(context, &listing_id)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!("Listing not found: {}", request.listing_id))
+            })?;
+
+        if listing.deleted_at.is_some() {
+            return Err(AppstoreServiceError::InvalidState(
+                "Cannot change the status of a deleted listing".to_string(),
+            ));
+        }
+
+        let target = ListingStatus::from_str(&request.listing_status).ok_or_else(|| {
+            AppstoreServiceError::ValidationFailed(format!(
+                "Invalid listing status: {}",
+                request.listing_status
+            ))
+        })?;
+        if !matches!(
+            target,
+            ListingStatus::Active | ListingStatus::Suspended | ListingStatus::Delisted
+        ) {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "Operators may only reinstate, suspend, or delist a listing".to_string(),
+            ));
+        }
+
+        // Repeating the current status is an idempotent success: a retried
+        // console action must not append a second ledger row.
+        if listing.listing_status == target {
+            return Ok(AdminUpdateListingStatusResult::updated(
+                "appstore.listings.admin.status.update",
+                listing,
+            ));
+        }
+
+        let now = Utc::now();
+        let from_status = listing.listing_status.as_str().to_string();
+        let was_indexed = Self::listing_is_search_indexed(&listing);
+
+        match target {
+            ListingStatus::Active => {
+                if listing.listing_status == ListingStatus::Draft {
+                    return Err(AppstoreServiceError::InvalidState(
+                        "A draft listing is published by moderation approval, not by an operator"
+                            .to_string(),
+                    ));
+                }
+                listing.listing_status = ListingStatus::Active;
+                listing.delisted_at = None;
+                // Reinstate onto the storefront: a hidden listing that is active
+                // again would otherwise stay invisible with no visible reason.
+                if listing.storefront_visibility == StorefrontVisibility::Hidden {
+                    listing.storefront_visibility = StorefrontVisibility::Visible;
+                }
+                if listing.published_at.is_none() {
+                    listing.published_at = Some(now);
+                }
+            }
+            ListingStatus::Suspended | ListingStatus::Delisted => {
+                // A takedown without a recorded reason is not auditable, so the
+                // reason is required at the boundary rather than optional.
+                if blank(&request.reason_code) && blank(&request.reason_detail) {
+                    return Err(AppstoreServiceError::ValidationFailed(
+                        "A reason is required to suspend or delist a listing".to_string(),
+                    ));
+                }
+                listing.listing_status = target.clone();
+                listing.delisted_at = Some(now);
+                listing.storefront_visibility = StorefrontVisibility::Hidden;
+            }
+            _ => unreachable!("target status was filtered above"),
+        }
+
+        listing.version += 1;
+        listing.updated_at = now;
+
+        let action = OperatorActionDraft::new(
+            action_code::LISTING_STATUS_UPDATE,
+            target_type::LISTING,
+            listing.id.as_str(),
+            context.user_id.as_str(),
+        )
+        .with_reason(request.reason_code.clone(), request.reason_detail.clone())
+        .with_correlation(Some(context.request_id.clone()), context.trace_id.clone())
+        .with_payload(
+            serde_json::json!({
+                "fromStatus": from_status,
+                "toStatus": target.as_str(),
+            })
+            .to_string(),
+        )
+        .into_action(now);
+
+        self.repository
+            .update_listing_with_operator_action(context, &listing, &action)
+            .await?;
+
+        if was_indexed && !Self::listing_is_search_indexed(&listing) {
+            self.project_search_remove(&listing).await;
+        } else if !was_indexed && Self::listing_is_search_indexed(&listing) {
+            self.project_search_upsert(context, &listing).await;
+        }
+
+        Ok(AdminUpdateListingStatusResult::updated(
+            "appstore.listings.admin.status.update",
             listing,
         ))
     }

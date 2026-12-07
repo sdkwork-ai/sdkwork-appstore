@@ -1335,3 +1335,31 @@ CREATE TABLE IF NOT EXISTS appstore_web_idempotency_entry (
 );
 CREATE INDEX IF NOT EXISTS idx_appstore_web_idempotency_entry_expires
   ON appstore_web_idempotency_entry (expires_at);
+
+CREATE TABLE IF NOT EXISTS appstore_operator_action (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL DEFAULT '0',
+  action_no TEXT NOT NULL,
+  action_code TEXT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  actor_type TEXT NOT NULL DEFAULT 'operator',
+  reason_code TEXT,
+  reason_detail TEXT,
+  payload_snapshot_json TEXT NOT NULL DEFAULT '{}',
+  trace_id TEXT,
+  request_id TEXT,
+  occurred_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (tenant_id, action_no)
+);
+CREATE INDEX IF NOT EXISTS idx_appstore_operator_action_target
+  ON appstore_operator_action (tenant_id, target_type, target_id, occurred_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_appstore_operator_action_actor
+  ON appstore_operator_action (tenant_id, actor_id, occurred_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_appstore_operator_action_code
+  ON appstore_operator_action (tenant_id, action_code, occurred_at DESC);

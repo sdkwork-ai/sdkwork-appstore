@@ -270,6 +270,225 @@ impl RetireReleaseRequest {
     }
 }
 
+/// Operator takedown of one published release version.
+///
+/// Retiring a version removes it from update resolution while keeping the
+/// listing and its other versions intact. The reason is mandatory at the
+/// service boundary because a takedown without a recorded reason is not
+/// auditable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminRetireReleaseRequest {
+    pub release_id: String,
+    pub reason_code: Option<String>,
+    pub reason_detail: Option<String>,
+    pub idempotency_key: Option<String>,
+}
+
+impl AdminRetireReleaseRequest {
+    pub fn new(release_id: impl Into<String>) -> Self {
+        Self {
+            release_id: release_id.into(),
+            reason_code: None,
+            reason_detail: None,
+            idempotency_key: None,
+        }
+    }
+
+    pub fn with_reason(
+        mut self,
+        reason_code: Option<String>,
+        reason_detail: Option<String>,
+    ) -> Self {
+        self.reason_code = reason_code;
+        self.reason_detail = reason_detail;
+        self
+    }
+
+    pub fn with_idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+}
+
+/// Operator control of a published release's rollout (staged percentage, pause,
+/// resume, or full). The operator owns delivery speed, not the release content,
+/// so this never changes the packaged artifact.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminUpdateRolloutRequest {
+    pub release_id: String,
+    pub rollout_strategy: String,
+    pub target_percentage: i32,
+    pub region_filter: Option<Vec<String>>,
+    pub device_filter: Option<serde_json::Value>,
+    pub reason_code: Option<String>,
+    pub reason_detail: Option<String>,
+    pub idempotency_key: Option<String>,
+}
+
+impl AdminUpdateRolloutRequest {
+    pub fn new(
+        release_id: impl Into<String>,
+        rollout_strategy: impl Into<String>,
+        target_percentage: i32,
+    ) -> Self {
+        Self {
+            release_id: release_id.into(),
+            rollout_strategy: rollout_strategy.into(),
+            target_percentage,
+            region_filter: None,
+            device_filter: None,
+            reason_code: None,
+            reason_detail: None,
+            idempotency_key: None,
+        }
+    }
+
+    pub fn with_region_filter(mut self, regions: Vec<String>) -> Self {
+        self.region_filter = Some(regions);
+        self
+    }
+
+    pub fn with_device_filter(mut self, filter: serde_json::Value) -> Self {
+        self.device_filter = Some(filter);
+        self
+    }
+
+    pub fn with_reason(
+        mut self,
+        reason_code: Option<String>,
+        reason_detail: Option<String>,
+    ) -> Self {
+        self.reason_code = reason_code;
+        self.reason_detail = reason_detail;
+        self
+    }
+
+    pub fn with_idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+}
+
+/// Operator download-grant inventory query.
+///
+/// Download grants are the per-download authorisation the storefront mints for
+/// paid or entitled installers, so the inventory is the operator's record of who
+/// was allowed to download which artifact and when.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListDownloadGrantsRequest {
+    pub grant_status: Option<String>,
+    pub listing_id: Option<String>,
+    pub release_id: Option<String>,
+    pub artifact_id: Option<String>,
+    pub user_id: Option<String>,
+    pub cursor: Option<String>,
+    pub page_size: Option<i32>,
+    pub idempotency_key: Option<String>,
+}
+
+impl Default for ListDownloadGrantsRequest {
+    fn default() -> Self {
+        Self {
+            grant_status: None,
+            listing_id: None,
+            release_id: None,
+            artifact_id: None,
+            user_id: None,
+            cursor: None,
+            page_size: None,
+            idempotency_key: None,
+        }
+    }
+}
+
+impl ListDownloadGrantsRequest {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn with_grant_status(mut self, status: impl Into<String>) -> Self {
+        self.grant_status = Some(status.into());
+        self
+    }
+
+    pub fn with_listing_id(mut self, listing_id: impl Into<String>) -> Self {
+        self.listing_id = Some(listing_id.into());
+        self
+    }
+
+    pub fn with_release_id(mut self, release_id: impl Into<String>) -> Self {
+        self.release_id = Some(release_id.into());
+        self
+    }
+
+    pub fn with_artifact_id(mut self, artifact_id: impl Into<String>) -> Self {
+        self.artifact_id = Some(artifact_id.into());
+        self
+    }
+
+    pub fn with_user_id(mut self, user_id: impl Into<String>) -> Self {
+        self.user_id = Some(user_id.into());
+        self
+    }
+
+    pub fn with_cursor(mut self, cursor: impl Into<String>) -> Self {
+        self.cursor = Some(cursor.into());
+        self
+    }
+
+    pub fn with_page_size(mut self, page_size: i32) -> Self {
+        self.page_size = Some(page_size);
+        self
+    }
+
+    pub fn with_idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+}
+
+/// Operator revocation of one download grant.
+///
+/// Revocation is the response to a leaked installer URL: the grant stops being
+/// consumable immediately and the reason is recorded in the operator ledger.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RevokeDownloadGrantRequest {
+    pub grant_id: String,
+    pub reason_code: Option<String>,
+    pub reason_detail: Option<String>,
+    pub idempotency_key: Option<String>,
+}
+
+impl RevokeDownloadGrantRequest {
+    pub fn new(grant_id: impl Into<String>) -> Self {
+        Self {
+            grant_id: grant_id.into(),
+            reason_code: None,
+            reason_detail: None,
+            idempotency_key: None,
+        }
+    }
+
+    pub fn with_reason(
+        mut self,
+        reason_code: Option<String>,
+        reason_detail: Option<String>,
+    ) -> Self {
+        self.reason_code = reason_code;
+        self.reason_detail = reason_detail;
+        self
+    }
+
+    pub fn with_idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CheckUpdateRequest {

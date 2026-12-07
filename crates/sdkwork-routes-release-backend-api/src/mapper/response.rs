@@ -1,4 +1,6 @@
-use sdkwork_appstore_release_service::domain::models::{DownloadGrant, Release, ReleaseArtifact};
+use sdkwork_appstore_release_service::domain::models::{
+    DownloadGrant, Release, ReleaseArtifact, ReleaseRollout,
+};
 use sdkwork_appstore_release_service::domain::results::{
     AdminDownloadDelivery, AdminDownloadGrantResult,
 };
@@ -116,6 +118,86 @@ pub(crate) fn map_release_artifact(artifact: ReleaseArtifact) -> ReleaseArtifact
         min_os_version: artifact.min_os_version,
         created_at: artifact.created_at.to_rfc3339(),
         updated_at: artifact.updated_at.to_rfc3339(),
+    }
+}
+
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RolloutResponse {
+    release_id: String,
+    rollout_strategy: String,
+    rollout_status: String,
+    target_percentage: i32,
+    current_percentage: i32,
+    region_filter: Vec<String>,
+    device_filter: serde_json::Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    started_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    completed_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    paused_at: Option<String>,
+    created_at: String,
+    updated_at: String,
+}
+
+pub(crate) fn map_rollout(rollout: ReleaseRollout) -> RolloutResponse {
+    RolloutResponse {
+        release_id: rollout.release_id.0,
+        rollout_strategy: rollout.rollout_strategy.as_str().to_string(),
+        rollout_status: rollout.rollout_status.as_str().to_string(),
+        target_percentage: rollout.target_percentage,
+        current_percentage: rollout.current_percentage,
+        region_filter: rollout.region_filter,
+        device_filter: rollout.device_filter,
+        started_at: rollout.started_at.map(|value| value.to_rfc3339()),
+        completed_at: rollout.completed_at.map(|value| value.to_rfc3339()),
+        paused_at: rollout.paused_at.map(|value| value.to_rfc3339()),
+        created_at: rollout.created_at.to_rfc3339(),
+        updated_at: rollout.updated_at.to_rfc3339(),
+    }
+}
+
+/// Grant inventory projection: the inventory answers "who was authorised to
+/// download which artifact", so it never carries a download URL. A URL is only
+/// minted by the explicit admin download operation.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct DownloadGrantSummaryResponse {
+    id: String,
+    grant_no: String,
+    listing_id: String,
+    release_id: String,
+    artifact_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    user_id: Option<String>,
+    grant_status: String,
+    grant_reason: String,
+    expires_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    consumed_at: Option<String>,
+    download_count: i32,
+    max_download_count: i32,
+    created_at: String,
+    updated_at: String,
+}
+
+pub(crate) fn map_download_grant_summary(grant: DownloadGrant) -> DownloadGrantSummaryResponse {
+    DownloadGrantSummaryResponse {
+        id: grant.id.0,
+        grant_no: grant.grant_no,
+        listing_id: grant.listing_id,
+        release_id: grant.release_id.0,
+        artifact_id: grant.artifact_id.0,
+        user_id: grant.user_id,
+        grant_status: grant.grant_status.as_str().to_string(),
+        grant_reason: grant.grant_reason.as_str().to_string(),
+        expires_at: grant.expires_at.to_rfc3339(),
+        consumed_at: grant.consumed_at.map(|value| value.to_rfc3339()),
+        download_count: grant.download_count,
+        max_download_count: grant.max_download_count,
+        created_at: grant.created_at.to_rfc3339(),
+        updated_at: grant.updated_at.to_rfc3339(),
     }
 }
 

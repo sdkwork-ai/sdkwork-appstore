@@ -8,12 +8,12 @@ pub mod service;
 
 pub use context::AppstoreRequestContext;
 pub use domain::commands::{
-    AdminListListingsRequest, AdminRetrieveListingRequest, AdminUpdateListingVisibilityRequest,
-    AttachListingMediaRequest, BindListingCategoriesRequest, CreateListingRequest,
-    CreateListingSubmissionRequest, ListListingMediaRequest, ListListingReleasesRequest,
-    ListPublisherListingsRequest, ListingOperationRequest, PublicRetrieveListingRequest,
-    RemoveListingMediaRequest, RetrieveListingRequest, UpdateListingRequest,
-    UpdateRegionalAvailabilityRequest, UpsertListingLocalizationRequest,
+    AdminListListingsRequest, AdminRetrieveListingRequest, AdminUpdateListingStatusRequest,
+    AdminUpdateListingVisibilityRequest, AttachListingMediaRequest, BindListingCategoriesRequest,
+    CreateListingRequest, CreateListingSubmissionRequest, ListListingMediaRequest,
+    ListListingReleasesRequest, ListPublisherListingsRequest, ListingOperationRequest,
+    PublicRetrieveListingRequest, RemoveListingMediaRequest, RetrieveListingRequest,
+    UpdateListingRequest, UpdateRegionalAvailabilityRequest, UpsertListingLocalizationRequest,
 };
 pub use domain::models::{
     Listing, ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingStatus,
@@ -21,12 +21,12 @@ pub use domain::models::{
     StorefrontVisibility, SubmissionStatus, SubmissionType,
 };
 pub use domain::results::{
-    AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingVisibilityResult,
-    AttachListingMediaResult, BindListingCategoriesResult, CreateListingResult,
-    CreateListingSubmissionResult, ListListingMediaResult, ListListingReleasesResult,
-    ListPublisherListingsResult, ListingOperationResult, PublicRetrieveListingResult,
-    RemoveListingMediaResult, RetrieveListingResult, UpdateListingResult,
-    UpdateRegionalAvailabilityResult, UpsertListingLocalizationResult,
+    AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingStatusResult,
+    AdminUpdateListingVisibilityResult, AttachListingMediaResult, BindListingCategoriesResult,
+    CreateListingResult, CreateListingSubmissionResult, ListListingMediaResult,
+    ListListingReleasesResult, ListPublisherListingsResult, ListingOperationResult,
+    PublicRetrieveListingResult, RemoveListingMediaResult, RetrieveListingResult,
+    UpdateListingResult, UpdateRegionalAvailabilityResult, UpsertListingLocalizationResult,
 };
 pub use error::{AppstoreServiceError, AppstoreServiceResult};
 pub use ports::repository::ListingRepositoryPort;

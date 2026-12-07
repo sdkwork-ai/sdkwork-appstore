@@ -28,6 +28,14 @@ pub const ROUTES: &[RouteDefinition] = &[
         handler: "listings_admin_visibility_update",
         service_method: "listings_admin_visibility_update",
     },
+    RouteDefinition {
+        method: "PATCH",
+        path: "/backend/v3/api/listings/{listingId}/status",
+        operation_id: "appstore.listings.admin.status.update",
+        auth: RouteAuth::DualToken,
+        handler: "listings_admin_status_update",
+        service_method: "listings_admin_status_update",
+    },
 ];
 
 pub fn route_definitions() -> &'static [RouteDefinition] {

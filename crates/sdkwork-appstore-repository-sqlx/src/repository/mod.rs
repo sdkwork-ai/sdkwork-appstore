@@ -4,6 +4,7 @@ pub mod library_repository;
 pub mod listing_repository;
 pub mod market_repository;
 pub mod moderation_repository;
+pub mod operator_action;
 pub mod publisher_repository;
 pub mod queries;
 pub mod release_repository;
