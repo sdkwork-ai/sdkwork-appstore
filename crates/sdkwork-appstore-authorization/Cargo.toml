@@ -13,3 +13,7 @@ path = "src/lib.rs"
 [dependencies]
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+# The catalog-coherence test parses the app-owned IAM module manifest.
+serde_json = "1"

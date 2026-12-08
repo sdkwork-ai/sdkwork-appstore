@@ -3083,6 +3083,7 @@ name = "sdkwork-appstore-authorization"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "serde_json",
  "uuid",
 ]
 
@@ -3695,6 +3696,8 @@ dependencies = [
  "quick-xml",
  "rand_core 0.6.4",
  "reqwest 0.13.5",
+ "ring",
+ "rsa",
  "sdkwork-database-config",
  "sdkwork-database-sqlx",
  "sdkwork-iam-bootstrap",
