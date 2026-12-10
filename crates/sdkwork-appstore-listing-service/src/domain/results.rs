@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::models::{
-    Listing, ListingCategoryBinding, ListingLocalization, ListingMedia, ListingSubmission,
-    RegionalAvailability,
+    AdminListingRecord, Listing, ListingCategoryBinding, ListingLocalization, ListingMedia,
+    ListingSubmission, RegionalAvailability,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -279,7 +279,7 @@ impl ApplyModerationDecisionResult {
 #[serde(deny_unknown_fields)]
 pub struct AdminListListingsResult {
     pub operation_id: &'static str,
-    pub listings: Vec<Listing>,
+    pub listings: Vec<AdminListingRecord>,
     pub next_cursor: Option<String>,
     pub has_more: bool,
 }
@@ -287,7 +287,7 @@ pub struct AdminListListingsResult {
 impl AdminListListingsResult {
     pub fn new(
         operation_id: &'static str,
-        listings: Vec<Listing>,
+        listings: Vec<AdminListingRecord>,
         next_cursor: Option<String>,
         has_more: bool,
     ) -> Self {
@@ -304,11 +304,11 @@ impl AdminListListingsResult {
 #[serde(deny_unknown_fields)]
 pub struct AdminRetrieveListingResult {
     pub operation_id: &'static str,
-    pub listing: Option<Listing>,
+    pub listing: Option<AdminListingRecord>,
 }
 
 impl AdminRetrieveListingResult {
-    pub fn found(operation_id: &'static str, listing: Listing) -> Self {
+    pub fn found(operation_id: &'static str, listing: AdminListingRecord) -> Self {
         Self {
             operation_id,
             listing: Some(listing),

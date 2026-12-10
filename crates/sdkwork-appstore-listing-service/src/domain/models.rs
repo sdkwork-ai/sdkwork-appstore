@@ -405,6 +405,42 @@ pub struct ListingCategoryBinding {
     pub created_at: DateTime<Utc>,
 }
 
+/// One category an operator inventory row is filed under.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminListingCategory {
+    pub category_id: String,
+    pub category_code: String,
+    /// Category name in the listing's default locale, falling back to the code.
+    pub display_name: String,
+    /// Whether this is the listing's primary category.
+    pub is_primary: bool,
+}
+
+/// Read projection that turns one raw [`Listing`] into an operator inventory row.
+///
+/// The authority stores the listing identity, its localized display name, its
+/// icon media, and its category bindings in separate tables; the inventory list
+/// joins them so an operator sees the app, not its identifiers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminListingRecord {
+    pub listing: Listing,
+    pub display_name: String,
+    pub icon_media_resource_id: Option<String>,
+    pub categories: Vec<AdminListingCategory>,
+}
+
+/// Joined display fields for one listing, keyed by the listing it enriches.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminListingEnrichment {
+    pub listing_id: String,
+    pub display_name: String,
+    pub icon_media_resource_id: Option<String>,
+    pub categories: Vec<AdminListingCategory>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[serde(rename_all = "camelCase")]

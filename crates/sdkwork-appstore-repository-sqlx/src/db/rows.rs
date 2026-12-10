@@ -98,6 +98,21 @@ pub struct ListingRow {
     pub updated_at: DateTime<Utc>,
 }
 
+/// One joined operator-inventory row for a listing.
+///
+/// The category columns repeat per binding; `None` means the listing has no
+/// category binding (the left join produced a single row with no category).
+#[derive(Debug, Clone, FromRow)]
+pub struct AdminListingEnrichmentRow {
+    pub listing_id: String,
+    pub display_name: String,
+    pub icon_media_resource_id: Option<String>,
+    pub category_id: Option<String>,
+    pub category_code: Option<String>,
+    pub category_display_name: Option<String>,
+    pub category_is_primary: Option<i32>,
+}
+
 #[derive(Debug, Clone, FromRow)]
 pub struct ListingLocalizationRow {
     pub id: String,

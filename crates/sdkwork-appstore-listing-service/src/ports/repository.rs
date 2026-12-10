@@ -2,8 +2,8 @@
 
 use crate::context::AppstoreRequestContext;
 use crate::domain::models::{
-    Listing, ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia,
-    ListingSubmission, RegionalAvailability, StoreApp,
+    AdminListingEnrichment, Listing, ListingCategoryBinding, ListingId, ListingLocalization,
+    ListingMedia, ListingSubmission, RegionalAvailability, StoreApp,
 };
 use crate::error::AppstoreServiceResult;
 use sdkwork_appstore_authorization::operator_action::OperatorAction;
@@ -204,6 +204,17 @@ pub trait ListingRepositoryPort: Send + Sync {
         cursor: Option<&str>,
         limit: i32,
     ) -> AppstoreServiceResult<Vec<Listing>>;
+
+    /// Joined display name, icon, and category bindings for operator rows.
+    ///
+    /// The operator inventory is a read projection over several tables; this
+    /// method resolves them in one query for the page that was just read so the
+    /// list never issues one request per row from the browser.
+    async fn admin_listing_enrichments(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_ids: &[String],
+    ) -> AppstoreServiceResult<Vec<AdminListingEnrichment>>;
 
     async fn find_app_by_key(
         &self,

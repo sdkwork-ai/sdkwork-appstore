@@ -443,6 +443,11 @@ paths:
       - AuthToken: []
         AccessToken: []
       summary: List listings for operators
+      description: Operator inventory page. Each item carries the raw listing fields
+        plus the display projection an operator table renders: displayName (listing
+        localization in its default locale, falling back to the app name),
+        iconMediaResourceId (the listing icon media reference, when uploaded), and
+        categories (categoryId, categoryCode, displayName, isPrimary).
       parameters:
       - name: q
         in: query
@@ -481,6 +486,8 @@ paths:
       - AuthToken: []
         AccessToken: []
       summary: Retrieve listing for operators
+      description: One operator inventory row, including displayName,
+        iconMediaResourceId, and categories.
       parameters:
       - $ref: '#/components/parameters/ListingId'
       responses:

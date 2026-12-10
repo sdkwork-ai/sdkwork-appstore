@@ -1,6 +1,7 @@
 //! Listing service entrypoint.
 
 use chrono::Utc;
+use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::context::AppstoreRequestContext;
@@ -16,9 +17,10 @@ use crate::domain::commands::{
     UpsertListingLocalizationRequest,
 };
 use crate::domain::models::{
-    Listing, ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingRating,
-    ListingStatus, ListingSubmission, ListingType, MediaRole, PricingModel, RegionalAvailability,
-    ReviewStatus, StoreApp, StorefrontVisibility, SubmissionStatus, SubmissionType,
+    AdminListingRecord, Listing, ListingCategoryBinding, ListingId, ListingLocalization,
+    ListingMedia, ListingRating, ListingStatus, ListingSubmission, ListingType, MediaRole,
+    PricingModel, RegionalAvailability, ReviewStatus, StoreApp, StorefrontVisibility,
+    SubmissionStatus, SubmissionType,
 };
 use crate::domain::results::{
     AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingStatusResult,
@@ -1518,9 +1520,39 @@ where
             None
         };
 
+        let listing_ids: Vec<String> = listings
+            .iter()
+            .map(|listing| listing.id.0.clone())
+            .collect();
+        let enrichments = self
+            .repository
+            .admin_listing_enrichments(context, &listing_ids)
+            .await?;
+        let mut by_listing: HashMap<String, _> = enrichments
+            .into_iter()
+            .map(|enrichment| (enrichment.listing_id.clone(), enrichment))
+            .collect();
+        let records: Vec<AdminListingRecord> = listings
+            .into_iter()
+            .map(|listing| {
+                let enrichment = by_listing.remove(&listing.id.0);
+                AdminListingRecord {
+                    display_name: enrichment
+                        .as_ref()
+                        .map(|value| value.display_name.clone())
+                        .unwrap_or_else(|| listing.app_key.clone()),
+                    icon_media_resource_id: enrichment
+                        .as_ref()
+                        .and_then(|value| value.icon_media_resource_id.clone()),
+                    categories: enrichment.map(|value| value.categories).unwrap_or_default(),
+                    listing,
+                }
+            })
+            .collect();
+
         Ok(AdminListListingsResult::new(
             "appstore.listings.admin.list",
-            listings,
+            records,
             next_cursor,
             has_more,
         ))
@@ -1540,10 +1572,30 @@ where
             .await?;
 
         match listing {
-            Some(listing) => Ok(AdminRetrieveListingResult::found(
-                "appstore.listings.admin.retrieve",
-                listing,
-            )),
+            Some(listing) => {
+                let listing_id = listing.id.0.clone();
+                let enrichment = self
+                    .repository
+                    .admin_listing_enrichments(context, std::slice::from_ref(&listing_id))
+                    .await?
+                    .into_iter()
+                    .next();
+                let record = AdminListingRecord {
+                    display_name: enrichment
+                        .as_ref()
+                        .map(|value| value.display_name.clone())
+                        .unwrap_or_else(|| listing.app_key.clone()),
+                    icon_media_resource_id: enrichment
+                        .as_ref()
+                        .and_then(|value| value.icon_media_resource_id.clone()),
+                    categories: enrichment.map(|value| value.categories).unwrap_or_default(),
+                    listing,
+                };
+                Ok(AdminRetrieveListingResult::found(
+                    "appstore.listings.admin.retrieve",
+                    record,
+                ))
+            }
             None => Ok(AdminRetrieveListingResult::not_found(
                 "appstore.listings.admin.retrieve",
             )),

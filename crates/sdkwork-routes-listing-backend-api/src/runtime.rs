@@ -2,6 +2,7 @@ use crate::handlers::{
     listings_admin_list, listings_admin_retrieve, listings_admin_status_update,
     listings_admin_visibility_update,
 };
+use crate::mapper::response::{map_admin_listing_items, AdminListingResponse};
 use axum::extract::{Extension, Json, Path, Query, State};
 use axum::response::Response;
 use axum::routing::{get, patch, post};
@@ -77,12 +78,10 @@ async fn admin_listings_list(
     )
     .await
     {
-        Ok(result) => ok_page(
-            context.as_ref(),
-            result.listings,
-            result.next_cursor,
-            result.has_more,
-        ),
+        Ok(result) => {
+            let items = map_admin_listing_items(result.listings);
+            ok_page(context.as_ref(), items, result.next_cursor, result.has_more)
+        }
         Err(error) => map_listing_error(context.as_ref(), error),
     }
 }
@@ -97,7 +96,10 @@ async fn admin_listing_retrieve(
         Err(resp) => return resp,
     };
     match listings_admin_retrieve(&state.listing_service, &ctx, listing_id).await {
-        Ok(result) => ok_item(context.as_ref(), result.listing),
+        Ok(result) => ok_item(
+            context.as_ref(),
+            result.listing.map(AdminListingResponse::from),
+        ),
         Err(error) => map_listing_error(context.as_ref(), error),
     }
 }

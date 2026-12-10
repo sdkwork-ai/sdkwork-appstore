@@ -1,5 +1,6 @@
 use crate::pool::AppstoreSqlxDb;
 use chrono::Utc;
+use std::collections::HashMap;
 
 use crate::executor::AppstoreTransaction;
 use crate::repository::catalog_repository::escape_like;
@@ -8,8 +9,8 @@ use crate::repository::operator_action::insert_operator_action_tx;
 use crate::db::columns::columns_csv;
 use crate::db::columns::APPSTORE_LISTING_COLUMNS;
 use crate::db::rows::{
-    ListingCategoryBindingRow, ListingLocalizationRow, ListingMediaRow, ListingRatingRow,
-    ListingRow, ListingSubmissionRow, RegionalAvailabilityRow, ReleaseRow,
+    AdminListingEnrichmentRow, ListingCategoryBindingRow, ListingLocalizationRow, ListingMediaRow,
+    ListingRatingRow, ListingRow, ListingSubmissionRow, RegionalAvailabilityRow, ReleaseRow,
 };
 use crate::mapper::row_mapper::{
     map_category_binding_row_to_domain, map_listing_domain_to_row,
@@ -21,8 +22,9 @@ use crate::mapper::row_mapper::{
 use sdkwork_appstore_authorization::operator_action::OperatorAction;
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext;
 use sdkwork_appstore_listing_service::domain::models::{
-    Listing, ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingRating,
-    ListingSubmission, RegionalAvailability, StoreApp,
+    AdminListingCategory, AdminListingEnrichment, Listing, ListingCategoryBinding, ListingId,
+    ListingLocalization, ListingMedia, ListingRating, ListingSubmission, RegionalAvailability,
+    StoreApp,
 };
 use sdkwork_appstore_listing_service::error::AppstoreServiceError;
 use sdkwork_appstore_listing_service::ports::repository::{AppDistribution, ListingRepositoryPort};
@@ -1028,6 +1030,113 @@ impl ListingRepositoryPort for SqlxListingRepository {
             .map(map_listing_row_to_domain)
             .collect::<Result<Vec<_>, _>>()
             .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn admin_listing_enrichments(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_ids: &[String],
+    ) -> Result<Vec<AdminListingEnrichment>, AppstoreServiceError> {
+        if listing_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let placeholders = listing_ids
+            .iter()
+            .map(|_| "?")
+            .collect::<Vec<_>>()
+            .join(", ");
+        // Display name, icon, and category names are owned by separate tables.
+        // One bounded query over the page's ids keeps the operator list a single
+        // read instead of one request per row from the browser.
+        let sql = format!(
+            r#"
+            SELECT l.id AS listing_id,
+                   COALESCE(ll.display_name, a.display_name, l.app_key) AS display_name,
+                   COALESCE(
+                       (SELECT m.media_resource_id
+                        FROM appstore_application_listing_media m
+                        WHERE m.listing_id = l.id AND m.tenant_id = l.tenant_id
+                          AND LOWER(m.media_role) = 'icon'
+                        ORDER BY m.sort_order ASC, m.id ASC
+                        LIMIT 1),
+                       a.icon_media_id
+                   ) AS icon_media_resource_id,
+                   c.id AS category_id,
+                   c.category_code AS category_code,
+                   COALESCE(cl.display_name, c.category_code) AS category_display_name,
+                   b.is_primary AS category_is_primary
+            FROM appstore_application_listing l
+            LEFT JOIN appstore_application_listing_localization ll
+                ON ll.listing_id = l.id
+               AND ll.tenant_id = l.tenant_id
+               AND ll.locale = l.default_locale
+            LEFT JOIN appstore_application a
+                ON a.id = l.app_id AND a.tenant_id = l.tenant_id
+            LEFT JOIN appstore_application_listing_category_binding b
+                ON b.listing_id = l.id AND b.tenant_id = l.tenant_id
+            LEFT JOIN appstore_category c
+                ON c.id = b.category_id AND c.tenant_id = b.tenant_id
+            LEFT JOIN appstore_category_localization cl
+                ON cl.category_id = c.id
+               AND cl.tenant_id = c.tenant_id
+               AND cl.locale = l.default_locale
+            WHERE l.tenant_id = ? AND l.id IN ({placeholders})
+            ORDER BY l.id ASC, b.is_primary DESC, c.sort_order ASC, c.id ASC
+            "#,
+        );
+
+        let mut query = self
+            .db
+            .query_as::<AdminListingEnrichmentRow>(&self.db.adapt_sql(&sql))
+            .bind(&context.tenant_id);
+        for listing_id in listing_ids {
+            query = query.bind(listing_id);
+        }
+        let rows = query
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+
+        let mut order: Vec<String> = Vec::new();
+        let mut by_listing: HashMap<String, AdminListingEnrichment> = HashMap::new();
+        for row in rows {
+            if !by_listing.contains_key(&row.listing_id) {
+                order.push(row.listing_id.clone());
+                by_listing.insert(
+                    row.listing_id.clone(),
+                    AdminListingEnrichment {
+                        listing_id: row.listing_id.clone(),
+                        display_name: row.display_name,
+                        icon_media_resource_id: row.icon_media_resource_id,
+                        categories: Vec::new(),
+                    },
+                );
+            }
+
+            // The left joins yield one row per category binding; a listing with
+            // no binding (or a binding whose category row is missing) keeps an
+            // empty category list rather than a synthetic one.
+            if let (Some(category_id), Some(category_code), Some(display_name)) = (
+                row.category_id,
+                row.category_code,
+                row.category_display_name,
+            ) {
+                if let Some(entry) = by_listing.get_mut(&row.listing_id) {
+                    entry.categories.push(AdminListingCategory {
+                        category_id,
+                        category_code,
+                        display_name,
+                        is_primary: row.category_is_primary.unwrap_or(0) != 0,
+                    });
+                }
+            }
+        }
+
+        Ok(order
+            .into_iter()
+            .filter_map(|listing_id| by_listing.remove(&listing_id))
+            .collect())
     }
 
     async fn find_app_by_key(

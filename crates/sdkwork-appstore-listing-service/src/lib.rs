@@ -16,7 +16,8 @@ pub use domain::commands::{
     UpdateListingRequest, UpdateRegionalAvailabilityRequest, UpsertListingLocalizationRequest,
 };
 pub use domain::models::{
-    Listing, ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingStatus,
+    AdminListingCategory, AdminListingEnrichment, AdminListingRecord, Listing,
+    ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingStatus,
     ListingSubmission, ListingType, MediaRole, PricingModel, RegionalAvailability, ReviewStatus,
     StorefrontVisibility, SubmissionStatus, SubmissionType,
 };

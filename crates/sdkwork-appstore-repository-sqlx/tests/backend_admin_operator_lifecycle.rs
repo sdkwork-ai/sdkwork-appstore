@@ -443,7 +443,7 @@ async fn the_listing_inventory_searches_on_the_server_and_escapes_wildcards() {
         .await
         .unwrap();
     assert_eq!(matched.listings.len(), 1);
-    assert_eq!(matched.listings[0].id.as_str(), "alpha");
+    assert_eq!(matched.listings[0].listing.id.as_str(), "alpha");
 
     // A wildcard in the operator's input is data, not a pattern: `%` must not
     // widen the match.
@@ -455,4 +455,136 @@ async fn the_listing_inventory_searches_on_the_server_and_escapes_wildcards() {
         wildcard.listings.is_empty(),
         "a literal percent sign must not match every row"
     );
+}
+
+#[tokio::test]
+async fn the_operator_inventory_projects_name_icon_and_categories() {
+    let pool = setup_db().await;
+    insert_listing(&pool, "alpha", "active").await;
+    let now = Utc::now().to_rfc3339();
+
+    sqlx::query(
+        r#"INSERT INTO appstore_application_listing_localization (
+            id, tenant_id, organization_id, listing_id, locale, display_name,
+            short_description, full_description, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"#,
+    )
+    .bind("loc-alpha")
+    .bind(TENANT)
+    .bind("org-1")
+    .bind("alpha")
+    .bind("zh-CN")
+    .bind("Alpha 应用")
+    .bind("short")
+    .bind("full")
+    .bind(&now)
+    .bind(&now)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    sqlx::query(
+        r#"INSERT INTO appstore_application_listing_media (
+            id, tenant_id, organization_id, listing_id, media_role, media_resource_id,
+            created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"#,
+    )
+    .bind("media-alpha")
+    .bind(TENANT)
+    .bind("org-1")
+    .bind("alpha")
+    .bind("icon")
+    .bind("asset-icon-alpha")
+    .bind(&now)
+    .bind(&now)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    for (id, code, sort_order, name) in [
+        ("category-tools", "tools", 0, "工具"),
+        ("category-games", "games", 1, "游戏"),
+    ] {
+        sqlx::query(
+            r#"INSERT INTO appstore_category (
+                id, tenant_id, category_code, category_level, category_status,
+                sort_order, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"#,
+        )
+        .bind(id)
+        .bind(TENANT)
+        .bind(code)
+        .bind(1)
+        .bind("active")
+        .bind(sort_order)
+        .bind(&now)
+        .bind(&now)
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            r#"INSERT INTO appstore_category_localization (
+                id, tenant_id, category_id, locale, display_name, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)"#,
+        )
+        .bind(format!("{id}-loc"))
+        .bind(TENANT)
+        .bind(id)
+        .bind("zh-CN")
+        .bind(name)
+        .bind(&now)
+        .bind(&now)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    sqlx::query(
+        r#"INSERT INTO appstore_application_listing_category_binding (
+            id, tenant_id, listing_id, category_id, is_primary, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?)"#,
+    )
+    .bind("binding-tools")
+    .bind(TENANT)
+    .bind("alpha")
+    .bind("category-tools")
+    .bind(1)
+    .bind(&now)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"INSERT INTO appstore_application_listing_category_binding (
+            id, tenant_id, listing_id, category_id, is_primary, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?)"#,
+    )
+    .bind("binding-games")
+    .bind(TENANT)
+    .bind("alpha")
+    .bind("category-games")
+    .bind(0)
+    .bind(&now)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let service = ListingService::new(SqlxListingRepository::new(AppstoreSqlxDb::sqlite(
+        pool.clone(),
+    )));
+    let page = service
+        .admin_list_listings(&operator_ctx(), AdminListListingsRequest::new())
+        .await
+        .unwrap();
+
+    let row = &page.listings[0];
+    assert_eq!(row.display_name, "Alpha 应用");
+    assert_eq!(
+        row.icon_media_resource_id.as_deref(),
+        Some("asset-icon-alpha")
+    );
+    assert_eq!(row.categories.len(), 2);
+    assert_eq!(row.categories[0].display_name, "工具");
+    assert!(row.categories[0].is_primary);
+    assert_eq!(row.categories[1].display_name, "游戏");
+    assert!(!row.categories[1].is_primary);
 }
