@@ -159,7 +159,47 @@ VALUES
     ('loc-app-meta-ai', '100001', '0', 'app-meta-ai', 'zh-CN', 'Meta AI', 'Meta 全系产品内置助手', 'Meta 在 WhatsApp、Instagram、Messenger 与眼镜设备内置的 AI 助手，覆盖对话、图像生成与实时信息。', 'Meta AI 是 Meta 全系产品内置的助手：在 WhatsApp、Instagram、Messenger、Facebook 与 Ray-Ban 眼镜里直接对话、生成图像、搜索实时信息，并提供角色与语音交互。', '• 新增眼镜端实时多模态交互
 • 支持跨应用图像生成与角色对话', '["Meta AI","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('loc-app-trae', '100001', '0', 'app-trae', 'zh-CN', 'Trae', '字节 AI 原生 IDE', '字节跳动的 AI 原生 IDE，内置 Agent 模式，可从需求直接生成并调试完整项目。', 'Trae 是字节跳动的 AI 原生 IDE：内置 Agent 模式与多模型切换，可从一句需求生成完整项目并自动调试，支持中文上下文与国内开发环境，桌面端可直接接管本地仓库。', '• 新增 Agent 模式全项目生成
-• 支持多模型切换与中文项目上下文', '["Trae","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+• 支持多模型切换与中文项目上下文', '["Trae","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-cline', '100001', '0', 'app-cline', 'zh-CN', 'Cline', 'VS Code 开源编程 Agent', '在编辑器里自主读写文件、执行命令并完成改动的开源 Agent，模型与供应商可自选。', 'Cline 是 VS Code 内的开源编程 Agent：自主读写文件、执行终端命令并验证结果，模型与供应商可自选，支持 MCP 工具与计划-执行-审查的完整流程，配置与密钥都留在本地。', '• 新增计划-执行-审查流程
+• 支持多模型与 MCP 工具', '["Cline","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-warp', '100001', '0', 'app-warp', 'zh-CN', 'Warp', 'Agent 模式 AI 终端', '把命令行变成 AI 工作流的终端，支持自然语言执行与多步任务自动化。', 'Warp 是 Agent 模式的终端：用自然语言描述目标即可执行多步命令、读取报错并继续修复，支持团队共享的 Workflows 与命令补全。', '• 新增 Agent 多步任务执行
+• 支持团队 Workflows 共享', '["Warp","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-gemini-cli', '100001', '0', 'app-gemini-cli', 'zh-CN', 'Gemini CLI', 'Google 开源终端 Agent', 'Google 开源的终端编程 Agent，免费额度大，可接入 MCP 与脚本化任务。', 'Gemini CLI 是 Google 开源的终端编程 Agent：在仓库里读写代码、执行命令与检索文档，免费额度较大，支持 MCP 扩展与脚本化批量任务。', '• 新增 MCP 扩展与脚本模式
+• 支持大上下文仓库检索', '["Gemini CLI","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-openhands', '100001', '0', 'app-openhands', 'zh-CN', 'OpenHands', '开源自主开发 Agent', '开源自主软件工程 Agent，在沙箱里读写代码、跑测试并提交改动。', 'OpenHands 是开源的自主软件工程 Agent：在容器沙箱里读写代码、安装依赖、运行测试并提交改动，可接入不同模型后端，适合自建与二次开发。', '• 新增多模型后端切换
+• 支持容器沙箱与批量任务', '["OpenHands","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-zed', '100001', '0', 'app-zed', 'zh-CN', 'Zed', '高性能 AI 协同编辑器', 'Rust 编写的高性能编辑器，内置 AI 补全与多人协同编辑。', 'Zed 是用 Rust 编写的高性能编辑器：内置 AI 补全与内联对话，支持多人实时协同编辑与远程开发，启动与输入延迟都做到极低。', '• 新增内联 AI 对话
+• 支持多人协同与远程开发', '["Zed","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-jetbrains-ai', '100001', '0', 'app-jetbrains-ai', 'zh-CN', 'JetBrains AI', 'IDE 内置 AI 助手', 'IntelliJ、PyCharm 等全家桶内置的 AI 助手，支持代码解释、重构与提交信息生成。', 'JetBrains AI 是 IDE 全家桶内置的助手：解释代码、生成测试与文档、执行安全重构并撰写提交信息，支持云端与本地模型切换。', '• 新增本地模型支持
+• 支持重构与提交信息生成', '["JetBrains AI","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-amazon-q', '100001', '0', 'app-amazon-q', 'zh-CN', 'Amazon Q Developer', 'AWS 官方 AI 开发助手', 'AWS 的 AI 开发助手，覆盖代码补全、安全扫描与云资源问答。', 'Amazon Q Developer 是 AWS 的 AI 开发助手：在 IDE 与终端里补全代码、生成单元测试、扫描安全问题，并能基于账号上下文回答云资源与费用问题。', '• 新增安全扫描与代码转换
+• 支持云资源上下文问答', '["Amazon Q Developer","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-lingma', '100001', '0', 'app-lingma', 'zh-CN', '通义灵码', '阿里云 AI 编码助手', '阿里云的 AI 编码助手，支持行级补全、单元测试生成与仓库级问答。', '通义灵码是阿里云的 AI 编码助手：行级与函数级补全、单元测试生成、代码注释与仓库级问答，兼容主流 IDE，适合国内研发流程。', '• 新增仓库级问答
+• 支持单测生成与代码评审', '["通义灵码","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-codebuddy', '100001', '0', 'app-codebuddy', 'zh-CN', '腾讯 CodeBuddy', '腾讯云 AI 编程助手', '腾讯云的 AI 编程助手，覆盖补全、单测、代码评审与工程问答。', '腾讯 CodeBuddy 是腾讯云的 AI 编程助手：代码补全、单元测试、代码评审与工程级问答，支持多语言与团队规范配置。', '• 新增代码评审
+• 支持团队规范配置', '["腾讯 CodeBuddy","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-huggingface', '100001', '0', 'app-huggingface', 'zh-CN', 'Hugging Face', '开源模型与数据集社区', '全球最大的开源模型与数据集社区，提供推理端点、Spaces 与模型评测。', 'Hugging Face 是全球最大的开源模型与数据集社区：托管数十万模型与数据集，提供推理端点、Spaces 应用托管与模型评测榜，是开源 AI 的事实入口。', '• 新增推理端点与 Spaces 托管
+• 支持模型评测与数据集检索', '["Hugging Face","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-quark', '100001', '0', 'app-quark', 'zh-CN', '夸克', '阿里 AI 搜索与浏览器', '阿里出品的 AI 搜索与浏览器，扫描、问答、文档与网盘一体化。', '夸克是阿里出品的 AI 搜索与浏览器：AI 搜索、拍照扫描、文档处理与网盘一体化，移动端月活长期居国内 AI 应用前列。', '• 新增 AI 搜索与深度问答
+• 支持扫描与文档处理', '["夸克","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-poe', '100001', '0', 'app-poe', 'zh-CN', 'Poe', '多模型聚合对话平台', 'Quora 出品的多模型聚合平台，一个入口切换多家模型与自建 Bot。', 'Poe 是 Quora 出品的多模型聚合平台：一个入口切换多家前沿模型，可创建并分享自建 Bot，支持积分制与多模态输入。', '• 新增多模型同屏对比
+• 支持自建 Bot 与积分计费', '["Poe","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-hunyuan', '100001', '0', 'app-hunyuan', 'zh-CN', '腾讯混元', '腾讯自研多模态大模型', '腾讯自研的多模态大模型助手，覆盖对话、绘图、视频与文档理解。', '腾讯混元是腾讯自研的多模态大模型助手：覆盖对话、绘图、视频生成与文档理解，并通过元宝、微信与腾讯云对外提供能力。', '• 新增视频与 3D 生成
+• 支持长文档理解', '["腾讯混元","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-skywork', '100001', '0', 'app-skywork', 'zh-CN', '天工 AI', '昆仑万维 AI 助手', '昆仑万维的 AI 助手，长文本、搜索与音乐生成一体。', '天工 AI 是昆仑万维的 AI 助手：支持超长文本阅读、联网搜索、文档问答与音乐生成，面向中文创作与研究场景。', '• 新增音乐生成
+• 支持超长文本与联网搜索', '["天工 AI","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-freepik', '100001', '0', 'app-freepik', 'zh-CN', 'Freepik AI', '素材库 AI 生成套件', '老牌素材站的 AI 套件，文生图、改图与视频生成并入素材工作流。', 'Freepik AI 把文生图、局部改图、放大与视频生成并进素材工作流：生成结果可直接替换素材库里的图片与模板，适合做投放与电商素材。', '• 新增视频生成与局部改图
+• 支持素材库一键替换', '["Freepik AI","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-firefly', '100001', '0', 'app-firefly', 'zh-CN', 'Adobe Firefly', 'Adobe 生成式 AI 套件', 'Adobe 的生成式 AI，提供生成填充、扩展与可商用授权模型。', 'Adobe Firefly 是 Adobe 的生成式 AI 套件：Photoshop 与 Illustrator 内的生成填充与生成扩展、独立网页端出图，并用可商用授权模型规避素材版权风险。', '• 新增生成扩展与视频模型
+• 支持商用授权与内容凭证', '["Adobe Firefly","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-ideogram', '100001', '0', 'app-ideogram', 'zh-CN', 'Ideogram', '文字排版型图像生成', '擅长图中文字排版的图像生成工具，适合海报、Logo 与品牌物料。', 'Ideogram 是擅长大段文字排版的图像生成工具：海报、Logo、包装与品牌物料里的中英文排版准确率高，支持风格参考与批量出图。', '• 新增中英混排文字渲染
+• 支持批量出图与风格参考', '["Ideogram","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-pika', '100001', '0', 'app-pika', 'zh-CN', 'Pika', 'AI 视频特效生成', '面向短视频的 AI 视频生成与特效工具，支持图生视频与局部动效。', 'Pika 是面向短视频的 AI 视频工具：文生视频、图生视频与局部动效特效，几秒出片，适合社媒内容与广告预演。', '• 新增局部动效与特效模板
+• 支持图生视频批量生成', '["Pika","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-luma', '100001', '0', 'app-luma', 'zh-CN', 'Luma Dream Machine', 'AI 视频生成与 3D', 'Luma 的视频生成与 3D 捕捉产品，支持文生视频、图生视频与镜头运动。', 'Luma Dream Machine 是 Luma 的视频生成产品：文生视频、图生视频、关键帧与镜头运动控制，并可与 3D 捕捉结合做场景重建。', '• 新增关键帧与镜头控制
+• 支持 3D 场景捕捉', '["Luma Dream Machine","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-otter', '100001', '0', 'app-otter', 'zh-CN', 'Otter.ai', 'AI 会议记录与转写', '会议实时转写与摘要，自动生成纪要与待办并同步到日历与协作工具。', 'Otter.ai 做会议实时转写与摘要：自动识别发言人、生成纪要与待办，并把内容同步到日历、Slack 与 Notion 等协作工具。', '• 新增发言人识别与待办提取
+• 支持会议工具自动入会', '["Otter.ai","AI 生产力与知识库"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO UPDATE SET
     display_name = EXCLUDED.display_name,
     subtitle = EXCLUDED.subtitle,

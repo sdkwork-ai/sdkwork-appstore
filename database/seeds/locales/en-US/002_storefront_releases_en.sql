@@ -231,7 +231,47 @@ VALUES
     ('note-app-meta-ai-250-en', '100001', '0', 'rel-app-meta-ai-250', 'en-US', '• Added live multimodal interaction on the glasses
 • Supports cross-app image generation and character chat', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('note-app-trae-140-en', '100001', '0', 'rel-app-trae-140', 'en-US', '• Added agent mode for whole-project generation
-• Supports multi-model switching and Chinese project context', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+• Supports multi-model switching and Chinese project context', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-cline-380-en', '100001', '0', 'rel-app-cline-380', 'en-US', '• Added the plan-act-review loop
+• Supports multiple models and MCP tools', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-warp-090-en', '100001', '0', 'rel-app-warp-090', 'en-US', '• Added multi-step agent execution
+• Supports shared team workflows', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-gemini-cli-100-en', '100001', '0', 'rel-app-gemini-cli-100', 'en-US', '• Added MCP extensions and a script mode
+• Supports large-context repository search', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-openhands-110-en', '100001', '0', 'rel-app-openhands-110', 'en-US', '• Added multi-backend model switching
+• Supports container sandboxes and batch tasks', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-zed-100-en', '100001', '0', 'rel-app-zed-100', 'en-US', '• Added inline AI chat
+• Supports multiplayer and remote development', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-jetbrains-ai-261-en', '100001', '0', 'rel-app-jetbrains-ai-261', 'en-US', '• Added local model support
+• Supports refactors and commit messages', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-amazon-q-180-en', '100001', '0', 'rel-app-amazon-q-180', 'en-US', '• Added security scanning and code transformation
+• Supports cloud-resource context Q&A', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-lingma-210-en', '100001', '0', 'rel-app-lingma-210', 'en-US', '• Added repository-level Q&A
+• Supports unit-test generation and code review', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-codebuddy-150-en', '100001', '0', 'rel-app-codebuddy-150', 'en-US', '• Added code review
+• Supports team convention profiles', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-huggingface-420-en', '100001', '0', 'rel-app-huggingface-420', 'en-US', '• Added inference endpoints and Spaces hosting
+• Supports model evaluation and dataset search', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-quark-750-en', '100001', '0', 'rel-app-quark-750', 'en-US', '• Added AI search and deep Q&A
+• Supports scanning and document processing', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-poe-310-en', '100001', '0', 'rel-app-poe-310', 'en-US', '• Added side-by-side model comparison
+• Supports custom bots and credit billing', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-hunyuan-240-en', '100001', '0', 'rel-app-hunyuan-240', 'en-US', '• Added video and 3D generation
+• Supports long-document understanding', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-skywork-300-en', '100001', '0', 'rel-app-skywork-300', 'en-US', '• Added music generation
+• Supports very long documents and web search', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-freepik-400-en', '100001', '0', 'rel-app-freepik-400', 'en-US', '• Added video generation and local editing
+• Supports one-click library replacement', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-firefly-520-en', '100001', '0', 'rel-app-firefly-520', 'en-US', '• Added generative expand and video models
+• Supports commercial licensing and content credentials', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-ideogram-300-en', '100001', '0', 'rel-app-ideogram-300', 'en-US', '• Added mixed Latin/CJK text rendering
+• Supports batch generation and style references', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-pika-220-en', '100001', '0', 'rel-app-pika-220', 'en-US', '• Added local motion and effect templates
+• Supports batch image-to-video', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-luma-260-en', '100001', '0', 'rel-app-luma-260', 'en-US', '• Added keyframes and camera control
+• Supports 3D scene capture', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-otter-470-en', '100001', '0', 'rel-app-otter-470', 'en-US', '• Added speaker identification and action items
+• Supports automatic meeting attendance', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO UPDATE SET
     release_notes = EXCLUDED.release_notes,
     updated_at = EXCLUDED.updated_at;

@@ -32,7 +32,18 @@
 --     * 知乎 2025 年度 AI 产品榜（豆包、DeepSeek、Gemini、千问、Claude、
 --       ChatGPT、即梦、Cursor、可灵）。
 --   Birdcoder（SDKWork 自有 AI 编程工作台，com.sdkwork.birdcoder.desktop）作为
---   平台旗舰应用与 Claude Code 并列置于精选位。
+--   平台旗舰应用与 Claude Code 并列置于精选位。第二批补齐了榜单里长期在位的
+--   腰部产品：Cline / Warp / Gemini CLI / OpenHands / Zed / JetBrains AI /
+--   Amazon Q / 通义灵码 / 腾讯 CodeBuddy / Hugging Face（编程与模型）、
+--   夸克 / Poe / 腾讯混元 / 天工（助手）、Freepik / Adobe Firefly / Ideogram /
+--   Pika / Luma（创意）、Otter.ai（会议），并把 2026-12-20 的三份榜单快照
+--   改成纯 AI 排名，让 AI 应用整体压过办公与游戏目录。
+--
+-- Ranking rule
+--   本文件同时声明商店的 AI 优先排序规则：AI 目录内的上架记录 featured_score
+--   不低于 74，非 AI 目录的上架记录被压到 60 以下（见 Step 6 之后的分级语句）。
+--   因此无论首页、榜单还是搜索联想，都不会出现办公或游戏应用排在 AI 应用之前
+--   的情况。
 --
 -- Idempotency
 --   应用/上架/媒体/发行使用 `ON CONFLICT (id) DO NOTHING`；精选位、合集条目与
@@ -69,7 +80,27 @@ VALUES
     ('app-granola', '100001', '0', 'appstore-publisher-default-0', 'app-app-granola', 'app-granola', 'app-granola', 'Granola', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-productivity', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('app-wisprflow', '100001', '0', 'appstore-publisher-default-0', 'app-app-wisprflow', 'app-wisprflow', 'app-wisprflow', 'Wispr Flow', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-productivity', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('app-meta-ai', '100001', '0', 'appstore-publisher-default-0', 'app-app-meta-ai', 'app-meta-ai', 'app-meta-ai', 'Meta AI', 'zh-CN', 'APP_UNIAPP', 'mobile', 'uni-app', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-assistants', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('app-trae', '100001', '0', 'appstore-publisher-default-0', 'app-app-trae', 'app-trae', 'app-trae', 'Trae', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREE', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    ('app-trae', '100001', '0', 'appstore-publisher-default-0', 'app-app-trae', 'app-trae', 'app-trae', 'Trae', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREE', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-cline', '100001', '0', 'appstore-publisher-default-0', 'app-app-cline', 'app-cline', 'app-cline', 'Cline', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREE', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-warp', '100001', '0', 'appstore-publisher-default-0', 'app-app-warp', 'app-warp', 'app-warp', 'Warp', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-gemini-cli', '100001', '0', 'appstore-publisher-default-0', 'app-app-gemini-cli', 'app-gemini-cli', 'app-gemini-cli', 'Gemini CLI', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREE', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-openhands', '100001', '0', 'appstore-publisher-default-0', 'app-app-openhands', 'app-openhands', 'app-openhands', 'OpenHands', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREE', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-zed', '100001', '0', 'appstore-publisher-default-0', 'app-app-zed', 'app-zed', 'app-zed', 'Zed', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREE', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-jetbrains-ai', '100001', '0', 'appstore-publisher-default-0', 'app-app-jetbrains-ai', 'app-jetbrains-ai', 'app-jetbrains-ai', 'JetBrains AI', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-amazon-q', '100001', '0', 'appstore-publisher-default-0', 'app-app-amazon-q', 'app-amazon-q', 'app-amazon-q', 'Amazon Q Developer', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-lingma', '100001', '0', 'appstore-publisher-default-0', 'app-app-lingma', 'app-lingma', 'app-lingma', '通义灵码', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREE', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-codebuddy', '100001', '0', 'appstore-publisher-default-0', 'app-app-codebuddy', 'app-codebuddy', 'app-codebuddy', '腾讯 CodeBuddy', 'zh-CN', 'APP_REACT', 'desktop', 'react', 'active', 'active', 'approved', 'FREE', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-huggingface', '100001', '0', 'appstore-publisher-default-0', 'app-app-huggingface', 'app-huggingface', 'app-huggingface', 'Hugging Face', 'zh-CN', 'APP_HTML', 'web', 'react', 'active', 'active', 'approved', 'FREE', 'cat-ai-coding', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-quark', '100001', '0', 'appstore-publisher-default-0', 'app-app-quark', 'app-quark', 'app-quark', '夸克', 'zh-CN', 'APP_UNIAPP', 'mobile', 'uni-app', 'active', 'active', 'approved', 'FREE', 'cat-ai-assistants', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-poe', '100001', '0', 'appstore-publisher-default-0', 'app-app-poe', 'app-poe', 'app-poe', 'Poe', 'zh-CN', 'APP_UNIAPP', 'mobile', 'uni-app', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-assistants', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-hunyuan', '100001', '0', 'appstore-publisher-default-0', 'app-app-hunyuan', 'app-hunyuan', 'app-hunyuan', '腾讯混元', 'zh-CN', 'APP_UNIAPP', 'mobile', 'uni-app', 'active', 'active', 'approved', 'FREE', 'cat-ai-assistants', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-skywork', '100001', '0', 'appstore-publisher-default-0', 'app-app-skywork', 'app-skywork', 'app-skywork', '天工 AI', 'zh-CN', 'APP_UNIAPP', 'mobile', 'uni-app', 'active', 'active', 'approved', 'FREE', 'cat-ai-assistants', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-freepik', '100001', '0', 'appstore-publisher-default-0', 'app-app-freepik', 'app-freepik', 'app-freepik', 'Freepik AI', 'zh-CN', 'APP_HTML', 'web', 'react', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-creative', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-firefly', '100001', '0', 'appstore-publisher-default-0', 'app-app-firefly', 'app-firefly', 'app-firefly', 'Adobe Firefly', 'zh-CN', 'APP_HTML', 'web', 'react', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-creative', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-ideogram', '100001', '0', 'appstore-publisher-default-0', 'app-app-ideogram', 'app-ideogram', 'app-ideogram', 'Ideogram', 'zh-CN', 'APP_HTML', 'web', 'react', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-creative', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-pika', '100001', '0', 'appstore-publisher-default-0', 'app-app-pika', 'app-pika', 'app-pika', 'Pika', 'zh-CN', 'APP_HTML', 'web', 'react', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-creative', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-luma', '100001', '0', 'appstore-publisher-default-0', 'app-app-luma', 'app-luma', 'app-luma', 'Luma Dream Machine', 'zh-CN', 'APP_UNIAPP', 'mobile', 'uni-app', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-creative', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-otter', '100001', '0', 'appstore-publisher-default-0', 'app-app-otter', 'app-otter', 'app-otter', 'Otter.ai', 'zh-CN', 'APP_UNIAPP', 'mobile', 'uni-app', 'active', 'active', 'approved', 'FREEMIUM', 'cat-ai-productivity', '4+', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;
 
 -- Step 2: 每个应用一条上架记录。featured_score 决定搜索联想与编辑排序，
@@ -100,7 +131,27 @@ VALUES
     ('app-granola', '100001', '0', 'appstore-publisher-default-0', 'L-app-granola', 'app-granola', 'app-granola', 'app-granola', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-productivity', 'zh-CN', '4+', 'thread-app-granola', 81, 19000, '4.8', 140000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('app-wisprflow', '100001', '0', 'appstore-publisher-default-0', 'L-app-wisprflow', 'app-wisprflow', 'app-wisprflow', 'app-wisprflow', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-productivity', 'zh-CN', '4+', 'thread-app-wisprflow', 79, 15000, '4.7', 110000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('app-meta-ai', '100001', '0', 'appstore-publisher-default-0', 'L-app-meta-ai', 'app-meta-ai', 'app-meta-ai', 'app-meta-ai', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-assistants', 'zh-CN', '4+', 'thread-app-meta-ai', 87, 67000, '4.4', 520000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('app-trae', '100001', '0', 'appstore-publisher-default-0', 'L-app-trae', 'app-trae', 'app-trae', 'app-trae', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-trae', 86, 52000, '4.6', 360000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    ('app-trae', '100001', '0', 'appstore-publisher-default-0', 'L-app-trae', 'app-trae', 'app-trae', 'app-trae', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-trae', 86, 52000, '4.6', 360000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-cline', '100001', '0', 'appstore-publisher-default-0', 'L-app-cline', 'app-cline', 'app-cline', 'app-cline', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-cline', 89, 44000, '4.7', 300000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-warp', '100001', '0', 'appstore-publisher-default-0', 'L-app-warp', 'app-warp', 'app-warp', 'app-warp', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-warp', 83, 38000, '4.6', 250000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-gemini-cli', '100001', '0', 'appstore-publisher-default-0', 'L-app-gemini-cli', 'app-gemini-cli', 'app-gemini-cli', 'app-gemini-cli', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-gemini-cli', 81, 41000, '4.6', 270000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-openhands', '100001', '0', 'appstore-publisher-default-0', 'L-app-openhands', 'app-openhands', 'app-openhands', 'app-openhands', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-openhands', 79, 26000, '4.6', 170000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-zed', '100001', '0', 'appstore-publisher-default-0', 'L-app-zed', 'app-zed', 'app-zed', 'app-zed', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-zed', 78, 24000, '4.7', 160000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-jetbrains-ai', '100001', '0', 'appstore-publisher-default-0', 'L-app-jetbrains-ai', 'app-jetbrains-ai', 'app-jetbrains-ai', 'app-jetbrains-ai', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-jetbrains-ai', 80, 58000, '4.5', 380000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-amazon-q', '100001', '0', 'appstore-publisher-default-0', 'L-app-amazon-q', 'app-amazon-q', 'app-amazon-q', 'app-amazon-q', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-amazon-q', 74, 22000, '4.3', 150000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-lingma', '100001', '0', 'appstore-publisher-default-0', 'L-app-lingma', 'app-lingma', 'app-lingma', 'app-lingma', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-lingma', 83, 46000, '4.6', 310000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-codebuddy', '100001', '0', 'appstore-publisher-default-0', 'L-app-codebuddy', 'app-codebuddy', 'app-codebuddy', 'app-codebuddy', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-codebuddy', 79, 34000, '4.5', 230000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-huggingface', '100001', '0', 'appstore-publisher-default-0', 'L-app-huggingface', 'app-huggingface', 'app-huggingface', 'app-huggingface', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-coding', 'zh-CN', '4+', 'thread-app-huggingface', 86, 72000, '4.8', 540000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-quark', '100001', '0', 'appstore-publisher-default-0', 'L-app-quark', 'app-quark', 'app-quark', 'app-quark', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-assistants', 'zh-CN', '4+', 'thread-app-quark', 88, 96000, '4.5', 720000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-poe', '100001', '0', 'appstore-publisher-default-0', 'L-app-poe', 'app-poe', 'app-poe', 'app-poe', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-assistants', 'zh-CN', '4+', 'thread-app-poe', 82, 31000, '4.5', 210000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-hunyuan', '100001', '0', 'appstore-publisher-default-0', 'L-app-hunyuan', 'app-hunyuan', 'app-hunyuan', 'app-hunyuan', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-assistants', 'zh-CN', '4+', 'thread-app-hunyuan', 86, 57000, '4.5', 410000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-skywork', '100001', '0', 'appstore-publisher-default-0', 'L-app-skywork', 'app-skywork', 'app-skywork', 'app-skywork', 'APP', 'FREE', 'active', 'visible', 'approved', 'cat-ai-assistants', 'zh-CN', '4+', 'thread-app-skywork', 78, 28000, '4.4', 190000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-freepik', '100001', '0', 'appstore-publisher-default-0', 'L-app-freepik', 'app-freepik', 'app-freepik', 'app-freepik', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-creative', 'zh-CN', '4+', 'thread-app-freepik', 85, 88000, '4.6', 640000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-firefly', '100001', '0', 'appstore-publisher-default-0', 'L-app-firefly', 'app-firefly', 'app-firefly', 'app-firefly', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-creative', 'zh-CN', '4+', 'thread-app-firefly', 84, 63000, '4.5', 450000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-ideogram', '100001', '0', 'appstore-publisher-default-0', 'L-app-ideogram', 'app-ideogram', 'app-ideogram', 'app-ideogram', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-creative', 'zh-CN', '4+', 'thread-app-ideogram', 80, 37000, '4.6', 260000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-pika', '100001', '0', 'appstore-publisher-default-0', 'L-app-pika', 'app-pika', 'app-pika', 'app-pika', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-creative', 'zh-CN', '4+', 'thread-app-pika', 77, 29000, '4.5', 200000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-luma', '100001', '0', 'appstore-publisher-default-0', 'L-app-luma', 'app-luma', 'app-luma', 'app-luma', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-creative', 'zh-CN', '4+', 'thread-app-luma', 76, 32000, '4.5', 220000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('app-otter', '100001', '0', 'appstore-publisher-default-0', 'L-app-otter', 'app-otter', 'app-otter', 'app-otter', 'APP', 'FREEMIUM', 'active', 'visible', 'approved', 'cat-ai-productivity', 'zh-CN', '4+', 'thread-app-otter', 75, 35000, '4.6', 240000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;
 
 -- Step 3: 每个上架记录一张图标与两张截图，满足商店详情页媒体位。
@@ -178,7 +229,67 @@ VALUES
     ('media-app-meta-ai-shot2', '100001', '0', 'app-meta-ai', 'SCREENSHOT', 'mr-app-meta-ai-shot2', 'drive://appstore/app-meta-ai/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('media-app-trae-icon', '100001', '0', 'app-trae', 'ICON', 'mr-app-trae-icon', 'drive://appstore/app-trae/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('media-app-trae-shot1', '100001', '0', 'app-trae', 'SCREENSHOT', 'mr-app-trae-shot1', 'drive://appstore/app-trae/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('media-app-trae-shot2', '100001', '0', 'app-trae', 'SCREENSHOT', 'mr-app-trae-shot2', 'drive://appstore/app-trae/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    ('media-app-trae-shot2', '100001', '0', 'app-trae', 'SCREENSHOT', 'mr-app-trae-shot2', 'drive://appstore/app-trae/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-cline-icon', '100001', '0', 'app-cline', 'ICON', 'mr-app-cline-icon', 'drive://appstore/app-cline/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-cline-shot1', '100001', '0', 'app-cline', 'SCREENSHOT', 'mr-app-cline-shot1', 'drive://appstore/app-cline/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-cline-shot2', '100001', '0', 'app-cline', 'SCREENSHOT', 'mr-app-cline-shot2', 'drive://appstore/app-cline/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-warp-icon', '100001', '0', 'app-warp', 'ICON', 'mr-app-warp-icon', 'drive://appstore/app-warp/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-warp-shot1', '100001', '0', 'app-warp', 'SCREENSHOT', 'mr-app-warp-shot1', 'drive://appstore/app-warp/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-warp-shot2', '100001', '0', 'app-warp', 'SCREENSHOT', 'mr-app-warp-shot2', 'drive://appstore/app-warp/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-gemini-cli-icon', '100001', '0', 'app-gemini-cli', 'ICON', 'mr-app-gemini-cli-icon', 'drive://appstore/app-gemini-cli/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-gemini-cli-shot1', '100001', '0', 'app-gemini-cli', 'SCREENSHOT', 'mr-app-gemini-cli-shot1', 'drive://appstore/app-gemini-cli/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-gemini-cli-shot2', '100001', '0', 'app-gemini-cli', 'SCREENSHOT', 'mr-app-gemini-cli-shot2', 'drive://appstore/app-gemini-cli/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-openhands-icon', '100001', '0', 'app-openhands', 'ICON', 'mr-app-openhands-icon', 'drive://appstore/app-openhands/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-openhands-shot1', '100001', '0', 'app-openhands', 'SCREENSHOT', 'mr-app-openhands-shot1', 'drive://appstore/app-openhands/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-openhands-shot2', '100001', '0', 'app-openhands', 'SCREENSHOT', 'mr-app-openhands-shot2', 'drive://appstore/app-openhands/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-zed-icon', '100001', '0', 'app-zed', 'ICON', 'mr-app-zed-icon', 'drive://appstore/app-zed/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-zed-shot1', '100001', '0', 'app-zed', 'SCREENSHOT', 'mr-app-zed-shot1', 'drive://appstore/app-zed/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-zed-shot2', '100001', '0', 'app-zed', 'SCREENSHOT', 'mr-app-zed-shot2', 'drive://appstore/app-zed/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-jetbrains-ai-icon', '100001', '0', 'app-jetbrains-ai', 'ICON', 'mr-app-jetbrains-ai-icon', 'drive://appstore/app-jetbrains-ai/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-jetbrains-ai-shot1', '100001', '0', 'app-jetbrains-ai', 'SCREENSHOT', 'mr-app-jetbrains-ai-shot1', 'drive://appstore/app-jetbrains-ai/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-jetbrains-ai-shot2', '100001', '0', 'app-jetbrains-ai', 'SCREENSHOT', 'mr-app-jetbrains-ai-shot2', 'drive://appstore/app-jetbrains-ai/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-amazon-q-icon', '100001', '0', 'app-amazon-q', 'ICON', 'mr-app-amazon-q-icon', 'drive://appstore/app-amazon-q/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-amazon-q-shot1', '100001', '0', 'app-amazon-q', 'SCREENSHOT', 'mr-app-amazon-q-shot1', 'drive://appstore/app-amazon-q/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-amazon-q-shot2', '100001', '0', 'app-amazon-q', 'SCREENSHOT', 'mr-app-amazon-q-shot2', 'drive://appstore/app-amazon-q/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-lingma-icon', '100001', '0', 'app-lingma', 'ICON', 'mr-app-lingma-icon', 'drive://appstore/app-lingma/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-lingma-shot1', '100001', '0', 'app-lingma', 'SCREENSHOT', 'mr-app-lingma-shot1', 'drive://appstore/app-lingma/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-lingma-shot2', '100001', '0', 'app-lingma', 'SCREENSHOT', 'mr-app-lingma-shot2', 'drive://appstore/app-lingma/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-codebuddy-icon', '100001', '0', 'app-codebuddy', 'ICON', 'mr-app-codebuddy-icon', 'drive://appstore/app-codebuddy/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-codebuddy-shot1', '100001', '0', 'app-codebuddy', 'SCREENSHOT', 'mr-app-codebuddy-shot1', 'drive://appstore/app-codebuddy/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-codebuddy-shot2', '100001', '0', 'app-codebuddy', 'SCREENSHOT', 'mr-app-codebuddy-shot2', 'drive://appstore/app-codebuddy/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-huggingface-icon', '100001', '0', 'app-huggingface', 'ICON', 'mr-app-huggingface-icon', 'drive://appstore/app-huggingface/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-huggingface-shot1', '100001', '0', 'app-huggingface', 'SCREENSHOT', 'mr-app-huggingface-shot1', 'drive://appstore/app-huggingface/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-huggingface-shot2', '100001', '0', 'app-huggingface', 'SCREENSHOT', 'mr-app-huggingface-shot2', 'drive://appstore/app-huggingface/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-quark-icon', '100001', '0', 'app-quark', 'ICON', 'mr-app-quark-icon', 'drive://appstore/app-quark/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-quark-shot1', '100001', '0', 'app-quark', 'SCREENSHOT', 'mr-app-quark-shot1', 'drive://appstore/app-quark/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-quark-shot2', '100001', '0', 'app-quark', 'SCREENSHOT', 'mr-app-quark-shot2', 'drive://appstore/app-quark/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-poe-icon', '100001', '0', 'app-poe', 'ICON', 'mr-app-poe-icon', 'drive://appstore/app-poe/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-poe-shot1', '100001', '0', 'app-poe', 'SCREENSHOT', 'mr-app-poe-shot1', 'drive://appstore/app-poe/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-poe-shot2', '100001', '0', 'app-poe', 'SCREENSHOT', 'mr-app-poe-shot2', 'drive://appstore/app-poe/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-hunyuan-icon', '100001', '0', 'app-hunyuan', 'ICON', 'mr-app-hunyuan-icon', 'drive://appstore/app-hunyuan/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-hunyuan-shot1', '100001', '0', 'app-hunyuan', 'SCREENSHOT', 'mr-app-hunyuan-shot1', 'drive://appstore/app-hunyuan/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-hunyuan-shot2', '100001', '0', 'app-hunyuan', 'SCREENSHOT', 'mr-app-hunyuan-shot2', 'drive://appstore/app-hunyuan/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-skywork-icon', '100001', '0', 'app-skywork', 'ICON', 'mr-app-skywork-icon', 'drive://appstore/app-skywork/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-skywork-shot1', '100001', '0', 'app-skywork', 'SCREENSHOT', 'mr-app-skywork-shot1', 'drive://appstore/app-skywork/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-skywork-shot2', '100001', '0', 'app-skywork', 'SCREENSHOT', 'mr-app-skywork-shot2', 'drive://appstore/app-skywork/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-freepik-icon', '100001', '0', 'app-freepik', 'ICON', 'mr-app-freepik-icon', 'drive://appstore/app-freepik/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-freepik-shot1', '100001', '0', 'app-freepik', 'SCREENSHOT', 'mr-app-freepik-shot1', 'drive://appstore/app-freepik/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-freepik-shot2', '100001', '0', 'app-freepik', 'SCREENSHOT', 'mr-app-freepik-shot2', 'drive://appstore/app-freepik/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-firefly-icon', '100001', '0', 'app-firefly', 'ICON', 'mr-app-firefly-icon', 'drive://appstore/app-firefly/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-firefly-shot1', '100001', '0', 'app-firefly', 'SCREENSHOT', 'mr-app-firefly-shot1', 'drive://appstore/app-firefly/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-firefly-shot2', '100001', '0', 'app-firefly', 'SCREENSHOT', 'mr-app-firefly-shot2', 'drive://appstore/app-firefly/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-ideogram-icon', '100001', '0', 'app-ideogram', 'ICON', 'mr-app-ideogram-icon', 'drive://appstore/app-ideogram/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-ideogram-shot1', '100001', '0', 'app-ideogram', 'SCREENSHOT', 'mr-app-ideogram-shot1', 'drive://appstore/app-ideogram/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-ideogram-shot2', '100001', '0', 'app-ideogram', 'SCREENSHOT', 'mr-app-ideogram-shot2', 'drive://appstore/app-ideogram/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-pika-icon', '100001', '0', 'app-pika', 'ICON', 'mr-app-pika-icon', 'drive://appstore/app-pika/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-pika-shot1', '100001', '0', 'app-pika', 'SCREENSHOT', 'mr-app-pika-shot1', 'drive://appstore/app-pika/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-pika-shot2', '100001', '0', 'app-pika', 'SCREENSHOT', 'mr-app-pika-shot2', 'drive://appstore/app-pika/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-luma-icon', '100001', '0', 'app-luma', 'ICON', 'mr-app-luma-icon', 'drive://appstore/app-luma/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-luma-shot1', '100001', '0', 'app-luma', 'SCREENSHOT', 'mr-app-luma-shot1', 'drive://appstore/app-luma/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-luma-shot2', '100001', '0', 'app-luma', 'SCREENSHOT', 'mr-app-luma-shot2', 'drive://appstore/app-luma/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-otter-icon', '100001', '0', 'app-otter', 'ICON', 'mr-app-otter-icon', 'drive://appstore/app-otter/icon', 'ALL', 0, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-otter-shot1', '100001', '0', 'app-otter', 'SCREENSHOT', 'mr-app-otter-shot1', 'drive://appstore/app-otter/shot1', 'ALL', 1, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('media-app-otter-shot2', '100001', '0', 'app-otter', 'SCREENSHOT', 'mr-app-otter-shot2', 'drive://appstore/app-otter/shot2', 'ALL', 2, 'zh-CN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;
 
 -- Step 4: 每个应用一条已发布发行记录。minimum_os_version 先写 10.0，
@@ -209,7 +320,27 @@ VALUES
     ('rel-app-granola-130', '100001', '0', 'app-granola', 'R-app-granola-130', 'ch-prod', '1.3.0', '130', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('rel-app-wisprflow-110', '100001', '0', 'app-wisprflow', 'R-app-wisprflow-110', 'ch-prod', '1.1.0', '110', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('rel-app-meta-ai-250', '100001', '0', 'app-meta-ai', 'R-app-meta-ai-250', 'ch-prod', '2.5.0', '250', '1', 'published', '10.0', 'zh-CN', '{"targets": ["web", "mobile"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('rel-app-trae-140', '100001', '0', 'app-trae', 'R-app-trae-140', 'ch-prod', '1.4.0', '140', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc", "web"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    ('rel-app-trae-140', '100001', '0', 'app-trae', 'R-app-trae-140', 'ch-prod', '1.4.0', '140', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc", "web"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-cline-380', '100001', '0', 'app-cline', 'R-app-cline-380', 'ch-prod', '3.8.0', '380', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-warp-090', '100001', '0', 'app-warp', 'R-app-warp-090', 'ch-prod', '0.9.0', '090', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-gemini-cli-100', '100001', '0', 'app-gemini-cli', 'R-app-gemini-cli-100', 'ch-prod', '1.0.0', '100', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-openhands-110', '100001', '0', 'app-openhands', 'R-app-openhands-110', 'ch-prod', '1.1.0', '110', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-zed-100', '100001', '0', 'app-zed', 'R-app-zed-100', 'ch-prod', '1.0.0', '100', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-jetbrains-ai-261', '100001', '0', 'app-jetbrains-ai', 'R-app-jetbrains-ai-261', 'ch-prod', '2026.1', '261', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-amazon-q-180', '100001', '0', 'app-amazon-q', 'R-app-amazon-q-180', 'ch-prod', '1.8.0', '180', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-lingma-210', '100001', '0', 'app-lingma', 'R-app-lingma-210', 'ch-prod', '2.1.0', '210', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-codebuddy-150', '100001', '0', 'app-codebuddy', 'R-app-codebuddy-150', 'ch-prod', '1.5.0', '150', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-huggingface-420', '100001', '0', 'app-huggingface', 'R-app-huggingface-420', 'ch-prod', '4.2.0', '420', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-quark-750', '100001', '0', 'app-quark', 'R-app-quark-750', 'ch-prod', '7.5.0', '750', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-poe-310', '100001', '0', 'app-poe', 'R-app-poe-310', 'ch-prod', '3.1.0', '310', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-hunyuan-240', '100001', '0', 'app-hunyuan', 'R-app-hunyuan-240', 'ch-prod', '2.4.0', '240', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-skywork-300', '100001', '0', 'app-skywork', 'R-app-skywork-300', 'ch-prod', '3.0.0', '300', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-freepik-400', '100001', '0', 'app-freepik', 'R-app-freepik-400', 'ch-prod', '4.0.0', '400', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-firefly-520', '100001', '0', 'app-firefly', 'R-app-firefly-520', 'ch-prod', '5.2.0', '520', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-ideogram-300', '100001', '0', 'app-ideogram', 'R-app-ideogram-300', 'ch-prod', '3.0.0', '300', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-pika-220', '100001', '0', 'app-pika', 'R-app-pika-220', 'ch-prod', '2.2.0', '220', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-luma-260', '100001', '0', 'app-luma', 'R-app-luma-260', 'ch-prod', '2.6.0', '260', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('rel-app-otter-470', '100001', '0', 'app-otter', 'R-app-otter-470', 'ch-prod', '4.7.0', '470', '1', 'published', '10.0', 'zh-CN', '{"targets": ["pc"]}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;
 
 -- Step 5: 分发矩阵。web 为直接打开，桌面三平台出安装包，移动端出扫码位，
@@ -238,6 +369,26 @@ UPDATE appstore_application SET platforms = '["web","windows","macos"]'::jsonb, 
 UPDATE appstore_application SET platforms = '["windows","macos"]'::jsonb, access_url = 'https://wisprflow.ai' WHERE id = 'app-wisprflow';
 UPDATE appstore_application SET platforms = '["web","android","ios"]'::jsonb, access_url = 'https://www.meta.ai' WHERE id = 'app-meta-ai';
 UPDATE appstore_application SET platforms = '["web","windows","macos"]'::jsonb, access_url = 'https://www.trae.ai' WHERE id = 'app-trae';
+UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://cline.bot' WHERE id = 'app-cline';
+UPDATE appstore_application SET platforms = '["windows","macos","linux"]'::jsonb, access_url = 'https://www.warp.dev' WHERE id = 'app-warp';
+UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://github.com/google-gemini/gemini-cli' WHERE id = 'app-gemini-cli';
+UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://www.all-hands.dev' WHERE id = 'app-openhands';
+UPDATE appstore_application SET platforms = '["windows","macos","linux"]'::jsonb, access_url = 'https://zed.dev' WHERE id = 'app-zed';
+UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://www.jetbrains.com/ai/' WHERE id = 'app-jetbrains-ai';
+UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://aws.amazon.com/q/developer/' WHERE id = 'app-amazon-q';
+UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://lingma.aliyun.com' WHERE id = 'app-lingma';
+UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://copilot.tencent.com' WHERE id = 'app-codebuddy';
+UPDATE appstore_application SET platforms = '["web"]'::jsonb, access_url = 'https://huggingface.co' WHERE id = 'app-huggingface';
+UPDATE appstore_application SET platforms = '["web","android","ios"]'::jsonb, access_url = 'https://quark.cn' WHERE id = 'app-quark';
+UPDATE appstore_application SET platforms = '["web","android","ios"]'::jsonb, access_url = 'https://poe.com' WHERE id = 'app-poe';
+UPDATE appstore_application SET platforms = '["web","android","ios","miniprogram-wechat"]'::jsonb, access_url = 'https://hunyuan.tencent.com' WHERE id = 'app-hunyuan';
+UPDATE appstore_application SET platforms = '["web","android","ios"]'::jsonb, access_url = 'https://www.tiangong.cn' WHERE id = 'app-skywork';
+UPDATE appstore_application SET platforms = '["web"]'::jsonb, access_url = 'https://www.freepik.com' WHERE id = 'app-freepik';
+UPDATE appstore_application SET platforms = '["web"]'::jsonb, access_url = 'https://firefly.adobe.com' WHERE id = 'app-firefly';
+UPDATE appstore_application SET platforms = '["web"]'::jsonb, access_url = 'https://ideogram.ai' WHERE id = 'app-ideogram';
+UPDATE appstore_application SET platforms = '["web"]'::jsonb, access_url = 'https://pika.art' WHERE id = 'app-pika';
+UPDATE appstore_application SET platforms = '["web","ios"]'::jsonb, access_url = 'https://lumalabs.ai/dream-machine' WHERE id = 'app-luma';
+UPDATE appstore_application SET platforms = '["web","android","ios"]'::jsonb, access_url = 'https://otter.ai' WHERE id = 'app-otter';
 
 -- Step 6: 旗舰应用排序位。搜索联想与编辑排序按 featured_score 降序，
 -- 这里把 2026 年的头部产品排到既有目录之前。
@@ -245,35 +396,66 @@ UPDATE appstore_application_listing
 SET featured_score = v.score, updated_at = CURRENT_TIMESTAMP
 FROM (
     VALUES
-        ('app-chatgpt', 100),
-        ('app-claude', 99),
-        ('app-gemini', 98),
-        ('app-deepseek', 97),
-        ('app-cursor', 96),
-        ('app-perplexity', 95),
-        ('app-qwen', 94),
-        ('app-doubao', 93),
-        ('app-kimi', 92),
-        ('app-yuanbao', 91),
-        ('app-copilot', 90),
-        ('app-midjourney', 89),
-        ('app-manus', 88),
-        ('app-notebooklm', 86),
-        ('app-suno', 85),
-        ('app-runway', 84),
-        ('app-kling', 83),
-        ('app-jimeng', 82),
-        ('app-coze', 80),
-        ('app-v0', 79),
-        ('app-bolt', 78),
-        ('app-windsurf', 77),
+    ('app-chatgpt', 100),
+    ('app-claude', 99),
+    ('app-gemini', 98),
+    ('app-deepseek', 97),
+    ('app-cursor', 96),
+    ('app-perplexity', 95),
+    ('app-qwen', 94),
+    ('app-doubao', 93),
+    ('app-kimi', 92),
+    ('app-yuanbao', 91),
+    ('app-copilot', 90),
+    ('app-midjourney', 89),
+    ('app-manus', 88),
+    ('app-notebooklm', 86),
+    ('app-suno', 85),
+    ('app-runway', 84),
+    ('app-kling', 83),
+    ('app-jimeng', 82),
+    ('app-coze', 80),
+    ('app-v0', 79),
+    ('app-bolt', 78),
+    ('app-windsurf', 77),
     ('app-elevenlabs', 76),
     ('app-metaso', 74),
     ('app-meta-ai', 87),
-    ('app-trae', 86)
+    ('app-trae', 86),
+    ('app-cline', 89),
+    ('app-warp', 83),
+    ('app-gemini-cli', 81),
+    ('app-openhands', 79),
+    ('app-zed', 78),
+    ('app-jetbrains-ai', 80),
+    ('app-amazon-q', 74),
+    ('app-lingma', 83),
+    ('app-codebuddy', 79),
+    ('app-huggingface', 86),
+    ('app-quark', 88),
+    ('app-poe', 82),
+    ('app-hunyuan', 86),
+    ('app-skywork', 78),
+    ('app-freepik', 85),
+    ('app-firefly', 84),
+    ('app-ideogram', 80),
+    ('app-pika', 77),
+    ('app-luma', 76),
+    ('app-otter', 75)
 ) AS v(id, score)
 WHERE appstore_application_listing.id = v.id
   AND appstore_application_listing.tenant_id = '100001';
+
+-- AI-first editorial rule: a curated catalog listing outside the AI taxonomy can
+-- never outrank an AI application. The ladder above keeps every AI application at
+-- 74 or higher, so capping non-AI rows at 60 guarantees the separation without
+-- rewriting the rows 005 owns.
+UPDATE appstore_application_listing
+SET featured_score = LEAST(featured_score, 60), updated_at = CURRENT_TIMESTAMP
+WHERE tenant_id = '100001'
+  AND primary_category_id IS NOT NULL
+  AND primary_category_id <> ''
+  AND primary_category_id NOT LIKE 'cat-ai-%';
 
 -- Step 7: 首页精选位。catalog home 按 starts_at DESC 取精选位，因此最近
 -- 开始的 slot 就是首屏第一张卡片；用 1 分钟递减的显式时间窗固定顺序。
@@ -336,7 +518,13 @@ VALUES
     ('chart-paid-20261213', '100001', 'paid', '2026-12-13', 'zh-CN', 'ALL', '[{"rank": 1, "listingId": "app-midjourney", "metricKind": "installs", "metricValue": 118000}, {"rank": 2, "listingId": "game-mobile-mc", "metricKind": "installs", "metricValue": 110000}, {"rank": 3, "listingId": "app-copilot", "metricKind": "installs", "metricValue": 104000}, {"rank": 4, "listingId": "app-runway", "metricKind": "installs", "metricValue": 96000}, {"rank": 5, "listingId": "app-veo", "metricKind": "installs", "metricValue": 42000}, {"rank": 6, "listingId": "app-rag-knowledge", "metricKind": "installs", "metricValue": 33000}, {"rank": 7, "listingId": "app-devin", "metricKind": "installs", "metricValue": 16000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('chart-top-20261213-en', '100001', 'top', '2026-12-13', 'en-US', 'ALL', '[{"rank": 1, "listingId": "app-chatgpt", "metricKind": "installs", "metricValue": 214000}, {"rank": 2, "listingId": "app-claude-code", "metricKind": "installs", "metricValue": 205000}, {"rank": 3, "listingId": "app-gemini", "metricKind": "installs", "metricValue": 196000}, {"rank": 4, "listingId": "app-grok", "metricKind": "installs", "metricValue": 184000}, {"rank": 5, "listingId": "app-claude", "metricKind": "installs", "metricValue": 178000}, {"rank": 6, "listingId": "app-deepseek", "metricKind": "installs", "metricValue": 171000}, {"rank": 7, "listingId": "app-birdcoder", "metricKind": "installs", "metricValue": 165000}, {"rank": 8, "listingId": "app-cursor", "metricKind": "installs", "metricValue": 158000}, {"rank": 9, "listingId": "app-doubao", "metricKind": "installs", "metricValue": 149000}, {"rank": 10, "listingId": "app-qwen", "metricKind": "installs", "metricValue": 142000}, {"rank": 11, "listingId": "app-codex", "metricKind": "installs", "metricValue": 136000}, {"rank": 12, "listingId": "app-kimi", "metricKind": "installs", "metricValue": 129000}, {"rank": 13, "listingId": "app-perplexity", "metricKind": "installs", "metricValue": 122000}, {"rank": 14, "listingId": "app-lovable", "metricKind": "installs", "metricValue": 116000}, {"rank": 15, "listingId": "app-sora", "metricKind": "installs", "metricValue": 110000}, {"rank": 16, "listingId": "app-copilot", "metricKind": "installs", "metricValue": 104000}, {"rank": 17, "listingId": "app-yuanbao", "metricKind": "installs", "metricValue": 98000}, {"rank": 18, "listingId": "app-antigravity", "metricKind": "installs", "metricValue": 92000}, {"rank": 19, "listingId": "app-ms-copilot", "metricKind": "installs", "metricValue": 87000}, {"rank": 20, "listingId": "app-replit", "metricKind": "installs", "metricValue": 82000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('chart-free-20261213-en', '100001', 'free', '2026-12-13', 'en-US', 'ALL', '[{"rank": 1, "listingId": "app-chatgpt", "metricKind": "installs", "metricValue": 214000}, {"rank": 2, "listingId": "app-gemini", "metricKind": "installs", "metricValue": 196000}, {"rank": 3, "listingId": "app-grok", "metricKind": "installs", "metricValue": 184000}, {"rank": 4, "listingId": "app-deepseek", "metricKind": "installs", "metricValue": 171000}, {"rank": 5, "listingId": "app-birdcoder", "metricKind": "installs", "metricValue": 165000}, {"rank": 6, "listingId": "app-perplexity", "metricKind": "installs", "metricValue": 122000}, {"rank": 7, "listingId": "app-lovable", "metricKind": "installs", "metricValue": 116000}, {"rank": 8, "listingId": "app-sora", "metricKind": "installs", "metricValue": 110000}, {"rank": 9, "listingId": "app-antigravity", "metricKind": "installs", "metricValue": 92000}, {"rank": 10, "listingId": "app-opencode", "metricKind": "installs", "metricValue": 87000}, {"rank": 11, "listingId": "app-ms-copilot", "metricKind": "installs", "metricValue": 76000}, {"rank": 12, "listingId": "app-character-ai", "metricKind": "installs", "metricValue": 71000}, {"rank": 13, "listingId": "app-nano-banana", "metricKind": "installs", "metricValue": 66000}, {"rank": 14, "listingId": "app-capcut", "metricKind": "installs", "metricValue": 61000}, {"rank": 15, "listingId": "app-canva", "metricKind": "installs", "metricValue": 57000}, {"rank": 16, "listingId": "app-notebooklm", "metricKind": "installs", "metricValue": 56000}, {"rank": 17, "listingId": "app-lechat", "metricKind": "installs", "metricValue": 51000}, {"rank": 18, "listingId": "app-gamma", "metricKind": "installs", "metricValue": 33000}, {"rank": 19, "listingId": "app-granola", "metricKind": "installs", "metricValue": 19000}, {"rank": 20, "listingId": "app-wisprflow", "metricKind": "installs", "metricValue": 15000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('chart-paid-20261213-en', '100001', 'paid', '2026-12-13', 'en-US', 'ALL', '[{"rank": 1, "listingId": "app-midjourney", "metricKind": "installs", "metricValue": 118000}, {"rank": 2, "listingId": "game-mobile-mc", "metricKind": "installs", "metricValue": 110000}, {"rank": 3, "listingId": "app-copilot", "metricKind": "installs", "metricValue": 104000}, {"rank": 4, "listingId": "app-runway", "metricKind": "installs", "metricValue": 96000}, {"rank": 5, "listingId": "app-veo", "metricKind": "installs", "metricValue": 42000}, {"rank": 6, "listingId": "app-rag-knowledge", "metricKind": "installs", "metricValue": 33000}, {"rank": 7, "listingId": "app-devin", "metricKind": "installs", "metricValue": 16000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    ('chart-paid-20261213-en', '100001', 'paid', '2026-12-13', 'en-US', 'ALL', '[{"rank": 1, "listingId": "app-midjourney", "metricKind": "installs", "metricValue": 118000}, {"rank": 2, "listingId": "game-mobile-mc", "metricKind": "installs", "metricValue": 110000}, {"rank": 3, "listingId": "app-copilot", "metricKind": "installs", "metricValue": 104000}, {"rank": 4, "listingId": "app-runway", "metricKind": "installs", "metricValue": 96000}, {"rank": 5, "listingId": "app-veo", "metricKind": "installs", "metricValue": 42000}, {"rank": 6, "listingId": "app-rag-knowledge", "metricKind": "installs", "metricValue": 33000}, {"rank": 7, "listingId": "app-devin", "metricKind": "installs", "metricValue": 16000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('chart-top-20261220', '100001', 'top', '2026-12-20', 'zh-CN', 'ALL', '[{"rank": 1, "listingId": "app-chatgpt", "metricKind": "installs", "metricValue": 268000}, {"rank": 2, "listingId": "app-claude-code", "metricKind": "installs", "metricValue": 254000}, {"rank": 3, "listingId": "app-gemini", "metricKind": "installs", "metricValue": 241000}, {"rank": 4, "listingId": "app-grok", "metricKind": "installs", "metricValue": 228000}, {"rank": 5, "listingId": "app-claude", "metricKind": "installs", "metricValue": 216000}, {"rank": 6, "listingId": "app-quark", "metricKind": "installs", "metricValue": 209000}, {"rank": 7, "listingId": "app-deepseek", "metricKind": "installs", "metricValue": 202000}, {"rank": 8, "listingId": "app-birdcoder", "metricKind": "installs", "metricValue": 196000}, {"rank": 9, "listingId": "app-cursor", "metricKind": "installs", "metricValue": 189000}, {"rank": 10, "listingId": "app-doubao", "metricKind": "installs", "metricValue": 182000}, {"rank": 11, "listingId": "app-qwen", "metricKind": "installs", "metricValue": 176000}, {"rank": 12, "listingId": "app-codex", "metricKind": "installs", "metricValue": 170000}, {"rank": 13, "listingId": "app-kimi", "metricKind": "installs", "metricValue": 164000}, {"rank": 14, "listingId": "app-perplexity", "metricKind": "installs", "metricValue": 158000}, {"rank": 15, "listingId": "app-lovable", "metricKind": "installs", "metricValue": 152000}, {"rank": 16, "listingId": "app-yuanbao", "metricKind": "installs", "metricValue": 146000}, {"rank": 17, "listingId": "app-sora", "metricKind": "installs", "metricValue": 140000}, {"rank": 18, "listingId": "app-copilot", "metricKind": "installs", "metricValue": 134000}, {"rank": 19, "listingId": "app-huggingface", "metricKind": "installs", "metricValue": 128000}, {"rank": 20, "listingId": "app-poe", "metricKind": "installs", "metricValue": 122000}, {"rank": 21, "listingId": "app-antigravity", "metricKind": "installs", "metricValue": 116000}, {"rank": 22, "listingId": "app-ms-copilot", "metricKind": "installs", "metricValue": 110000}, {"rank": 23, "listingId": "app-cline", "metricKind": "installs", "metricValue": 104000}, {"rank": 24, "listingId": "app-freepik", "metricKind": "installs", "metricValue": 98000}, {"rank": 25, "listingId": "app-otter", "metricKind": "installs", "metricValue": 92000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('chart-free-20261220', '100001', 'free', '2026-12-20', 'zh-CN', 'ALL', '[{"rank": 1, "listingId": "app-chatgpt", "metricKind": "installs", "metricValue": 268000}, {"rank": 2, "listingId": "app-gemini", "metricKind": "installs", "metricValue": 241000}, {"rank": 3, "listingId": "app-grok", "metricKind": "installs", "metricValue": 228000}, {"rank": 4, "listingId": "app-quark", "metricKind": "installs", "metricValue": 209000}, {"rank": 5, "listingId": "app-deepseek", "metricKind": "installs", "metricValue": 202000}, {"rank": 6, "listingId": "app-birdcoder", "metricKind": "installs", "metricValue": 196000}, {"rank": 7, "listingId": "app-doubao", "metricKind": "installs", "metricValue": 182000}, {"rank": 8, "listingId": "app-qwen", "metricKind": "installs", "metricValue": 176000}, {"rank": 9, "listingId": "app-kimi", "metricKind": "installs", "metricValue": 164000}, {"rank": 10, "listingId": "app-yuanbao", "metricKind": "installs", "metricValue": 146000}, {"rank": 11, "listingId": "app-huggingface", "metricKind": "installs", "metricValue": 128000}, {"rank": 12, "listingId": "app-poe", "metricKind": "installs", "metricValue": 122000}, {"rank": 13, "listingId": "app-antigravity", "metricKind": "installs", "metricValue": 116000}, {"rank": 14, "listingId": "app-opencode", "metricKind": "installs", "metricValue": 108000}, {"rank": 15, "listingId": "app-cline", "metricKind": "installs", "metricValue": 104000}, {"rank": 16, "listingId": "app-gemini-cli", "metricKind": "installs", "metricValue": 98000}, {"rank": 17, "listingId": "app-openhands", "metricKind": "installs", "metricValue": 92000}, {"rank": 18, "listingId": "app-zed", "metricKind": "installs", "metricValue": 86000}, {"rank": 19, "listingId": "app-hunyuan", "metricKind": "installs", "metricValue": 80000}, {"rank": 20, "listingId": "app-lingma", "metricKind": "installs", "metricValue": 74000}, {"rank": 21, "listingId": "app-codebuddy", "metricKind": "installs", "metricValue": 70000}, {"rank": 22, "listingId": "app-skywork", "metricKind": "installs", "metricValue": 66000}, {"rank": 23, "listingId": "app-ernie", "metricKind": "installs", "metricValue": 62000}, {"rank": 24, "listingId": "app-character-ai", "metricKind": "installs", "metricValue": 58000}, {"rank": 25, "listingId": "app-nano-banana", "metricKind": "installs", "metricValue": 54000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('chart-paid-20261220', '100001', 'paid', '2026-12-20', 'zh-CN', 'ALL', '[{"rank": 1, "listingId": "app-midjourney", "metricKind": "installs", "metricValue": 132000}, {"rank": 2, "listingId": "app-copilot", "metricKind": "installs", "metricValue": 118000}, {"rank": 3, "listingId": "app-runway", "metricKind": "installs", "metricValue": 104000}, {"rank": 4, "listingId": "app-veo", "metricKind": "installs", "metricValue": 96000}, {"rank": 5, "listingId": "app-devin", "metricKind": "installs", "metricValue": 16000}, {"rank": 6, "listingId": "app-rag-knowledge", "metricKind": "installs", "metricValue": 12000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('chart-top-20261220-en', '100001', 'top', '2026-12-20', 'en-US', 'ALL', '[{"rank": 1, "listingId": "app-chatgpt", "metricKind": "installs", "metricValue": 268000}, {"rank": 2, "listingId": "app-claude-code", "metricKind": "installs", "metricValue": 254000}, {"rank": 3, "listingId": "app-gemini", "metricKind": "installs", "metricValue": 241000}, {"rank": 4, "listingId": "app-grok", "metricKind": "installs", "metricValue": 228000}, {"rank": 5, "listingId": "app-claude", "metricKind": "installs", "metricValue": 216000}, {"rank": 6, "listingId": "app-quark", "metricKind": "installs", "metricValue": 209000}, {"rank": 7, "listingId": "app-deepseek", "metricKind": "installs", "metricValue": 202000}, {"rank": 8, "listingId": "app-birdcoder", "metricKind": "installs", "metricValue": 196000}, {"rank": 9, "listingId": "app-cursor", "metricKind": "installs", "metricValue": 189000}, {"rank": 10, "listingId": "app-doubao", "metricKind": "installs", "metricValue": 182000}, {"rank": 11, "listingId": "app-qwen", "metricKind": "installs", "metricValue": 176000}, {"rank": 12, "listingId": "app-codex", "metricKind": "installs", "metricValue": 170000}, {"rank": 13, "listingId": "app-kimi", "metricKind": "installs", "metricValue": 164000}, {"rank": 14, "listingId": "app-perplexity", "metricKind": "installs", "metricValue": 158000}, {"rank": 15, "listingId": "app-lovable", "metricKind": "installs", "metricValue": 152000}, {"rank": 16, "listingId": "app-yuanbao", "metricKind": "installs", "metricValue": 146000}, {"rank": 17, "listingId": "app-sora", "metricKind": "installs", "metricValue": 140000}, {"rank": 18, "listingId": "app-copilot", "metricKind": "installs", "metricValue": 134000}, {"rank": 19, "listingId": "app-huggingface", "metricKind": "installs", "metricValue": 128000}, {"rank": 20, "listingId": "app-poe", "metricKind": "installs", "metricValue": 122000}, {"rank": 21, "listingId": "app-antigravity", "metricKind": "installs", "metricValue": 116000}, {"rank": 22, "listingId": "app-ms-copilot", "metricKind": "installs", "metricValue": 110000}, {"rank": 23, "listingId": "app-cline", "metricKind": "installs", "metricValue": 104000}, {"rank": 24, "listingId": "app-freepik", "metricKind": "installs", "metricValue": 98000}, {"rank": 25, "listingId": "app-otter", "metricKind": "installs", "metricValue": 92000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('chart-free-20261220-en', '100001', 'free', '2026-12-20', 'en-US', 'ALL', '[{"rank": 1, "listingId": "app-chatgpt", "metricKind": "installs", "metricValue": 268000}, {"rank": 2, "listingId": "app-gemini", "metricKind": "installs", "metricValue": 241000}, {"rank": 3, "listingId": "app-grok", "metricKind": "installs", "metricValue": 228000}, {"rank": 4, "listingId": "app-quark", "metricKind": "installs", "metricValue": 209000}, {"rank": 5, "listingId": "app-deepseek", "metricKind": "installs", "metricValue": 202000}, {"rank": 6, "listingId": "app-birdcoder", "metricKind": "installs", "metricValue": 196000}, {"rank": 7, "listingId": "app-doubao", "metricKind": "installs", "metricValue": 182000}, {"rank": 8, "listingId": "app-qwen", "metricKind": "installs", "metricValue": 176000}, {"rank": 9, "listingId": "app-kimi", "metricKind": "installs", "metricValue": 164000}, {"rank": 10, "listingId": "app-yuanbao", "metricKind": "installs", "metricValue": 146000}, {"rank": 11, "listingId": "app-huggingface", "metricKind": "installs", "metricValue": 128000}, {"rank": 12, "listingId": "app-poe", "metricKind": "installs", "metricValue": 122000}, {"rank": 13, "listingId": "app-antigravity", "metricKind": "installs", "metricValue": 116000}, {"rank": 14, "listingId": "app-opencode", "metricKind": "installs", "metricValue": 108000}, {"rank": 15, "listingId": "app-cline", "metricKind": "installs", "metricValue": 104000}, {"rank": 16, "listingId": "app-gemini-cli", "metricKind": "installs", "metricValue": 98000}, {"rank": 17, "listingId": "app-openhands", "metricKind": "installs", "metricValue": 92000}, {"rank": 18, "listingId": "app-zed", "metricKind": "installs", "metricValue": 86000}, {"rank": 19, "listingId": "app-hunyuan", "metricKind": "installs", "metricValue": 80000}, {"rank": 20, "listingId": "app-lingma", "metricKind": "installs", "metricValue": 74000}, {"rank": 21, "listingId": "app-codebuddy", "metricKind": "installs", "metricValue": 70000}, {"rank": 22, "listingId": "app-skywork", "metricKind": "installs", "metricValue": 66000}, {"rank": 23, "listingId": "app-ernie", "metricKind": "installs", "metricValue": 62000}, {"rank": 24, "listingId": "app-character-ai", "metricKind": "installs", "metricValue": 58000}, {"rank": 25, "listingId": "app-nano-banana", "metricKind": "installs", "metricValue": 54000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('chart-paid-20261220-en', '100001', 'paid', '2026-12-20', 'en-US', 'ALL', '[{"rank": 1, "listingId": "app-midjourney", "metricKind": "installs", "metricValue": 132000}, {"rank": 2, "listingId": "app-copilot", "metricKind": "installs", "metricValue": 118000}, {"rank": 3, "listingId": "app-runway", "metricKind": "installs", "metricValue": 104000}, {"rank": 4, "listingId": "app-veo", "metricKind": "installs", "metricValue": 96000}, {"rank": 5, "listingId": "app-devin", "metricKind": "installs", "metricValue": 16000}, {"rank": 6, "listingId": "app-rag-knowledge", "metricKind": "installs", "metricValue": 12000}]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;
 
 COMMIT;

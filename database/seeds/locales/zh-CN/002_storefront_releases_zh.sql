@@ -231,7 +231,47 @@ VALUES
     ('note-app-meta-ai-250', '100001', '0', 'rel-app-meta-ai-250', 'zh-CN', '• 新增眼镜端实时多模态交互
 • 支持跨应用图像生成与角色对话', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('note-app-trae-140', '100001', '0', 'rel-app-trae-140', 'zh-CN', '• 新增 Agent 模式全项目生成
-• 支持多模型切换与中文项目上下文', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+• 支持多模型切换与中文项目上下文', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-cline-380', '100001', '0', 'rel-app-cline-380', 'zh-CN', '• 新增计划-执行-审查流程
+• 支持多模型与 MCP 工具', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-warp-090', '100001', '0', 'rel-app-warp-090', 'zh-CN', '• 新增 Agent 多步任务执行
+• 支持团队 Workflows 共享', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-gemini-cli-100', '100001', '0', 'rel-app-gemini-cli-100', 'zh-CN', '• 新增 MCP 扩展与脚本模式
+• 支持大上下文仓库检索', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-openhands-110', '100001', '0', 'rel-app-openhands-110', 'zh-CN', '• 新增多模型后端切换
+• 支持容器沙箱与批量任务', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-zed-100', '100001', '0', 'rel-app-zed-100', 'zh-CN', '• 新增内联 AI 对话
+• 支持多人协同与远程开发', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-jetbrains-ai-261', '100001', '0', 'rel-app-jetbrains-ai-261', 'zh-CN', '• 新增本地模型支持
+• 支持重构与提交信息生成', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-amazon-q-180', '100001', '0', 'rel-app-amazon-q-180', 'zh-CN', '• 新增安全扫描与代码转换
+• 支持云资源上下文问答', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-lingma-210', '100001', '0', 'rel-app-lingma-210', 'zh-CN', '• 新增仓库级问答
+• 支持单测生成与代码评审', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-codebuddy-150', '100001', '0', 'rel-app-codebuddy-150', 'zh-CN', '• 新增代码评审
+• 支持团队规范配置', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-huggingface-420', '100001', '0', 'rel-app-huggingface-420', 'zh-CN', '• 新增推理端点与 Spaces 托管
+• 支持模型评测与数据集检索', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-quark-750', '100001', '0', 'rel-app-quark-750', 'zh-CN', '• 新增 AI 搜索与深度问答
+• 支持扫描与文档处理', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-poe-310', '100001', '0', 'rel-app-poe-310', 'zh-CN', '• 新增多模型同屏对比
+• 支持自建 Bot 与积分计费', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-hunyuan-240', '100001', '0', 'rel-app-hunyuan-240', 'zh-CN', '• 新增视频与 3D 生成
+• 支持长文档理解', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-skywork-300', '100001', '0', 'rel-app-skywork-300', 'zh-CN', '• 新增音乐生成
+• 支持超长文本与联网搜索', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-freepik-400', '100001', '0', 'rel-app-freepik-400', 'zh-CN', '• 新增视频生成与局部改图
+• 支持素材库一键替换', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-firefly-520', '100001', '0', 'rel-app-firefly-520', 'zh-CN', '• 新增生成扩展与视频模型
+• 支持商用授权与内容凭证', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-ideogram-300', '100001', '0', 'rel-app-ideogram-300', 'zh-CN', '• 新增中英混排文字渲染
+• 支持批量出图与风格参考', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-pika-220', '100001', '0', 'rel-app-pika-220', 'zh-CN', '• 新增局部动效与特效模板
+• 支持图生视频批量生成', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-luma-260', '100001', '0', 'rel-app-luma-260', 'zh-CN', '• 新增关键帧与镜头控制
+• 支持 3D 场景捕捉', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-otter-470', '100001', '0', 'rel-app-otter-470', 'zh-CN', '• 新增发言人识别与待办提取
+• 支持会议工具自动入会', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO UPDATE SET
     release_notes = EXCLUDED.release_notes,
     updated_at = EXCLUDED.updated_at;

@@ -21,7 +21,7 @@
     "zh-CN": {
       "version": "1.1.0",
       "required": true,
-      "checksum": "sha256:cb1917cb310d0899fc7f6973902e6195fb161c92f329b6b69024cce1e6b3661d",
+      "checksum": "sha256:c69597125c3cc340bd6c5de240af67eed87099fb72a1c61ab4406314139b5d0e",
       "files": [
         "locales/zh-CN/001_storefront_listings_zh.sql",
         "locales/zh-CN/002_storefront_releases_zh.sql",
@@ -33,7 +33,7 @@
     "en-US": {
       "version": "1.1.0",
       "required": false,
-      "checksum": "sha256:57845e5d1b2e52c749d19ef928b40582a14013a9f921546693270e90cd12eb3c",
+      "checksum": "sha256:0ccedbb3f17e7877ffc6c3397a383d1c0f83db75f13300b1afdbeb3441f83e68",
       "files": [
         "locales/en-US/001_storefront_listings_en.sql",
         "locales/en-US/002_storefront_releases_en.sql",
