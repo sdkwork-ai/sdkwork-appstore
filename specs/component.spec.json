@@ -9,9 +9,15 @@
     "root": "sdkwork-appstore",
     "domain": "appstore",
     "capability": "store",
-    "languages": ["typescript", "rust"],
+    "languages": [
+      "typescript",
+      "rust"
+    ],
     "generated": false,
-    "manifests": ["package.json", "Cargo.toml"]
+    "manifests": [
+      "package.json",
+      "Cargo.toml"
+    ]
   },
   "canonicalSpecs": [
     {
@@ -43,10 +49,17 @@
       "file": "SDK_WORKSPACE_GENERATION_SPEC.md",
       "path": "../sdkwork-specs/SDK_WORKSPACE_GENERATION_SPEC.md",
       "purpose": "SDK workspace layout."
+    },
+    {
+      "file": "CERTIFICATE_SPEC.md",
+      "path": "../sdkwork-specs/CERTIFICATE_SPEC.md",
+      "purpose": "Certificate inventory, wildcard coverage key, issuance, renewal, and TLS serving rules."
     }
   ],
   "contracts": {
-    "publicExports": ["."],
+    "publicExports": [
+      "."
+    ],
     "runtimeEntrypoints": [],
     "routeManifest": null,
     "sdkClients": [],
@@ -60,10 +73,15 @@
       "sdkwork-mcp-app-sdk",
       "sdkwork-skills-app-sdk"
     ],
-    "events": ["ecosystem.store.*"],
+    "events": [
+      "ecosystem.store.*"
+    ],
     "configKeys": []
   },
   "verification": {
-    "commands": ["pnpm run verify", "pnpm run sdk:check"]
+    "commands": [
+      "pnpm run verify",
+      "pnpm run sdk:check"
+    ]
   }
 }
