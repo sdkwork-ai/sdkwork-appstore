@@ -11,6 +11,7 @@ import {
   SkillsPage,
   initializeAppstorePcI18n,
   i18n,
+  resolveAppstorePcLocale,
   ThemeProvider,
 } from '@sdkwork/appstore-pc-storefront';
 import type { DemandHallItem } from '@sdkwork/appstore-pc-core';
@@ -95,9 +96,11 @@ export interface AppstoreMarketsSurfaceProps {
   navigationResetKey?: number
 }
 
-function resolveMarketsConfig(props: AppstoreMarketsSurfaceProps): AppstorePcRuntimeConfig {
+function resolveMarketsConfig(
+  props: AppstoreMarketsSurfaceProps,
+  locale: string,
+): AppstorePcRuntimeConfig {
   const base = props.apiBaseUrl?.trim()
-  const locale = props.locale?.trim()
   return resolveAppstorePcRuntimeConfig({
     ...(base
       ? {
@@ -111,7 +114,7 @@ function resolveMarketsConfig(props: AppstoreMarketsSurfaceProps): AppstorePcRun
           companyAppApiBaseUrl: base,
         }
       : {}),
-    ...(locale ? { locale } : {}),
+    locale,
   })
 }
 
@@ -132,9 +135,13 @@ function resolveMarketsConfig(props: AppstoreMarketsSurfaceProps): AppstorePcRun
  * @returns the market page element tree.
  */
 export function AppstoreMarketsSurface(props: AppstoreMarketsSurfaceProps) {
+  // Same negotiation as the full embed: host locale first, otherwise the
+  // browser/OS language, and the runtime carries it so SDK requests agree with
+  // the rendered copy (`I18N_SPEC.md` sections 2 and 10).
+  const locale = resolveAppstorePcLocale(props.locale).locale
   const config = useMemo(
-    () => resolveMarketsConfig(props),
-    [props.apiBaseUrl, props.locale],
+    () => resolveMarketsConfig(props, locale),
+    [props.apiBaseUrl, props.locale, locale],
   )
   const runtimeRef = useRef<AppstorePcRuntime | undefined>(undefined)
   if (runtimeRef.current === undefined) {
@@ -152,7 +159,6 @@ export function AppstoreMarketsSurface(props: AppstoreMarketsSurfaceProps) {
     runtimeRef.current = initialRuntime
   }
   const runtime = runtimeRef.current
-  const locale = props.locale?.trim() || config.locale
 
   initializeAppstorePcI18n(locale)
 

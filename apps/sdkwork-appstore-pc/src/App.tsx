@@ -6,20 +6,33 @@ import {
   InstallProvider,
   initializeAppstorePcI18n,
   i18n,
+  resolveAppstorePcLocale,
 } from '@sdkwork/appstore-pc-storefront'
-import { createAppstorePcRuntime } from '@sdkwork/appstore-pc-runtime'
+import {
+  createAppstorePcRuntime,
+  resolveAppstorePcRuntimeConfig,
+} from '@sdkwork/appstore-pc-runtime'
 import { AppstorePcRoutes } from '@sdkwork/appstore-pc-embed'
 import '@sdkwork/appstore-pc-embed/styles.css'
 
-const runtime = createAppstorePcRuntime(undefined, {
-  // The standalone window never hard-redirects on a 401: the storefront
-  // AuthGate owns sign-in at route level for protected prefixes, and the
-  // anonymous-browsable marketplace pages (/experts, /skills, ...) must
-  // render their own honest error state instead of bouncing into a
-  // login↔page redirect loop when the catalog API rejects the anonymous
-  // bootstrap token.
-  sessionAuth: { shouldRedirectOnUnauthorized: () => false },
-})
+// Locale the i18n bootstrap negotiated from the host, the browser preference
+// list, and the operating-system default (I18N_SPEC.md section 2). The runtime
+// is created with it so the IAM SDK's `Accept-Language` and the sign-in screens
+// speak the same language as the rendered copy (I18N_SPEC.md section 10).
+const initialLocale = resolveAppstorePcLocale().locale
+
+const runtime = createAppstorePcRuntime(
+  resolveAppstorePcRuntimeConfig({ locale: initialLocale }),
+  {
+    // The standalone window never hard-redirects on a 401: the storefront
+    // AuthGate owns sign-in at route level for protected prefixes, and the
+    // anonymous-browsable marketplace pages (/experts, /skills, ...) must
+    // render their own honest error state instead of bouncing into a
+    // login↔page redirect loop when the catalog API rejects the anonymous
+    // bootstrap token.
+    sessionAuth: { shouldRedirectOnUnauthorized: () => false },
+  },
+)
 
 /** Standalone SDKWork App Store PC application root. */
 export default function App() {

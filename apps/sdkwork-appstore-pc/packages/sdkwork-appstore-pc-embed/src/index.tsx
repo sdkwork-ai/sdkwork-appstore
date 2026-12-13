@@ -42,6 +42,7 @@ import {
   DemandClaimDetailPage,
   initializeAppstorePcI18n,
   i18n,
+  resolveAppstorePcLocale,
 } from '@sdkwork/appstore-pc-storefront'
 import {
   buildAppstorePcHostSessionCandidate,
@@ -176,9 +177,11 @@ function PathObserver({ onPathChange }: { onPathChange?: (path: string) => void 
   return null
 }
 
-function resolveHostConfig(props: AppstorePcHostProps): AppstorePcRuntimeConfig {
+function resolveHostConfig(
+  props: AppstorePcHostProps,
+  locale: string,
+): AppstorePcRuntimeConfig {
   const base = props.apiBaseUrl?.trim()
-  const locale = props.locale?.trim()
   return resolveAppstorePcRuntimeConfig({
     ...(base
       ? {
@@ -191,7 +194,7 @@ function resolveHostConfig(props: AppstorePcHostProps): AppstorePcRuntimeConfig 
           skillsAppApiBaseUrl: base,
         }
       : {}),
-    ...(locale ? { locale } : {}),
+    locale,
   })
 }
 
@@ -278,9 +281,14 @@ function useHostSessionSync(
  * @returns the App Store product shell and route tree.
  */
 export function AppstorePcHost(props: AppstorePcHostProps = {}) {
+  // Negotiate the locale once, before the runtime exists: the runtime's
+  // Accept-Language, the sign-in surface, and the rendered copy must all speak
+  // the same language, and the host locale wins when it supplied one
+  // (`I18N_SPEC.md` sections 2 and 10).
+  const locale = resolveAppstorePcLocale(props.locale).locale
   const config = useMemo(
-    () => resolveHostConfig(props),
-    [props.apiBaseUrl, props.locale],
+    () => resolveHostConfig(props, locale),
+    [props.apiBaseUrl, props.locale, locale],
   )
   const runtimeRef = useRef<AppstorePcRuntime | undefined>(undefined)
   if (runtimeRef.current === undefined && props.runtime === undefined) {
@@ -313,7 +321,6 @@ export function AppstorePcHost(props: AppstorePcHostProps = {}) {
     runtimeRef.current = initialRuntime
   }
   const runtime = props.runtime ?? runtimeRef.current!
-  const locale = props.locale?.trim() || config.locale
 
   initializeAppstorePcI18n(locale)
 

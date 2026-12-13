@@ -92,4 +92,20 @@ export { ApiCredentialsCard } from './components/console/ApiCredentialsCard'
 export { SecurityPolicyCard } from './components/console/SecurityPolicyCard'
 export * from './types'
 export * from './authGateLogic'
-export { default as i18n, initializeAppstorePcI18n, changeLanguage } from './i18n'
+export {
+  default as i18n,
+  initializeAppstorePcI18n,
+  changeLanguage,
+  APPSTORE_PC_LOCALE_CONFIG,
+  APPSTORE_PC_LOCALE_STORAGE_KEY,
+  APPSTORE_PC_SUPPORTED_LOCALES,
+  detectAppstorePcLocale,
+  normalizeAppstorePcLocale,
+  resolveAppstorePcLocale,
+} from './i18n'
+export type {
+  AppstorePcLocale,
+  AppstorePcLocaleResolution,
+  AppstorePcLocaleRuntimeConfig,
+  AppstorePcLocaleSource,
+} from './i18n'

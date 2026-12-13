@@ -1,16 +1,18 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Languages } from 'lucide-react';
-import { changeLanguage } from '../../i18n';
+import { changeLanguage, normalizeAppstorePcLocale, APPSTORE_PC_LOCALE_CONFIG } from '../../i18n';
 
 export const HeaderLanguageToggle: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const currentLang = i18n.language || 'zh-CN';
-  const isZh = currentLang.startsWith('zh');
+  // The provider only ever runs a supported catalog, so this normalizes the
+  // live i18next tag back onto it without inventing a default of its own.
+  const currentLocale =
+    normalizeAppstorePcLocale(i18n.language) ?? APPSTORE_PC_LOCALE_CONFIG.defaultLocale;
+  const isZh = currentLocale === 'zh-CN';
 
   const toggleLanguage = () => {
-    const nextLang = isZh ? 'en' : 'zh-CN';
-    changeLanguage(nextLang);
+    changeLanguage(isZh ? 'en-US' : 'zh-CN');
   };
 
   return (
