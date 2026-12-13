@@ -183,7 +183,55 @@ VALUES
     ('note-app-health-emr-quality-100-en', '100001', '0', 'rel-app-health-emr-quality-100', 'en-US', '• Launched the de-identified chart-quality benchmark
 • Covers defect detection and structured-field extraction', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('note-app-health-health-education-100-en', '100001', '0', 'rel-app-health-health-education-100', 'en-US', '• Launched the readability benchmark for education material
-• Covers public-health messaging and health-management communication', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+• Covers public-health messaging and health-management communication', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-claude-code-210-en', '100001', '0', 'rel-app-claude-code-210', 'en-US', '• Added parallel sub-agents and repository-wide indexing
+• Supports MCP tooling and long-running task resumes', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-birdcoder-120-en', '100001', '0', 'rel-app-birdcoder-120', 'en-US', '• Launched one workspace across desktop and browser
+• Added enterprise identity, permissions and call auditing', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-codex-160-en', '100001', '0', 'rel-app-codex-160', 'en-US', '• Added local CLI execution alongside cloud tasks
+• Supports multi-model routing and change summaries', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-antigravity-100-en', '100001', '0', 'rel-app-antigravity-100', 'en-US', '• Launched parallel agents with execution replay
+• Supports combined browser and terminal operation', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-opencode-090-en', '100001', '0', 'rel-app-opencode-090', 'en-US', '• Added multi-provider model support
+• Supports local session storage and tool allow-lists', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-lovable-280-en', '100001', '0', 'rel-app-lovable-280', 'en-US', '• Added database integration and one-click deploy
+• Supports GitHub sync and custom domains', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-replit-320-en', '100001', '0', 'rel-app-replit-320', 'en-US', '• Added a mobile agent session
+• Supports one-click deploy and custom domains', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-devin-240-en', '100001', '0', 'rel-app-devin-240', 'en-US', '• Added parallel tasks and pull-request review
+• Supports two-way ticket-system sync', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-grok-420-en', '100001', '0', 'rel-app-grok-420', 'en-US', '• Added live search with source citations
+• Supports voice conversations and image understanding', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-ms-copilot-390-en', '100001', '0', 'rel-app-ms-copilot-390', 'en-US', '• Added system-level actions on Windows
+• Supports document rewriting and meeting notes', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-character-ai-270-en', '100001', '0', 'rel-app-character-ai-270', 'en-US', '• Added voice calls and multi-character group chat
+• Supports character creation and memory management', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-lechat-180-en', '100001', '0', 'rel-app-lechat-180', 'en-US', '• Added a code execution sandbox
+• Supports document Q&A and web search', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-ernie-450-en', '100001', '0', 'rel-app-ernie-450', 'en-US', '• Added document and spreadsheet processing
+• Supports the plugin ecosystem and multi-device sync', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-sora-200-en', '100001', '0', 'rel-app-sora-200', 'en-US', '• Added audio tracks and shot control
+• Supports Remix creation', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-veo-310-en', '100001', '0', 'rel-app-veo-310', 'en-US', '• Added shot extension and material consistency
+• Supports 4K output and batch generation', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-nano-banana-140-en', '100001', '0', 'rel-app-nano-banana-140', 'en-US', '• Added consistent multi-turn editing
+• Supports precise in-image text rendering', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-heygen-230-en', '100001', '0', 'rel-app-heygen-230', 'en-US', '• Added real-time translation and lip sync
+• Supports batch avatar rendering', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-gamma-190-en', '100001', '0', 'rel-app-gamma-190', 'en-US', '• Added brand themes and team collaboration
+• Supports PPT and PDF export', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-capcut-1250-en', '100001', '0', 'rel-app-capcut-1250', 'en-US', '• Added text-to-video and AI effects
+• Supports multi-track desktop editing', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-canva-840-en', '100001', '0', 'rel-app-canva-840', 'en-US', '• Added brand kits and bulk resizing
+• Supports text-to-image and copy generation', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-granola-130-en', '100001', '0', 'rel-app-granola-130', 'en-US', '• Added cross-meeting context
+• Supports minutes export and task sync', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-wisprflow-110-en', '100001', '0', 'rel-app-wisprflow-110', 'en-US', '• Added mixed-language dictation and custom vocabularies
+• Supports quick summoning in every app', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-meta-ai-250-en', '100001', '0', 'rel-app-meta-ai-250', 'en-US', '• Added live multimodal interaction on the glasses
+• Supports cross-app image generation and character chat', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-trae-140-en', '100001', '0', 'rel-app-trae-140', 'en-US', '• Added agent mode for whole-project generation
+• Supports multi-model switching and Chinese project context', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO UPDATE SET
     release_notes = EXCLUDED.release_notes,
     updated_at = EXCLUDED.updated_at;

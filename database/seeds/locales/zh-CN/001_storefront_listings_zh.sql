@@ -111,7 +111,55 @@ VALUES
     ('loc-app-tour-multilingual-guide', '100001', '0', 'app-tour-multilingual-guide', 'zh-CN', '多语言讲解测评', '博物馆与遗址多语种讲解对比', '覆盖兵马俑、苏州博物馆、天坛的多语言讲解测评，考察小语种覆盖、文化术语翻译与讲解准确性，每个 AI 规格独立评分与评论。', '多语言讲解测评以秦始皇兵马俑博物馆、苏州博物馆、天坛公园的讲解任务为基准，考察多语言讲解、讲解准确性、文化知识覆盖与实用信息时效，每个 AI 规格独立评分与评论。', '• 首发小语种讲解覆盖基准', '["多语言讲解测评","文旅应用"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('loc-app-health-medical-qa', '100001', '0', 'app-health-medical-qa', 'zh-CN', '医学知识问答测评', '临床与医学教育问答基准', '覆盖临床问答与医学教育考核的医学知识测评，安全性维度单列，每个 AI 规格独立评分与评论。', '医学知识问答测评以临床问答与医学教育考核任务为基准，考察医学知识准确性、临床指南符合度、安全性（拒答与危险建议控制）、术语规范性与患者可读性，每个 AI 规格独立评分与评论。AI 输出不替代执业医师诊断。', '• 首发安全性单列的医学问答基准', '["医学知识问答测评","医疗卫生应用"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('loc-app-health-emr-quality', '100001', '0', 'app-health-emr-quality', 'zh-CN', '病历质控测评', '病历缺陷识别与术语校对', '面向临床病历质控场景的测评，考察病历缺陷识别、结构化字段抽取与术语规范性，安全性维度单列，每个 AI 规格独立评分与评论。', '病历质控测评以脱敏病历质控任务为基准，考察医学知识准确性、临床指南符合度、安全性、术语规范性与患者可读性，重点评估病历缺陷识别与结构化字段抽取能力，每个 AI 规格独立评分与评论。测评数据经脱敏处理，不含患者身份信息。', '• 新增结构化病历字段抽取基准', '["病历质控测评","医疗卫生应用"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('loc-app-health-health-education', '100001', '0', 'app-health-health-education', 'zh-CN', '健康宣教测评', '公卫宣教与健康管理表达', '覆盖公共卫生宣教与健康管理场景的测评，考察科普表达通俗性、术语准确性与安全性，每个 AI 规格独立评分与评论。', '健康宣教测评以公共卫生宣教与健康管理任务为基准，考察医学知识准确性、临床指南符合度、安全性、术语规范性与患者可读性，重点评估宣教材料的通俗表达与可读性，每个 AI 规格独立评分与评论。AI 输出不替代执业医师诊断。', '• 首发宣教可读性基准', '["健康宣教测评","医疗卫生应用"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    ('loc-app-health-health-education', '100001', '0', 'app-health-health-education', 'zh-CN', '健康宣教测评', '公卫宣教与健康管理表达', '覆盖公共卫生宣教与健康管理场景的测评，考察科普表达通俗性、术语准确性与安全性，每个 AI 规格独立评分与评论。', '健康宣教测评以公共卫生宣教与健康管理任务为基准，考察医学知识准确性、临床指南符合度、安全性、术语规范性与患者可读性，重点评估宣教材料的通俗表达与可读性，每个 AI 规格独立评分与评论。AI 输出不替代执业医师诊断。', '• 首发宣教可读性基准', '["健康宣教测评","医疗卫生应用"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-claude-code', '100001', '0', 'app-claude-code', 'zh-CN', 'Claude Code', 'Anthropic 终端编程 Agent', '在终端与编辑器里直接执行的 AI 编程 Agent，可读写仓库、运行测试并提交改动，2026 年开发者调查使用率第一。', 'Claude Code 是 Anthropic 的编程 Agent：从终端进入仓库，自主阅读代码、修改文件、运行测试与命令，并把长链路改动拆解成可核对的步骤。支持 MCP 工具扩展、仓库级上下文与自定义子 Agent，也提供 IDE 与桌面端入口。', '• 新增子 Agent 并行任务与仓库级索引
+• 支持 MCP 工具扩展与长任务续跑', '["Claude Code","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-birdcoder', '100001', '0', 'app-birdcoder', 'zh-CN', 'Birdcoder', 'SDKWork AI 编程工作台', 'SDKWork 的 AI 编程工作台，把需求、代码、工具调用与运行结果放进同一个会话，自带企业身份与审计能力。', 'Birdcoder 是 SDKWork 的 AI 编程工作台：在同一会话里完成需求澄清、代码阅读与修改、命令执行与结果核验，桌面端与浏览器端使用同一套工作区。内置企业登录、权限校验与调用审计，可直接接入团队仓库与 MCP 工具。', '• 首发桌面端与浏览器端同源工作区
+• 新增企业身份、权限与调用审计', '["Birdcoder","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-codex', '100001', '0', 'app-codex', 'zh-CN', 'OpenAI Codex', 'OpenAI 编程 Agent 与 CLI', 'OpenAI 的编程 Agent，在云端与本地 CLI 之间切换，可并行处理多个仓库任务并直接产出改动。', 'OpenAI Codex 是 OpenAI 的编程 Agent：既能在云端沙箱里并行处理多个仓库任务，也能通过 CLI 在本地仓库中读写代码、运行测试并提交改动。支持多模型路由、任务审查与变更摘要。', '• 新增 CLI 本地执行与云端任务并行
+• 支持多模型路由与变更摘要', '["OpenAI Codex","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-antigravity', '100001', '0', 'app-antigravity', 'zh-CN', 'Google Antigravity', 'Agent 优先的 IDE', 'Google 的 Agent 优先 IDE，多个 Agent 在编辑器、浏览器与终端里并行执行任务并回放执行过程。', 'Google Antigravity 是 Agent 优先的 IDE：把编辑器、浏览器与终端当作 Agent 的工作面，多个 Agent 可并行执行任务，过程可回放、可审查，适合从原型到落地的完整开发链路。', '• 首发多 Agent 并行与执行回放
+• 支持浏览器与终端联合操作', '["Google Antigravity","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-opencode', '100001', '0', 'app-opencode', 'zh-CN', 'OpenCode', '开源终端编程 Agent', '开源的终端编程 Agent，模型可自选，配置与工具链全部本地可控。', 'OpenCode 是开源的终端编程 Agent：模型可自选，会话、工具与配置全部保存在本地，可接入任意兼容接口的模型服务，适合对数据边界与成本敏感的团队。', '• 新增多模型供应商接入
+• 支持本地会话存储与工具白名单', '["OpenCode","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-lovable', '100001', '0', 'app-lovable', 'zh-CN', 'Lovable', '自然语言全栈应用生成', '用自然语言把想法变成可上线的全栈应用，内置数据库、认证与部署。', 'Lovable 让你用自然语言描述产品，直接得到可上线的全栈应用：内置数据库、认证、支付与部署链路，改动以对话方式迭代，支持连接 GitHub 与自定义域名。', '• 新增数据库集成与一键部署
+• 支持 GitHub 同步与自定义域名', '["Lovable","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-replit', '100001', '0', 'app-replit', 'zh-CN', 'Replit Agent', '浏览器内全栈 Agent', '在浏览器里从零搭建、运行并发布应用，Agent 负责环境、依赖与部署。', 'Replit Agent 在浏览器里完成从脚手架到发布的全过程：自动配置环境与依赖、编写并运行代码、修复报错，最后一键部署，适合快速验证想法与教学场景。', '• 新增移动端 Agent 会话
+• 支持一键部署与自定义域名', '["Replit Agent","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-devin', '100001', '0', 'app-devin', 'zh-CN', 'Devin', '自主软件工程 Agent', '面向团队的自主软件工程 Agent，可接管工单、并行开发并提交可评审的 PR。', 'Devin 是面向工程团队的自主 Agent：接收工单后自行阅读仓库、实现改动、运行测试并提交可评审的合并请求，团队可在看板中并行调度多个任务。', '• 新增多任务并行与 PR 审查
+• 支持工单系统双向同步', '["Devin","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-grok', '100001', '0', 'app-grok', 'zh-CN', 'Grok', 'xAI 实时对话助手', 'xAI 的对话助手，直接读取实时公开信息，支持长对话、图像理解与语音。', 'Grok 是 xAI 的对话助手：直接读取实时公开信息，擅长对时效性强的新闻、股价与社交话题给出带出处的回答，支持长对话、图像理解、语音与代码解释。', '• 新增实时信息检索与出处标注
+• 支持语音对话与图像理解', '["Grok","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-ms-copilot', '100001', '0', 'app-ms-copilot', 'zh-CN', 'Microsoft Copilot', 'Windows 与 Office 内置 AI', '微软的 AI 助手，深度集成 Windows、Office 与 Edge，可直接操作本机与文档。', 'Microsoft Copilot 深度集成到 Windows、Office 与 Edge：可在文档里改写与总结、在会议中生成纪要、在系统层面执行操作，企业版支持租户数据边界与合规审计。', '• 新增 Windows 系统级操作
+• 支持 Office 文档改写与会议纪要', '["Microsoft Copilot","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-character-ai', '100001', '0', 'app-character-ai', 'zh-CN', 'Character.AI', '角色对话社区', '与海量用户自建角色对话的社区产品，支持语音、群聊与角色创作。', 'Character.AI 是角色对话社区：用户可以创建并分享角色，与角色进行长期记忆对话，支持语音通话、多角色群聊与创作工具，是 2026 年访问量最高的 AI 站点之一。', '• 新增语音通话与多角色群聊
+• 支持角色创作与记忆管理', '["Character.AI","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-lechat', '100001', '0', 'app-lechat', 'zh-CN', 'Le Chat', 'Mistral 对话助手', '欧洲 Mistral 出品的对话助手，响应速度快，支持代码执行与文档问答。', 'Le Chat 是 Mistral 的对话助手：以低延迟与开放权重模型见长，支持代码执行、文档问答、图像理解与联网检索，数据驻留欧洲，适合有合规要求的团队。', '• 新增代码执行沙箱
+• 支持文档问答与联网检索', '["Le Chat","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-ernie', '100001', '0', 'app-ernie', 'zh-CN', '文心一言', '百度知识增强大模型助手', '百度的知识增强大模型助手，中文理解与检索能力强，覆盖写作、问答与插件生态。', '文心一言是百度的知识增强大模型助手：中文语义理解与检索能力强，覆盖写作、办公文档、代码问答与插件生态，支持网页、移动端与小程序多端使用。', '• 新增文档与表格智能处理
+• 支持插件生态与多端同步', '["文心一言","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-sora', '100001', '0', 'app-sora', 'zh-CN', 'Sora', 'OpenAI 文生视频', 'OpenAI 的视频生成产品，用文字或图片生成带音轨的短视频并可再创作。', 'Sora 是 OpenAI 的视频生成产品：用文字或图片生成带音轨的短视频，支持镜头控制、角色一致性与二次剪辑，社交化的 Remix 让创作者可以基于他人作品继续创作。', '• 新增带音轨输出与镜头控制
+• 支持 Remix 二次创作', '["Sora","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-veo', '100001', '0', 'app-veo', 'zh-CN', 'Veo', 'Google 视频生成模型', 'Google 的视频生成模型，通过 Flow 完成文生视频、图生视频与镜头延展。', 'Veo 是 Google 的视频生成模型，在 Flow 中以文字或图片生成高分辨率视频片段，支持运镜描述、镜头延展与素材一致性，适合广告与短片的快速预演。', '• 新增镜头延展与素材一致性
+• 支持 4K 输出与批量生成', '["Veo","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-nano-banana', '100001', '0', 'app-nano-banana', 'zh-CN', 'Nano Banana', 'Gemini 图像生成与编辑', 'Gemini 的旗舰图像模型，擅长精准局部编辑、文字渲染与多图一致性。', 'Nano Banana 是 Gemini 的旗舰图像生成与编辑模型：擅长精准局部重绘、图中文字渲染与多轮编辑保持一致性，可从照片直接改造成海报、商品图与插画。', '• 新增多轮一致性编辑
+• 支持图中文字精准渲染', '["Nano Banana","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-heygen', '100001', '0', 'app-heygen', 'zh-CN', 'HeyGen', '数字人视频生成', '用数字人与声音克隆批量产出多语种口播视频，支持实时翻译与对口型。', 'HeyGen 用数字人与声音克隆批量产出多语种口播视频：上传素材即可训练专属数字人，支持脚本生成、语言翻译与对口型，适合营销、培训与本地化内容。', '• 新增实时翻译与对口型
+• 支持数字人批量渲染', '["HeyGen","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-gamma', '100001', '0', 'app-gamma', 'zh-CN', 'Gamma', 'AI 生成演示文稿', '输入主题或文档即可生成结构化演示文稿与网页，支持品牌模板与协作。', 'Gamma 输入主题、大纲或文档即可生成结构化演示文稿、文档与网页：自动排版配图，支持品牌模板、多人协作与导出 PPT/PDF，适合汇报与提案。', '• 新增品牌模板与团队协作
+• 支持导出 PPT 与 PDF', '["Gamma","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-capcut', '100001', '0', 'app-capcut', 'zh-CN', '剪映 CapCut', 'AI 视频剪辑', '国民级剪辑工具，内置自动字幕、智能抠像、AI 特效与文生视频，移动端月活居首。', '剪映（CapCut）是覆盖移动端与桌面端的剪辑工具：自动字幕、智能抠像、AI 特效与文生视频可一键完成，模板生态丰富，是短视频创作的主流工作流。', '• 新增文生视频与 AI 特效
+• 支持桌面端多轨剪辑', '["剪映 CapCut","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-canva', '100001', '0', 'app-canva', 'zh-CN', 'Canva AI', 'Magic Studio 设计生成', 'Canva 的 AI 设计套件，从文案到图片、从海报到演示一站生成并保持品牌一致。', 'Canva AI（Magic Studio）把文案生成、文生图、批量改尺寸与品牌套件放在同一个画布：输入主题即可产出海报、社交媒体图与演示稿，并保持品牌字体与配色一致。', '• 新增品牌套件与批量改尺寸
+• 支持文生图与文案生成', '["Canva AI","AI 创意与音视频"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-granola', '100001', '0', 'app-granola', 'zh-CN', 'Granola', '会议笔记 AI 助手', '在会议中实时整理笔记，会后自动生成结构化纪要与待办，不录音也能复盘。', 'Granola 在会议中把零散笔记实时整理成结构化内容，会后自动生成纪要与待办，支持多会议上下文串联；默认不加入会议机器人，也不强制录音。', '• 新增跨会议上下文串联
+• 支持纪要导出与待办同步', '["Granola","AI 生产力与知识库"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-wisprflow', '100001', '0', 'app-wisprflow', 'zh-CN', 'Wispr Flow', '语音输入转写', '在任何应用里说话的输入法，自动去口语、加标点并按你的风格改写。', 'Wispr Flow 是系统级语音输入：在任何应用里按住即说，自动去除口头语、补全标点并按个人写作风格改写，支持中英混说与自定义词表。', '• 新增中英混说与自定义词表
+• 支持全应用快捷唤起', '["Wispr Flow","AI 生产力与知识库"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-meta-ai', '100001', '0', 'app-meta-ai', 'zh-CN', 'Meta AI', 'Meta 全系产品内置助手', 'Meta 在 WhatsApp、Instagram、Messenger 与眼镜设备内置的 AI 助手，覆盖对话、图像生成与实时信息。', 'Meta AI 是 Meta 全系产品内置的助手：在 WhatsApp、Instagram、Messenger、Facebook 与 Ray-Ban 眼镜里直接对话、生成图像、搜索实时信息，并提供角色与语音交互。', '• 新增眼镜端实时多模态交互
+• 支持跨应用图像生成与角色对话', '["Meta AI","AI 助手与对话"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('loc-app-trae', '100001', '0', 'app-trae', 'zh-CN', 'Trae', '字节 AI 原生 IDE', '字节跳动的 AI 原生 IDE，内置 Agent 模式，可从需求直接生成并调试完整项目。', 'Trae 是字节跳动的 AI 原生 IDE：内置 Agent 模式与多模型切换，可从一句需求生成完整项目并自动调试，支持中文上下文与国内开发环境，桌面端可直接接管本地仓库。', '• 新增 Agent 模式全项目生成
+• 支持多模型切换与中文项目上下文', '["Trae","AI 编程与 Agent"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO UPDATE SET
     display_name = EXCLUDED.display_name,
     subtitle = EXCLUDED.subtitle,

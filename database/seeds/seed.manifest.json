@@ -21,7 +21,7 @@
     "zh-CN": {
       "version": "1.1.0",
       "required": true,
-      "checksum": "sha256:e7ce816a7e790ff6a1499ca4ccb83fd5851946190314fdee1a5f84028a6fdbb7",
+      "checksum": "sha256:cb1917cb310d0899fc7f6973902e6195fb161c92f329b6b69024cce1e6b3661d",
       "files": [
         "locales/zh-CN/001_storefront_listings_zh.sql",
         "locales/zh-CN/002_storefront_releases_zh.sql",
@@ -33,7 +33,7 @@
     "en-US": {
       "version": "1.1.0",
       "required": false,
-      "checksum": "sha256:267b3d25cf9da418d373c16cb2fa464eafaae2efca0348eede74d967e2702196",
+      "checksum": "sha256:57845e5d1b2e52c749d19ef928b40582a14013a9f921546693270e90cd12eb3c",
       "files": [
         "locales/en-US/001_storefront_listings_en.sql",
         "locales/en-US/002_storefront_releases_en.sql",
@@ -68,6 +68,7 @@
         "common/012_storefront_distribution.sql",
         "common/016_workspace_applications.sql",
         "common/017_ai_model_benchmark_apps.sql",
+        "common/019_hot_ai_catalog.sql",
         "common/018_app_distribution_identity.sql",
         "common/010_download_capabilities.sql",
         "common/013_app_platform_delivery.sql",

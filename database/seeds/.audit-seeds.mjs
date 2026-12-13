@@ -10,9 +10,22 @@ const read = (p) =>
     // working tree is CRLF because of core.autocrlf.
     .replaceAll('\r\n', '\n');
 
+/**
+ * Listing ids of one seed file. The marker carries the trailing newline so the
+ * `appstore_application_listing_media` insert (which shares the prefix) never
+ * matches, and the block stops at its `ON CONFLICT` clause so localization and
+ * media rows are never mistaken for listings.
+ */
 function listingIdsFrom005(sql) {
-  const section = sql.split('INSERT INTO appstore_listing')[1] ?? '';
-  return new Set([...section.matchAll(/\('([^']+)',\s*'100001'/g)].map((m) => m[1]));
+  const marker = 'INSERT INTO appstore_application_listing\n';
+  const start = sql.indexOf(marker);
+  if (start < 0) {
+    return new Set();
+  }
+  const rest = sql.slice(start + marker.length);
+  const end = rest.indexOf('ON CONFLICT');
+  const block = end >= 0 ? rest.slice(0, end) : rest;
+  return new Set([...block.matchAll(/\('([^']+)',\s*'100001'/g)].map((m) => m[1]));
 }
 
 function listingIdsFromLocalization(sql) {
@@ -63,7 +76,12 @@ import { createHash } from 'node:crypto';
 
 const manifest = JSON.parse(read('seed.manifest.json'));
 const listingsSql = read('common/005_storefront_listings.sql');
-const allListings = listingIdsFrom005(listingsSql);
+const hotAiCatalogSql = read('common/019_hot_ai_catalog.sql');
+const hotAiListings = listingIdsFrom005(hotAiCatalogSql);
+const allListings = new Set([
+  ...listingIdsFrom005(listingsSql),
+  ...hotAiListings,
+]);
 const zhLocale = listingIdsFromLocalization(read('locales/zh-CN/001_storefront_listings_zh.sql'));
 const enLocale = listingIdsFromLocalization(read('locales/en-US/001_storefront_listings_en.sql'));
 const zhLocaleReleaseSql = read('locales/zh-CN/002_storefront_releases_zh.sql');
@@ -71,14 +89,21 @@ const enLocaleReleaseSql = read('locales/en-US/002_storefront_releases_en.sql');
 const zhLocaleReleaseNotes = releaseNoteIdsFromLocale(zhLocaleReleaseSql);
 const enLocaleReleaseNotes = releaseNoteIdsFromLocale(enLocaleReleaseSql);
 
-const releases = [...read('common/006_storefront_releases.sql').matchAll(/\('(rel-[^']+)'/g)].map(
-  (m) => m[1],
-);
+// Releases come from the curated catalog (006) and the hot AI catalog (019);
+// both are localized in locales/*/002, so the release-note counters below must
+// cover the sum of the two.
+const hotAiReleases = [...hotAiCatalogSql.matchAll(/\('(rel-[^']+)'/g)].map((m) => m[1]);
+const releases = [
+  ...read('common/006_storefront_releases.sql').matchAll(/\('(rel-[^']+)'/g),
+]
+  .map((m) => m[1])
+  .concat(hotAiReleases);
 const releaseNotes = [...zhLocaleReleaseNotes];
 
 const catalogSql = read('common/007_storefront_catalog.sql');
-const chartIds = extractChartListingIds(catalogSql);
-const collIds = extractCollectionListingIds(catalogSql);
+const editorialSql = `${catalogSql}\n${hotAiCatalogSql}`;
+const chartIds = extractChartListingIds(editorialSql);
+const collIds = extractCollectionListingIds(editorialSql);
 
 const libraryReleaseIds = [
   ...read('common/009_user_demo_data.sql').matchAll(/'installed',\s*'(rel-[^']+)'/g),
@@ -281,6 +306,7 @@ const unexpectedCategories = [...actualCategoryCodes].filter(
 
 const report = {
   listings: allListings.size,
+  hotAiListings: hotAiListings.size,
   zhLocaleLocalization: zhLocale.size,
   enLocaleLocalization: enLocale.size,
   zhLocaleReleaseNotes: zhLocaleReleaseNotes.size,
@@ -318,6 +344,7 @@ const report = {
   invalidCategoryParents,
   categoryIssues,
   releases: releases.length,
+  hotAiReleases: hotAiReleases.length,
   releaseNotes: releaseNotes.length,
 };
 

@@ -183,7 +183,55 @@ VALUES
     ('note-app-health-emr-quality-100', '100001', '0', 'rel-app-health-emr-quality-100', 'zh-CN', '• 首发脱敏病历质控基准
 • 覆盖病历缺陷识别与结构化字段抽取', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('note-app-health-health-education-100', '100001', '0', 'rel-app-health-health-education-100', 'zh-CN', '• 首发宣教材料可读性基准
-• 覆盖公共卫生宣教与健康管理表达', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+• 覆盖公共卫生宣教与健康管理表达', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-claude-code-210', '100001', '0', 'rel-app-claude-code-210', 'zh-CN', '• 新增子 Agent 并行任务与仓库级索引
+• 支持 MCP 工具扩展与长任务续跑', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-birdcoder-120', '100001', '0', 'rel-app-birdcoder-120', 'zh-CN', '• 首发桌面端与浏览器端同源工作区
+• 新增企业身份、权限与调用审计', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-codex-160', '100001', '0', 'rel-app-codex-160', 'zh-CN', '• 新增 CLI 本地执行与云端任务并行
+• 支持多模型路由与变更摘要', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-antigravity-100', '100001', '0', 'rel-app-antigravity-100', 'zh-CN', '• 首发多 Agent 并行与执行回放
+• 支持浏览器与终端联合操作', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-opencode-090', '100001', '0', 'rel-app-opencode-090', 'zh-CN', '• 新增多模型供应商接入
+• 支持本地会话存储与工具白名单', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-lovable-280', '100001', '0', 'rel-app-lovable-280', 'zh-CN', '• 新增数据库集成与一键部署
+• 支持 GitHub 同步与自定义域名', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-replit-320', '100001', '0', 'rel-app-replit-320', 'zh-CN', '• 新增移动端 Agent 会话
+• 支持一键部署与自定义域名', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-devin-240', '100001', '0', 'rel-app-devin-240', 'zh-CN', '• 新增多任务并行与 PR 审查
+• 支持工单系统双向同步', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-grok-420', '100001', '0', 'rel-app-grok-420', 'zh-CN', '• 新增实时信息检索与出处标注
+• 支持语音对话与图像理解', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-ms-copilot-390', '100001', '0', 'rel-app-ms-copilot-390', 'zh-CN', '• 新增 Windows 系统级操作
+• 支持 Office 文档改写与会议纪要', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-character-ai-270', '100001', '0', 'rel-app-character-ai-270', 'zh-CN', '• 新增语音通话与多角色群聊
+• 支持角色创作与记忆管理', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-lechat-180', '100001', '0', 'rel-app-lechat-180', 'zh-CN', '• 新增代码执行沙箱
+• 支持文档问答与联网检索', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-ernie-450', '100001', '0', 'rel-app-ernie-450', 'zh-CN', '• 新增文档与表格智能处理
+• 支持插件生态与多端同步', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-sora-200', '100001', '0', 'rel-app-sora-200', 'zh-CN', '• 新增带音轨输出与镜头控制
+• 支持 Remix 二次创作', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-veo-310', '100001', '0', 'rel-app-veo-310', 'zh-CN', '• 新增镜头延展与素材一致性
+• 支持 4K 输出与批量生成', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-nano-banana-140', '100001', '0', 'rel-app-nano-banana-140', 'zh-CN', '• 新增多轮一致性编辑
+• 支持图中文字精准渲染', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-heygen-230', '100001', '0', 'rel-app-heygen-230', 'zh-CN', '• 新增实时翻译与对口型
+• 支持数字人批量渲染', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-gamma-190', '100001', '0', 'rel-app-gamma-190', 'zh-CN', '• 新增品牌模板与团队协作
+• 支持导出 PPT 与 PDF', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-capcut-1250', '100001', '0', 'rel-app-capcut-1250', 'zh-CN', '• 新增文生视频与 AI 特效
+• 支持桌面端多轨剪辑', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-canva-840', '100001', '0', 'rel-app-canva-840', 'zh-CN', '• 新增品牌套件与批量改尺寸
+• 支持文生图与文案生成', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-granola-130', '100001', '0', 'rel-app-granola-130', 'zh-CN', '• 新增跨会议上下文串联
+• 支持纪要导出与待办同步', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-wisprflow-110', '100001', '0', 'rel-app-wisprflow-110', 'zh-CN', '• 新增中英混说与自定义词表
+• 支持全应用快捷唤起', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-meta-ai-250', '100001', '0', 'rel-app-meta-ai-250', 'zh-CN', '• 新增眼镜端实时多模态交互
+• 支持跨应用图像生成与角色对话', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('note-app-trae-140', '100001', '0', 'rel-app-trae-140', 'zh-CN', '• 新增 Agent 模式全项目生成
+• 支持多模型切换与中文项目上下文', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO UPDATE SET
     release_notes = EXCLUDED.release_notes,
     updated_at = EXCLUDED.updated_at;
