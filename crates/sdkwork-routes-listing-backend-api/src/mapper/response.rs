@@ -1,5 +1,5 @@
 use sdkwork_appstore_listing_service::domain::models::{
-    AdminListingCategory, AdminListingRecord, Listing,
+    AdminListingCategory, AdminListingRecord, AppDownloadProfile, Listing,
 };
 use sdkwork_appstore_listing_service::domain::results::{
     AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingVisibilityResult,
@@ -81,4 +81,55 @@ pub fn map_admin_update_listing_visibility_response(
     result: AdminUpdateListingVisibilityResult,
 ) -> AdminUpdateListingVisibilityResult {
     result
+}
+
+/// Operator download profile of one application.
+///
+/// A missing profile is reported as an empty profile (`version = 0`, no
+/// timestamps) rather than `null`, so the operator console always receives the
+/// same shape and a `null` never has to be interpreted as "cleared by someone".
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppDownloadProfileResponse {
+    pub app_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mobile_app_qr_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub miniprogram_qr_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub miniprogram_platform_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_by: Option<String>,
+    pub version: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+}
+
+impl AppDownloadProfileResponse {
+    /// Empty profile of an application that has none stored.
+    pub fn empty(app_id: impl Into<String>) -> Self {
+        Self {
+            app_id: app_id.into(),
+            mobile_app_qr_url: None,
+            miniprogram_qr_url: None,
+            miniprogram_platform_code: None,
+            updated_by: None,
+            version: 0,
+            updated_at: None,
+        }
+    }
+}
+
+impl From<AppDownloadProfile> for AppDownloadProfileResponse {
+    fn from(profile: AppDownloadProfile) -> Self {
+        Self {
+            app_id: profile.app_id,
+            mobile_app_qr_url: profile.mobile_app_qr_url,
+            miniprogram_qr_url: profile.miniprogram_qr_url,
+            miniprogram_platform_code: profile.miniprogram_platform_code,
+            updated_by: profile.updated_by,
+            version: profile.version,
+            updated_at: Some(profile.updated_at.to_rfc3339()),
+        }
+    }
 }

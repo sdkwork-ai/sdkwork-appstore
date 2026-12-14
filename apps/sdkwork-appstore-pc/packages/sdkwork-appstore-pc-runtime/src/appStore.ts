@@ -5,6 +5,7 @@ import {
 } from '@sdkwork/appstore-pc-core';
 
 import type {
+  AppDownloadProfile,
   AppItem,
   EditorialCollection,
   EventItem,
@@ -152,6 +153,7 @@ export function createAppStoreServicePort(
       platforms: readPlatformCodes(item),
       accessUrl: readString(item, 'accessUrl', 'access_url') || undefined,
       platformLinks: readPlatformLinks(item),
+      downloadProfile: readDownloadProfile(item),
       icon: visual.icon,
       iconColor: visual.color,
       version: readString(item, 'currentVersion', 'current_version') || '1.0.0',
@@ -829,6 +831,42 @@ function readPlatformLinks(item: Record<string, unknown>): Record<string, string
     }
   }
   return Object.keys(links).length > 0 ? links : undefined;
+}
+
+/**
+ * Operator-owned scan targets from the catalog projection.
+ *
+ * The catalog carries `downloadProfile` only when at least one target is set,
+ * so a missing or fully empty object stays `undefined` and the storefront falls
+ * back to the seeded per-platform links.
+ */
+function readDownloadProfile(item: Record<string, unknown>): AppDownloadProfile | undefined {
+  const raw = item['downloadProfile'] ?? item['download_profile'];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return undefined;
+  }
+  const record = raw as Record<string, unknown>;
+  const readText = (key: string, snake: string): string | undefined => {
+    const value = record[key] ?? record[snake];
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  };
+  const profile: AppDownloadProfile = {
+    ...(readText('mobileAppQrUrl', 'mobile_app_qr_url')
+      ? { mobileAppQrUrl: readText('mobileAppQrUrl', 'mobile_app_qr_url') }
+      : {}),
+    ...(readText('miniprogramQrUrl', 'miniprogram_qr_url')
+      ? { miniprogramQrUrl: readText('miniprogramQrUrl', 'miniprogram_qr_url') }
+      : {}),
+    ...(readText('miniprogramPlatformCode', 'miniprogram_platform_code')
+      ? {
+          miniprogramPlatformCode: readText(
+            'miniprogramPlatformCode',
+            'miniprogram_platform_code',
+          ),
+        }
+      : {}),
+  };
+  return Object.keys(profile).length > 0 ? profile : undefined;
 }
 
 function formatSize(fileSizeBytes: string | undefined): string {

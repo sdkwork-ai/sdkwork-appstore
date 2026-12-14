@@ -545,3 +545,49 @@ impl RatingUpdateResult {
         }
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminRetrieveAppDownloadProfileResult {
+    pub operation_id: &'static str,
+    /// `None` when the application has no stored profile at all.
+    pub profile: Option<crate::domain::models::AppDownloadProfile>,
+}
+
+impl AdminRetrieveAppDownloadProfileResult {
+    pub fn found(
+        operation_id: &'static str,
+        profile: crate::domain::models::AppDownloadProfile,
+    ) -> Self {
+        Self {
+            operation_id,
+            profile: Some(profile),
+        }
+    }
+
+    pub fn empty(operation_id: &'static str) -> Self {
+        Self {
+            operation_id,
+            profile: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminUpdateAppDownloadProfileResult {
+    pub operation_id: &'static str,
+    pub profile: crate::domain::models::AppDownloadProfile,
+}
+
+impl AdminUpdateAppDownloadProfileResult {
+    pub fn updated(
+        operation_id: &'static str,
+        profile: crate::domain::models::AppDownloadProfile,
+    ) -> Self {
+        Self {
+            operation_id,
+            profile,
+        }
+    }
+}

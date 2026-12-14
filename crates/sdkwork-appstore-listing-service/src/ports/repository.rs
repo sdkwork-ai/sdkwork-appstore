@@ -2,8 +2,8 @@
 
 use crate::context::AppstoreRequestContext;
 use crate::domain::models::{
-    AdminListingEnrichment, Listing, ListingCategoryBinding, ListingId, ListingLocalization,
-    ListingMedia, ListingSubmission, RegionalAvailability, StoreApp,
+    AdminListingEnrichment, AppDownloadProfile, Listing, ListingCategoryBinding, ListingId,
+    ListingLocalization, ListingMedia, ListingSubmission, RegionalAvailability, StoreApp,
 };
 use crate::error::AppstoreServiceResult;
 use sdkwork_appstore_authorization::operator_action::OperatorAction;
@@ -31,6 +31,26 @@ pub trait ListingRepositoryPort: Send + Sync {
         context: &AppstoreRequestContext,
         app_id: &str,
     ) -> AppstoreServiceResult<Option<AppDistribution>>;
+
+    /// Operator download profile of one application, when a row exists.
+    ///
+    /// One row per `(tenant_id, app_id)`; a seed-backfilled profile is a real
+    /// row, so a `None` result means "never written and never seeded".
+    async fn find_app_download_profile(
+        &self,
+        context: &AppstoreRequestContext,
+        app_id: &str,
+    ) -> AppstoreServiceResult<Option<AppDownloadProfile>>;
+
+    /// Insert or replace the operator download profile of one application.
+    ///
+    /// The write is scoped to the caller's tenant and app id; the unique key on
+    /// `(tenant_id, app_id)` is the aggregate boundary.
+    async fn upsert_app_download_profile(
+        &self,
+        context: &AppstoreRequestContext,
+        profile: &AppDownloadProfile,
+    ) -> AppstoreServiceResult<()>;
 
     /// Moderation approval publishes the reviewed release: transitions any
     /// non-retired release to `published` and stamps `published_at`. Returns

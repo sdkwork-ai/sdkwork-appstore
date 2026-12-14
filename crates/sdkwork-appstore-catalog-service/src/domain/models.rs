@@ -579,6 +579,10 @@ pub struct ListingSummary {
     /// (`platform code -> qrUrl`), preferred by QR distributions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platform_links: Option<std::collections::BTreeMap<String, String>>,
+    /// Operator-owned scan targets of the application download detail page
+    /// (`appstore_application_download_profile`). Absent when no target is set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub download_profile: Option<ListingDownloadProfileSummary>,
     /// Whether the listing currently offers a remix download.
     ///
     /// Not a catalog column: the catalog route projects it per response from
@@ -587,6 +591,19 @@ pub struct ListingSummary {
     /// ("do not offer remix") rather than a claim.
     #[serde(default)]
     pub remixable: bool,
+}
+
+/// The two operator-owned scan targets of one application.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct ListingDownloadProfileSummary {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mobile_app_qr_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub miniprogram_qr_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub miniprogram_platform_code: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

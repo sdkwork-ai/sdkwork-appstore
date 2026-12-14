@@ -1363,3 +1363,18 @@ CREATE INDEX IF NOT EXISTS idx_appstore_operator_action_actor
 
 CREATE INDEX IF NOT EXISTS idx_appstore_operator_action_code
   ON appstore_operator_action (tenant_id, action_code, occurred_at DESC);
+
+CREATE TABLE IF NOT EXISTS appstore_application_download_profile (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL DEFAULT '0',
+  app_id TEXT NOT NULL,
+  mobile_app_qr_url TEXT,
+  miniprogram_qr_url TEXT,
+  miniprogram_platform_code TEXT,
+  updated_by TEXT,
+  version INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (tenant_id, app_id)
+);

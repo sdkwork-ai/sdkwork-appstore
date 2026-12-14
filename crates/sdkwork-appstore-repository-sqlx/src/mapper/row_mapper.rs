@@ -3,13 +3,14 @@
 use serde_json;
 
 use crate::db::rows::{
-    CatalogChartSnapshotRow, CatalogCollectionItemRow, CatalogCollectionLocalizationRow,
-    CatalogCollectionRow, CatalogFeaturedSlotRow, CatalogSearchHistoryRow, CatalogTrendingTermRow,
-    CategoryLocalizationRow, CategoryRow, CompliancePermissionDisclosureRow, ComplianceProfileRow,
-    DownloadGrantRow, EntitlementRow, ExpertCatalogRow, FeedbackRow, InstallEventRow,
-    ListingCategoryBindingRow, ListingLocalizationRow, ListingMediaRow, ListingMetricSnapshotRow,
-    ListingRatingRow, ListingRow, ListingSearchRow, ListingSubmissionRow, MarketChannelRow,
-    MarketReleaseRow, ModerationDecisionRow, ModerationReviewRow, PublisherMemberRow, PublisherRow,
+    AppDownloadProfileRow, CatalogChartSnapshotRow, CatalogCollectionItemRow,
+    CatalogCollectionLocalizationRow, CatalogCollectionRow, CatalogFeaturedSlotRow,
+    CatalogSearchHistoryRow, CatalogTrendingTermRow, CategoryLocalizationRow, CategoryRow,
+    CompliancePermissionDisclosureRow, ComplianceProfileRow, DownloadGrantRow, EntitlementRow,
+    ExpertCatalogRow, FeedbackRow, InstallEventRow, ListingCategoryBindingRow,
+    ListingLocalizationRow, ListingMediaRow, ListingMetricSnapshotRow, ListingRatingRow,
+    ListingRow, ListingSearchRow, ListingSubmissionRow, MarketChannelRow, MarketReleaseRow,
+    ModerationDecisionRow, ModerationReviewRow, PublisherMemberRow, PublisherRow,
     PublisherVerificationRow, RegionalAvailabilityRow, ReleaseArtifactRow, ReleaseChannelRow,
     ReleaseNoteLocalizationRow, ReleaseRolloutRow, ReleaseRow, UserCategoryItemRow,
     UserCategoryRow, UserLibraryItemRow, UserStoreShareRow, UserWishlistItemRow,
@@ -32,9 +33,10 @@ use sdkwork_appstore_library_service::domain::models::{
     UserLibraryItem, UserWishlistItem, WishlistStatus,
 };
 use sdkwork_appstore_listing_service::domain::models::{
-    Listing, ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingRating,
-    ListingStatus, ListingSubmission, ListingType, MediaRole, PricingModel, RegionalAvailability,
-    ReviewStatus, StorefrontVisibility, SubmissionStatus, SubmissionType,
+    AppDownloadProfile, Listing, ListingCategoryBinding, ListingId, ListingLocalization,
+    ListingMedia, ListingRating, ListingStatus, ListingSubmission, ListingType, MediaRole,
+    PricingModel, RegionalAvailability, ReviewStatus, StorefrontVisibility, SubmissionStatus,
+    SubmissionType,
 };
 use sdkwork_appstore_market_service::domain::models::{
     MarketChannel, MarketChannelId, MarketRelease, MarketReleaseId,
@@ -797,6 +799,9 @@ pub fn map_listing_search_row_to_domain(row: ListingSearchRow) -> ListingSummary
         // Attached post-mapping by the catalog repository from
         // appstore_application_platform rows; the search row itself carries none.
         platform_links: None,
+        // Attached post-mapping by the catalog repository from
+        // appstore_application_download_profile rows.
+        download_profile: None,
         // Remix availability is projected by the catalog route from the deploy
         // binding and deploy's readiness verdict, never by this row mapper.
         remixable: false,
@@ -1264,6 +1269,24 @@ pub fn map_listing_rating_row_to_domain(row: ListingRatingRow) -> Result<Listing
         user_id: row.user_id,
         rating: row.rating,
         title: row.title,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    })
+}
+
+pub fn map_app_download_profile_row_to_domain(
+    row: AppDownloadProfileRow,
+) -> Result<AppDownloadProfile, String> {
+    Ok(AppDownloadProfile {
+        id: row.id,
+        tenant_id: row.tenant_id,
+        organization_id: row.organization_id,
+        app_id: row.app_id,
+        mobile_app_qr_url: row.mobile_app_qr_url,
+        miniprogram_qr_url: row.miniprogram_qr_url,
+        miniprogram_platform_code: row.miniprogram_platform_code,
+        updated_by: row.updated_by,
+        version: row.version,
         created_at: row.created_at,
         updated_at: row.updated_at,
     })

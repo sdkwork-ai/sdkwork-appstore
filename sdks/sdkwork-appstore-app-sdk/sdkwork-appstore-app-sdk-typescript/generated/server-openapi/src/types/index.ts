@@ -2,6 +2,7 @@ export * from './common';
 export type { ProblemDetail } from './problem-detail';
 export type { MediaResource } from './media-resource';
 export type { ListingSummary } from './listing-summary';
+export type { ListingDownloadProfile } from './listing-download-profile';
 export type { ListingResponse } from './listing-response';
 export type { ListingDetail } from './listing-detail';
 export type { ListingRemixResponse } from './listing-remix-response';

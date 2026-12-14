@@ -6,7 +6,8 @@ use uuid::Uuid;
 
 use crate::context::AppstoreRequestContext;
 use crate::domain::commands::{
-    AdminListListingsRequest, AdminRetrieveListingRequest, AdminUpdateListingStatusRequest,
+    AdminListListingsRequest, AdminRetrieveAppDownloadProfileRequest, AdminRetrieveListingRequest,
+    AdminUpdateAppDownloadProfileRequest, AdminUpdateListingStatusRequest,
     AdminUpdateListingVisibilityRequest, ApplyModerationDecisionRequest, AttachListingMediaRequest,
     BindListingCategoriesRequest, BootstrapPublisherAppRequest, CreateListingRequest,
     CreateListingSubmissionRequest, ListDeveloperOtherListingsRequest, ListListingMediaRequest,
@@ -17,13 +18,14 @@ use crate::domain::commands::{
     UpsertListingLocalizationRequest,
 };
 use crate::domain::models::{
-    AdminListingRecord, Listing, ListingCategoryBinding, ListingId, ListingLocalization,
-    ListingMedia, ListingRating, ListingStatus, ListingSubmission, ListingType, MediaRole,
-    PricingModel, RegionalAvailability, ReviewStatus, StoreApp, StorefrontVisibility,
-    SubmissionStatus, SubmissionType,
+    AdminListingRecord, AppDownloadProfile, Listing, ListingCategoryBinding, ListingId,
+    ListingLocalization, ListingMedia, ListingRating, ListingStatus, ListingSubmission,
+    ListingType, MediaRole, PricingModel, RegionalAvailability, ReviewStatus, StoreApp,
+    StorefrontVisibility, SubmissionStatus, SubmissionType,
 };
 use crate::domain::results::{
-    AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingStatusResult,
+    AdminListListingsResult, AdminRetrieveAppDownloadProfileResult, AdminRetrieveListingResult,
+    AdminUpdateAppDownloadProfileResult, AdminUpdateListingStatusResult,
     AdminUpdateListingVisibilityResult, ApplyModerationDecisionResult, AttachListingMediaResult,
     BindListingCategoriesResult, BootstrapPublisherAppResult, CreateListingResult,
     CreateListingSubmissionResult, ListDeveloperOtherListingsResult, ListListingMediaResult,
@@ -47,6 +49,50 @@ fn blank(value: &Option<String>) -> bool {
         .map(str::trim)
         .map(str::is_empty)
         .unwrap_or(true)
+}
+
+/// Mini-program platform tokens the storefront download panel can name.
+const MINIPROGRAM_PLATFORM_CODES: &[&str] = &["wechat", "alipay", "douyin", "qq"];
+
+/// Normalize one operator-supplied scan target.
+///
+/// Empty and whitespace-only input clears the target. Any other value must be an
+/// absolute `http(s)` URL: the storefront renders it as a scannable code, so a
+/// relative path or a non-HTTP scheme would produce an unscannable code.
+fn normalize_download_target(
+    field: &str,
+    value: Option<&String>,
+) -> AppstoreServiceResult<Option<String>> {
+    let Some(trimmed) = value.map(|raw| raw.trim()).filter(|raw| !raw.is_empty()) else {
+        return Ok(None);
+    };
+    if trimmed.chars().any(char::is_whitespace) {
+        return Err(AppstoreServiceError::ValidationFailed(format!(
+            "{field} must not contain whitespace"
+        )));
+    }
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err(AppstoreServiceError::ValidationFailed(format!(
+            "{field} must be an absolute http(s) URL"
+        )));
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+/// Normalize the optional mini-program platform token.
+fn normalize_miniprogram_platform_code(
+    value: Option<&String>,
+) -> AppstoreServiceResult<Option<String>> {
+    let Some(trimmed) = value.map(|raw| raw.trim()).filter(|raw| !raw.is_empty()) else {
+        return Ok(None);
+    };
+    let normalized = trimmed.to_ascii_lowercase();
+    if !MINIPROGRAM_PLATFORM_CODES.contains(&normalized.as_str()) {
+        return Err(AppstoreServiceError::ValidationFailed(format!(
+            "Unsupported mini-program platform code: {trimmed}"
+        )));
+    }
+    Ok(Some(normalized))
 }
 
 fn validate_app_binding(
@@ -202,6 +248,20 @@ pub trait ListingOperations {
         context: &AppstoreRequestContext,
         request: AdminUpdateListingStatusRequest,
     ) -> AppstoreServiceResult<AdminUpdateListingStatusResult>;
+
+    /// Read the operator-owned scan targets of one application.
+    async fn admin_retrieve_app_download_profile(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminRetrieveAppDownloadProfileRequest,
+    ) -> AppstoreServiceResult<AdminRetrieveAppDownloadProfileResult>;
+
+    /// Replace the operator-owned scan targets of one application.
+    async fn admin_update_app_download_profile(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminUpdateAppDownloadProfileRequest,
+    ) -> AppstoreServiceResult<AdminUpdateAppDownloadProfileResult>;
 
     async fn public_retrieve_listing(
         &self,
@@ -2037,6 +2097,116 @@ where
         Ok(RatingUpdateResult::new(
             "appstore.listings.ratings.update",
             rating,
+        ))
+    }
+
+    async fn admin_retrieve_app_download_profile(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminRetrieveAppDownloadProfileRequest,
+    ) -> AppstoreServiceResult<AdminRetrieveAppDownloadProfileResult> {
+        Self::require_scope(context, "appstore.listings.admin")?;
+        let app_id = request.app_id.trim();
+        if app_id.is_empty() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "app_id is required".to_string(),
+            ));
+        }
+        if self
+            .repository
+            .find_app_distribution(context, app_id)
+            .await?
+            .is_none()
+        {
+            return Err(AppstoreServiceError::NotFound(format!(
+                "Application not found: {app_id}"
+            )));
+        }
+
+        let profile = self
+            .repository
+            .find_app_download_profile(context, app_id)
+            .await?;
+        Ok(match profile {
+            Some(profile) => AdminRetrieveAppDownloadProfileResult::found(
+                "appstore.applications.downloadProfile.retrieve",
+                profile,
+            ),
+            None => AdminRetrieveAppDownloadProfileResult::empty(
+                "appstore.applications.downloadProfile.retrieve",
+            ),
+        })
+    }
+
+    async fn admin_update_app_download_profile(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminUpdateAppDownloadProfileRequest,
+    ) -> AppstoreServiceResult<AdminUpdateAppDownloadProfileResult> {
+        Self::require_scope(context, "appstore.listings.admin")?;
+        let app_id = request.app_id.trim();
+        if app_id.is_empty() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "app_id is required".to_string(),
+            ));
+        }
+        let actor_id = Self::require_user_id(context)?;
+
+        // The profile is a projection of an existing catalog application. This
+        // existence check keeps an orphan profile from being created for a
+        // typo'd id, because the table declares no foreign key.
+        if self
+            .repository
+            .find_app_distribution(context, app_id)
+            .await?
+            .is_none()
+        {
+            return Err(AppstoreServiceError::NotFound(format!(
+                "Application not found: {app_id}"
+            )));
+        }
+
+        let mobile_app_qr_url =
+            normalize_download_target("mobileAppQrUrl", request.mobile_app_qr_url.as_ref())?;
+        let miniprogram_qr_url =
+            normalize_download_target("miniprogramQrUrl", request.miniprogram_qr_url.as_ref())?;
+        let miniprogram_platform_code =
+            normalize_miniprogram_platform_code(request.miniprogram_platform_code.as_ref())?;
+        if miniprogram_platform_code.is_some() && miniprogram_qr_url.is_none() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "miniprogramPlatformCode requires miniprogramQrUrl".to_string(),
+            ));
+        }
+
+        let existing = self
+            .repository
+            .find_app_download_profile(context, app_id)
+            .await?;
+        let now = Utc::now();
+        let (id, created_at, version) = match existing {
+            Some(profile) => (profile.id, profile.created_at, profile.version + 1),
+            None => (Uuid::new_v4().to_string(), now, 1),
+        };
+        let profile = AppDownloadProfile {
+            id,
+            tenant_id: context.tenant_id.clone(),
+            organization_id: context.organization_id.clone(),
+            app_id: app_id.to_string(),
+            mobile_app_qr_url,
+            miniprogram_qr_url,
+            miniprogram_platform_code,
+            updated_by: Some(actor_id),
+            version,
+            created_at,
+            updated_at: now,
+        };
+        self.repository
+            .upsert_app_download_profile(context, &profile)
+            .await?;
+
+        Ok(AdminUpdateAppDownloadProfileResult::updated(
+            "appstore.applications.downloadProfile.update",
+            profile,
         ))
     }
 }

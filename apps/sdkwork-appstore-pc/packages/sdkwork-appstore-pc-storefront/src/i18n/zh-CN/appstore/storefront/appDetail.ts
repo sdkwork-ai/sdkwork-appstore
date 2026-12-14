@@ -39,6 +39,38 @@ export const appDetail = {
     download: '下载',
     pending: '暂未发布'
   },
+  downloadPanel: {
+    title: '下载与分发',
+    subtitle: '选择 PC、H5、移动端 App 或小程序获取该应用',
+    open: '打开链接',
+    copyLink: '复制链接',
+    copyShareLink: '复制本页链接',
+    copied: '已复制',
+    copyFailed: '复制失败，请手动复制',
+    pc: {
+      title: 'PC 版',
+      description: 'Windows、macOS、Linux 安装包，以及桌面网页访问地址',
+      accessLabel: 'PC 访问地址'
+    },
+    h5: {
+      title: 'H5 版',
+      description: '在浏览器中直接使用，也可扫码在手机上打开'
+    },
+    mobileApp: {
+      title: '移动端 App',
+      description: '扫码在手机上安装或打开移动端应用'
+    },
+    miniprogram: {
+      title: '小程序',
+      description: '扫码在对应平台中打开该应用的小程序',
+      platformNames: {
+        wechat: '微信小程序',
+        alipay: '支付宝小程序',
+        douyin: '抖音小程序',
+        qq: 'QQ 小程序'
+      }
+    }
+  },
   notFound: '未找到该应用',
   goBack: '返回上页',
   stats: {

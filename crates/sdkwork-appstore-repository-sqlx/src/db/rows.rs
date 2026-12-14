@@ -828,3 +828,28 @@ pub struct RemixBindingRow {
     pub deploy_app_id: String,
     pub deploy_app_uuid: Option<String>,
 }
+
+/// Operator-owned scan/delivery profile of one application.
+#[derive(Debug, Clone, FromRow)]
+pub struct AppDownloadProfileRow {
+    pub id: String,
+    pub tenant_id: String,
+    pub organization_id: String,
+    pub app_id: String,
+    pub mobile_app_qr_url: Option<String>,
+    pub miniprogram_qr_url: Option<String>,
+    pub miniprogram_platform_code: Option<String>,
+    pub updated_by: Option<String>,
+    pub version: i32,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// The catalog read projection of a download profile: only a set target is read.
+#[derive(Debug, Clone, FromRow)]
+pub struct AppDownloadProfileScanRow {
+    pub app_id: String,
+    pub mobile_app_qr_url: Option<String>,
+    pub miniprogram_qr_url: Option<String>,
+    pub miniprogram_platform_code: Option<String>,
+}

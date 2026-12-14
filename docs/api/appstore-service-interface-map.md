@@ -109,6 +109,8 @@ This document maps each route operation to its generated handler and service met
 | `appstore.listings.admin.retrieve` | `sdkwork-routes-listing-backend-api` | `listings_admin_retrieve` | `sdkwork-appstore-listing-service` | `listings_admin_retrieve` | Implemented |
 | `appstore.listings.admin.visibility.update` | `sdkwork-routes-listing-backend-api` | `listings_admin_visibility_update` | `sdkwork-appstore-listing-service` | `listings_admin_visibility_update` | Implemented |
 | `appstore.listings.admin.status.update` | `sdkwork-routes-listing-backend-api` | `listings_admin_status_update` | `sdkwork-appstore-listing-service` | `listings_admin_status_update` | Implemented |
+| `appstore.applications.downloadProfile.retrieve` | `sdkwork-routes-listing-backend-api` | `applications_download_profile_retrieve` | `sdkwork-appstore-listing-service` | `admin_retrieve_app_download_profile` | Implemented |
+| `appstore.applications.downloadProfile.update` | `sdkwork-routes-listing-backend-api` | `applications_download_profile_update` | `sdkwork-appstore-listing-service` | `admin_update_app_download_profile` | Implemented |
 | `appstore.listings.public.retrieve` | `sdkwork-routes-listing-open-api` | `listings_public_retrieve` | `sdkwork-appstore-listing-service` | `listings_public_retrieve` | Implemented |
 | `appstore.listings.releases.history.list` | `sdkwork-routes-listing-app-api` | `listings_releases_history_list` | `sdkwork-appstore-listing-service` | `listings_releases_history_list` | Implemented |
 | `appstore.listings.similar.list` | `sdkwork-routes-listing-app-api` | `listings_similar_list` | `sdkwork-appstore-listing-service` | `listings_similar_list` | Implemented |

@@ -9,22 +9,24 @@ use crate::repository::operator_action::insert_operator_action_tx;
 use crate::db::columns::columns_csv;
 use crate::db::columns::APPSTORE_LISTING_COLUMNS;
 use crate::db::rows::{
-    AdminListingEnrichmentRow, ListingCategoryBindingRow, ListingLocalizationRow, ListingMediaRow,
-    ListingRatingRow, ListingRow, ListingSubmissionRow, RegionalAvailabilityRow, ReleaseRow,
+    AdminListingEnrichmentRow, AppDownloadProfileRow, ListingCategoryBindingRow,
+    ListingLocalizationRow, ListingMediaRow, ListingRatingRow, ListingRow, ListingSubmissionRow,
+    RegionalAvailabilityRow, ReleaseRow,
 };
 use crate::mapper::row_mapper::{
-    map_category_binding_row_to_domain, map_listing_domain_to_row,
-    map_listing_rating_row_to_domain, map_listing_row_to_domain, map_localization_domain_to_row,
-    map_localization_row_to_domain, map_media_domain_to_row, map_media_row_to_domain,
-    map_regional_row_to_domain, map_submission_domain_to_row, map_submission_row_to_domain,
+    map_app_download_profile_row_to_domain, map_category_binding_row_to_domain,
+    map_listing_domain_to_row, map_listing_rating_row_to_domain, map_listing_row_to_domain,
+    map_localization_domain_to_row, map_localization_row_to_domain, map_media_domain_to_row,
+    map_media_row_to_domain, map_regional_row_to_domain, map_submission_domain_to_row,
+    map_submission_row_to_domain,
 };
 
 use sdkwork_appstore_authorization::operator_action::OperatorAction;
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext;
 use sdkwork_appstore_listing_service::domain::models::{
-    AdminListingCategory, AdminListingEnrichment, Listing, ListingCategoryBinding, ListingId,
-    ListingLocalization, ListingMedia, ListingRating, ListingSubmission, RegionalAvailability,
-    StoreApp,
+    AdminListingCategory, AdminListingEnrichment, AppDownloadProfile, Listing,
+    ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingRating,
+    ListingSubmission, RegionalAvailability, StoreApp,
 };
 use sdkwork_appstore_listing_service::error::AppstoreServiceError;
 use sdkwork_appstore_listing_service::ports::repository::{AppDistribution, ListingRepositoryPort};
@@ -220,6 +222,70 @@ impl ListingRepositoryPort for SqlxListingRepository {
                 access_url,
             }
         }))
+    }
+
+    async fn find_app_download_profile(
+        &self,
+        context: &AppstoreRequestContext,
+        app_id: &str,
+    ) -> Result<Option<AppDownloadProfile>, AppstoreServiceError> {
+        let row = self
+            .db
+            .query_as::<AppDownloadProfileRow>(
+                r#"SELECT id, tenant_id, organization_id, app_id, mobile_app_qr_url,
+                          miniprogram_qr_url, miniprogram_platform_code, updated_by,
+                          version, created_at, updated_at
+                   FROM appstore_application_download_profile
+                   WHERE tenant_id = ? AND app_id = ?"#,
+            )
+            .bind(&context.tenant_id)
+            .bind(app_id)
+            .fetch_optional(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+
+        row.map(map_app_download_profile_row_to_domain)
+            .transpose()
+            .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn upsert_app_download_profile(
+        &self,
+        context: &AppstoreRequestContext,
+        profile: &AppDownloadProfile,
+    ) -> Result<(), AppstoreServiceError> {
+        self.db
+            .query(&self.db.adapt_sql(
+                r#"
+                INSERT INTO appstore_application_download_profile (
+                    id, tenant_id, organization_id, app_id,
+                    mobile_app_qr_url, miniprogram_qr_url, miniprogram_platform_code,
+                    updated_by, version, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (tenant_id, app_id) DO UPDATE SET
+                    mobile_app_qr_url = EXCLUDED.mobile_app_qr_url,
+                    miniprogram_qr_url = EXCLUDED.miniprogram_qr_url,
+                    miniprogram_platform_code = EXCLUDED.miniprogram_platform_code,
+                    updated_by = EXCLUDED.updated_by,
+                    version = EXCLUDED.version,
+                    updated_at = EXCLUDED.updated_at
+                "#,
+            ))
+            .bind(&profile.id)
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&profile.app_id)
+            .bind(&profile.mobile_app_qr_url)
+            .bind(&profile.miniprogram_qr_url)
+            .bind(&profile.miniprogram_platform_code)
+            .bind(&profile.updated_by)
+            .bind(profile.version)
+            .bind(profile.created_at)
+            .bind(profile.updated_at)
+            .execute_unified(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(())
     }
 
     async fn publish_release(

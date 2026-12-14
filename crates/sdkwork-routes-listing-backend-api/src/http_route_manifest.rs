@@ -27,6 +27,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "appstore",
         "appstore.listings.admin.status.update",
     ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/applications/{appId}/download_profile",
+        "appstore",
+        "appstore.applications.downloadProfile.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Put,
+        "/backend/v3/api/applications/{appId}/download_profile",
+        "appstore",
+        "appstore.applications.downloadProfile.update",
+    ),
 ];
 
 pub fn backend_route_manifest() -> HttpRouteManifest {

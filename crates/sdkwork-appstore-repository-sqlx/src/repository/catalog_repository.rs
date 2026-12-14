@@ -16,10 +16,10 @@ use crate::db::columns::{
     APPSTORE_CATEGORY_LOCALIZATION_COLUMNS, APPSTORE_LISTING_METRIC_SNAPSHOT_COLUMNS,
 };
 use crate::db::rows::{
-    CatalogChartSnapshotRow, CatalogCollectionItemRow, CatalogCollectionLocalizationRow,
-    CatalogCollectionRow, CatalogFeaturedSlotRow, CatalogSearchHistoryRow, CatalogTrendingTermRow,
-    CategoryLocalizationRow, CategoryRow, ExpertCatalogRow, ListingMetricSnapshotRow,
-    ListingSearchRow, ListingSuggestionRow,
+    AppDownloadProfileScanRow, CatalogChartSnapshotRow, CatalogCollectionItemRow,
+    CatalogCollectionLocalizationRow, CatalogCollectionRow, CatalogFeaturedSlotRow,
+    CatalogSearchHistoryRow, CatalogTrendingTermRow, CategoryLocalizationRow, CategoryRow,
+    ExpertCatalogRow, ListingMetricSnapshotRow, ListingSearchRow, ListingSuggestionRow,
 };
 use crate::mapper::row_mapper::{
     map_category_domain_to_row, map_category_localization_row_to_domain,
@@ -36,9 +36,9 @@ use sdkwork_appstore_catalog_service::context::AppstoreRequestContext;
 use sdkwork_appstore_catalog_service::domain::models::{
     CatalogChartSnapshot, CatalogCollection, CatalogCollectionItem, CatalogCollectionLocalization,
     CatalogFeaturedSlot, Category, CategoryId, CategoryLocalization, CollectionId,
-    ExpertCatalogEntry, Feedback, ListingMetricSnapshot, ListingSummary, OperatorDashboardStats,
-    OperatorSearchAnalytics, PublisherAnalyticsOverview, PublisherListingMetricsSummary,
-    SearchHistoryEntry, SearchSuggestion, TrendingTerm,
+    ExpertCatalogEntry, Feedback, ListingDownloadProfileSummary, ListingMetricSnapshot,
+    ListingSummary, OperatorDashboardStats, OperatorSearchAnalytics, PublisherAnalyticsOverview,
+    PublisherListingMetricsSummary, SearchHistoryEntry, SearchSuggestion, TrendingTerm,
 };
 use sdkwork_appstore_catalog_service::error::AppstoreServiceError;
 use sdkwork_appstore_catalog_service::ports::repository::{
@@ -104,7 +104,61 @@ impl SqlxCatalogRepository {
         Ok(grouped)
     }
 
-    /// Attaches platform links to listing summaries produced from search rows.
+    /// Operator-owned scan targets of the given apps, keyed by app id.
+    ///
+    /// A profile with both targets empty is not returned: the storefront has
+    /// nothing to render, and an empty object would only widen the payload.
+    async fn find_download_profiles(
+        &self,
+        context: &AppstoreRequestContext,
+        app_ids: &[&str],
+    ) -> Result<
+        std::collections::HashMap<String, ListingDownloadProfileSummary>,
+        AppstoreServiceError,
+    > {
+        if app_ids.is_empty() {
+            return Ok(std::collections::HashMap::new());
+        }
+        let placeholders = app_ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+        let sql = format!(
+            r#"SELECT app_id, mobile_app_qr_url, miniprogram_qr_url, miniprogram_platform_code
+               FROM appstore_application_download_profile
+               WHERE tenant_id = ? AND app_id IN ({placeholders})
+                 AND (NULLIF(TRIM(mobile_app_qr_url), '') IS NOT NULL
+                      OR NULLIF(TRIM(miniprogram_qr_url), '') IS NOT NULL)"#
+        );
+        let mut query = self
+            .db
+            .query_as::<AppDownloadProfileScanRow>(self.db.adapt_sql(&sql).as_str())
+            .bind(&context.tenant_id);
+        for app_id in app_ids.iter().copied() {
+            query = query.bind(app_id);
+        }
+        let rows = query
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+
+        let mut profiles = std::collections::HashMap::new();
+        for row in rows {
+            profiles.insert(
+                row.app_id,
+                ListingDownloadProfileSummary {
+                    mobile_app_qr_url: row
+                        .mobile_app_qr_url
+                        .filter(|value| !value.trim().is_empty()),
+                    miniprogram_qr_url: row
+                        .miniprogram_qr_url
+                        .filter(|value| !value.trim().is_empty()),
+                    miniprogram_platform_code: row.miniprogram_platform_code,
+                },
+            );
+        }
+        Ok(profiles)
+    }
+
+    /// Attaches platform links and download profiles to listing summaries
+    /// produced from search rows.
     async fn attach_platform_links(
         &self,
         context: &AppstoreRequestContext,
@@ -112,12 +166,16 @@ impl SqlxCatalogRepository {
     ) -> Result<Vec<ListingSummary>, AppstoreServiceError> {
         let app_refs: Vec<&str> = summaries.iter().map(|s| s.app_id.as_str()).collect();
         let links = self.find_platform_links(context, &app_refs).await?;
-        if links.is_empty() {
+        let profiles = self.find_download_profiles(context, &app_refs).await?;
+        if links.is_empty() && profiles.is_empty() {
             return Ok(summaries);
         }
         for summary in &mut summaries {
             if let Some(app_links) = links.get(&summary.app_id) {
                 summary.platform_links = Some(app_links.clone());
+            }
+            if let Some(profile) = profiles.get(&summary.app_id) {
+                summary.download_profile = Some(profile.clone());
             }
         }
         Ok(summaries)

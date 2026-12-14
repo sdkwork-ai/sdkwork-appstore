@@ -36,6 +36,22 @@ pub const ROUTES: &[RouteDefinition] = &[
         handler: "listings_admin_status_update",
         service_method: "listings_admin_status_update",
     },
+    RouteDefinition {
+        method: "GET",
+        path: "/backend/v3/api/applications/{appId}/download_profile",
+        operation_id: "appstore.applications.downloadProfile.retrieve",
+        auth: RouteAuth::DualToken,
+        handler: "applications_download_profile_retrieve",
+        service_method: "applications_download_profile_retrieve",
+    },
+    RouteDefinition {
+        method: "PUT",
+        path: "/backend/v3/api/applications/{appId}/download_profile",
+        operation_id: "appstore.applications.downloadProfile.update",
+        auth: RouteAuth::DualToken,
+        handler: "applications_download_profile_update",
+        service_method: "applications_download_profile_update",
+    },
 ];
 
 pub fn route_definitions() -> &'static [RouteDefinition] {

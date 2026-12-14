@@ -1,5 +1,6 @@
 export * from './composition';
 export * from './config';
+export * from './detailUrl';
 export * from './distribution';
 export * from './download';
 export * from './installTarget';

@@ -57,6 +57,7 @@ const client = new SdkworkAppstoreBackendClient({
 - `client.moderation` - moderation API
 - `client.catalog` - catalog API
 - `client.listings` - listings API
+- `client.applications` - applications API
 - `client.publishers` - publishers API
 - `client.metrics` - metrics API
 - `client.analytics` - analytics API
@@ -98,6 +99,14 @@ const params = {
   page_size: 6,
 };
 const result = await client.listings.appstore.listings.admin.list(params);
+```
+
+### applications
+
+```typescript
+// Retrieve the operator download profile of an application
+const appId = '1';
+const result = await client.applications.appstore.applications.downloadProfile.retrieve(appId);
 ```
 
 ### publishers

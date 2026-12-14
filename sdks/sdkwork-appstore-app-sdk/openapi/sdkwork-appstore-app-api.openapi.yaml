@@ -2050,6 +2050,8 @@ components:
           description: Per-platform scan/delivery links (appstore_app_platform qrUrl).
           additionalProperties:
             type: string
+        downloadProfile:
+          $ref: '#/components/schemas/ListingDownloadProfile'
         remixable:
           type: boolean
           description: Whether this listing currently offers a remix download. True
@@ -2057,6 +2059,27 @@ components:
             its application to a deploy application with remix enabled, and that deploy
             application's source is READY. Unresolvable availability (no binding,
             deploy unreachable, unset integration) reports false.
+    ListingDownloadProfile:
+      type: object
+      additionalProperties: false
+      description: Operator-owned scan targets of the application download detail
+        page (`/app/{appId}`). Absent when the application publishes no scannable
+        code.
+      properties:
+        mobileAppQrUrl:
+          type: string
+          description: Mobile-app code target (absolute URL).
+        miniprogramQrUrl:
+          type: string
+          description: Mini-program code target (absolute URL).
+        miniprogramPlatformCode:
+          type: string
+          enum:
+          - wechat
+          - alipay
+          - douyin
+          - qq
+          description: Named mini-program platform of `miniprogramQrUrl`.
     ListingResponse:
       allOf:
       - $ref: '#/components/schemas/SdkWorkApiResponse'
@@ -4435,7 +4458,7 @@ components:
       format: int32
       minimum: 40001
       maximum: 79999
-      description: Platform or domain error code per API_SPEC.md 搂15.3.
+      description: Platform or domain error code per API_SPEC.md §15.3.
     FieldError:
       type: object
       additionalProperties: false

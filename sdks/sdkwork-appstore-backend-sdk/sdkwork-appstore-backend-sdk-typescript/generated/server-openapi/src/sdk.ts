@@ -5,6 +5,7 @@ import type { AuthTokenManager } from '@sdkwork/sdk-common';
 import { ModerationApi, createModerationApi } from './api/moderation';
 import { CatalogApi, createCatalogApi } from './api/catalog';
 import { ListingsApi, createListingsApi } from './api/listings';
+import { ApplicationsApi, createApplicationsApi } from './api/applications';
 import { PublishersApi, createPublishersApi } from './api/publishers';
 import { MetricsApi, createMetricsApi } from './api/metrics';
 import { AnalyticsApi, createAnalyticsApi } from './api/analytics';
@@ -18,6 +19,7 @@ export class SdkworkAppstoreBackendClient {
   public readonly moderation: ModerationApi;
   public readonly catalog: CatalogApi;
   public readonly listings: ListingsApi;
+  public readonly applications: ApplicationsApi;
   public readonly publishers: PublishersApi;
   public readonly metrics: MetricsApi;
   public readonly analytics: AnalyticsApi;
@@ -32,6 +34,8 @@ export class SdkworkAppstoreBackendClient {
     this.catalog = createCatalogApi(this.httpClient);
 
     this.listings = createListingsApi(this.httpClient);
+
+    this.applications = createApplicationsApi(this.httpClient);
 
     this.publishers = createPublishersApi(this.httpClient);
 

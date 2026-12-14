@@ -5,7 +5,9 @@ import {
   desktopInstallCodes,
   openDistributionUrl,
   primaryDistributionAction,
+  profileQrTarget,
   resolveDistributionActions,
+  resolveDownloadSurfaces,
   startInstallerDownload,
 } from './distribution.ts';
 
@@ -149,6 +151,98 @@ describe('resolveDistributionActions', () => {
 
   it('returns no actions for platform-less listings', () => {
     expect(resolveDistributionActions({ id: 'a', platforms: [] }, 'windows')).toEqual([]);
+  });
+
+  it('prefers the operator download profile over the seeded platform link', () => {
+    const actions = resolveDistributionActions(
+      {
+        id: 'a',
+        platforms: ['android', 'ios', 'miniprogram-wechat'],
+        platformLinks: { android: 'https://seed.example/android' },
+        downloadProfile: {
+          mobileAppQrUrl: 'https://operator.example/mobile',
+          miniprogramQrUrl: 'https://operator.example/mp',
+          miniprogramPlatformCode: 'wechat',
+        },
+      },
+      null,
+    );
+    const byGroup = new Map(actions.map((action) => [action.group, action]));
+    expect(byGroup.get('android')?.url).toBe('https://operator.example/mobile');
+    expect(byGroup.get('ios')?.url).toBe('https://operator.example/mobile');
+    expect(byGroup.get('miniprogram')?.url).toBe('https://operator.example/mp');
+  });
+});
+
+describe('profileQrTarget', () => {
+  it('maps the mobile and mini-program targets onto their display groups', () => {
+    const app = {
+      downloadProfile: {
+        mobileAppQrUrl: 'https://operator.example/mobile',
+        miniprogramQrUrl: 'https://operator.example/mp',
+      },
+    };
+    expect(profileQrTarget(app, 'android')).toBe('https://operator.example/mobile');
+    expect(profileQrTarget(app, 'harmonyos')).toBe('https://operator.example/mobile');
+    expect(profileQrTarget(app, 'miniprogram')).toBe('https://operator.example/mp');
+    expect(profileQrTarget(app, 'h5Web')).toBeUndefined();
+  });
+
+  it('ignores blank targets and missing profiles', () => {
+    expect(profileQrTarget({ downloadProfile: { mobileAppQrUrl: '   ' } }, 'android')).toBeUndefined();
+    expect(profileQrTarget({}, 'android')).toBeUndefined();
+  });
+});
+
+describe('resolveDownloadSurfaces', () => {
+  it('lists the four delivery surfaces in product-page order', () => {
+    const surfaces = resolveDownloadSurfaces(
+      {
+        id: 'app-1',
+        platforms: ['windows', 'macos', 'h5', 'android', 'miniprogram-wechat'],
+        accessUrl: 'https://app.example/web',
+        platformLinks: { h5: 'https://app.example/h5', android: 'https://seed.example/android' },
+        downloadProfile: {
+          mobileAppQrUrl: 'https://operator.example/mobile',
+          miniprogramQrUrl: 'https://operator.example/mp',
+          miniprogramPlatformCode: 'wechat',
+        },
+      },
+      'windows',
+    );
+    expect(surfaces.map((surface) => surface.kind)).toEqual([
+      'pc',
+      'h5',
+      'mobileApp',
+      'miniprogram',
+    ]);
+    expect(surfaces[0]?.platformCodes).toEqual(['windows', 'macos']);
+    expect(surfaces[1]).toMatchObject({ scan: false, url: 'https://app.example/h5' });
+    expect(surfaces[2]).toMatchObject({ scan: true, url: 'https://operator.example/mobile' });
+    expect(surfaces[3]).toMatchObject({
+      scan: true,
+      url: 'https://operator.example/mp',
+      platformCode: 'wechat',
+    });
+  });
+
+  it('drops a scan surface that resolves no target', () => {
+    const surfaces = resolveDownloadSurfaces({ id: 'app-2', platforms: ['android'] }, null);
+    expect(surfaces).toEqual([]);
+  });
+
+  it('offers the PC surface for a desktop-less web listing with an access URL', () => {
+    const surfaces = resolveDownloadSurfaces(
+      { id: 'app-3', platforms: ['web'], accessUrl: 'https://app.example' },
+      'windows',
+    );
+    expect(surfaces).toEqual([
+      { kind: 'pc', platformCodes: [], scan: false, url: 'https://app.example' },
+    ]);
+  });
+
+  it('returns nothing for platform-less listings', () => {
+    expect(resolveDownloadSurfaces({ id: 'app-4', platforms: [] }, null)).toEqual([]);
   });
 });
 

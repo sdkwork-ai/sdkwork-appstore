@@ -1,7 +1,8 @@
 use crate::mapper;
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext;
 use sdkwork_appstore_listing_service::domain::results::{
-    AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingStatusResult,
+    AdminListListingsResult, AdminRetrieveAppDownloadProfileResult, AdminRetrieveListingResult,
+    AdminUpdateAppDownloadProfileResult, AdminUpdateListingStatusResult,
     AdminUpdateListingVisibilityResult,
 };
 use sdkwork_appstore_listing_service::error::AppstoreServiceError;
@@ -34,6 +35,16 @@ pub const ROUTE_HANDLER_PLANS: &[RouteHandlerPlan] = &[
         operation_id: "appstore.listings.admin.status.update",
         handler_name: "listings_admin_status_update",
         service_method: "admin_update_status",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.applications.downloadProfile.retrieve",
+        handler_name: "applications_download_profile_retrieve",
+        service_method: "admin_retrieve_app_download_profile",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.applications.downloadProfile.update",
+        handler_name: "applications_download_profile_update",
+        service_method: "admin_update_app_download_profile",
     },
 ];
 
@@ -97,4 +108,34 @@ pub async fn listings_admin_status_update<S: ListingOperations>(
         reason_detail,
     );
     service.admin_update_status(context, cmd).await
+}
+
+pub async fn applications_download_profile_retrieve<S: ListingOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    app_id: String,
+) -> Result<AdminRetrieveAppDownloadProfileResult, AppstoreServiceError> {
+    let cmd = mapper::request::map_admin_retrieve_app_download_profile(app_id);
+    service
+        .admin_retrieve_app_download_profile(context, cmd)
+        .await
+}
+
+pub async fn applications_download_profile_update<S: ListingOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    app_id: String,
+    mobile_app_qr_url: Option<String>,
+    miniprogram_qr_url: Option<String>,
+    miniprogram_platform_code: Option<String>,
+) -> Result<AdminUpdateAppDownloadProfileResult, AppstoreServiceError> {
+    let cmd = mapper::request::map_admin_update_app_download_profile(
+        app_id,
+        mobile_app_qr_url,
+        miniprogram_qr_url,
+        miniprogram_platform_code,
+    );
+    service
+        .admin_update_app_download_profile(context, cmd)
+        .await
 }

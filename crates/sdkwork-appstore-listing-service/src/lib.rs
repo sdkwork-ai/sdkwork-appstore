@@ -8,7 +8,8 @@ pub mod service;
 
 pub use context::AppstoreRequestContext;
 pub use domain::commands::{
-    AdminListListingsRequest, AdminRetrieveListingRequest, AdminUpdateListingStatusRequest,
+    AdminListListingsRequest, AdminRetrieveAppDownloadProfileRequest, AdminRetrieveListingRequest,
+    AdminUpdateAppDownloadProfileRequest, AdminUpdateListingStatusRequest,
     AdminUpdateListingVisibilityRequest, AttachListingMediaRequest, BindListingCategoriesRequest,
     CreateListingRequest, CreateListingSubmissionRequest, ListListingMediaRequest,
     ListListingReleasesRequest, ListPublisherListingsRequest, ListingOperationRequest,
@@ -16,13 +17,14 @@ pub use domain::commands::{
     UpdateListingRequest, UpdateRegionalAvailabilityRequest, UpsertListingLocalizationRequest,
 };
 pub use domain::models::{
-    AdminListingCategory, AdminListingEnrichment, AdminListingRecord, Listing,
+    AdminListingCategory, AdminListingEnrichment, AdminListingRecord, AppDownloadProfile, Listing,
     ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingStatus,
     ListingSubmission, ListingType, MediaRole, PricingModel, RegionalAvailability, ReviewStatus,
     StorefrontVisibility, SubmissionStatus, SubmissionType,
 };
 pub use domain::results::{
-    AdminListListingsResult, AdminRetrieveListingResult, AdminUpdateListingStatusResult,
+    AdminListListingsResult, AdminRetrieveAppDownloadProfileResult, AdminRetrieveListingResult,
+    AdminUpdateAppDownloadProfileResult, AdminUpdateListingStatusResult,
     AdminUpdateListingVisibilityResult, AttachListingMediaResult, BindListingCategoriesResult,
     CreateListingResult, CreateListingSubmissionResult, ListListingMediaResult,
     ListListingReleasesResult, ListPublisherListingsResult, ListingOperationResult,

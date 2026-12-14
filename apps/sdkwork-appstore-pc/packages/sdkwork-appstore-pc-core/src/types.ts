@@ -80,6 +80,12 @@ export interface AppItem {
   artifacts?: ListingArtifact[];
   /** Per-platform scan/delivery links (platform code -> URL), preferred by QR actions. */
   platformLinks?: Record<string, string>;
+  /**
+   * Operator-owned scan targets of the download detail page. A mobile-app code
+   * and a mini-program code are set in the CloudRouter App Center and outrank
+   * the seeded per-platform links, so an operator change is visible here.
+   */
+  downloadProfile?: AppDownloadProfile;
   whatsNew?: { version: string; date: string; notes: string };
   screenshots: string[];
   icon: string; // Lucide icon name or emoji
@@ -93,6 +99,16 @@ export interface AppItem {
   privacyNotLinked?: string[];
   seller?: string;
   language?: string;
+}
+
+/** Operator-owned scan targets of the application download detail page. */
+export interface AppDownloadProfile {
+  /** Scan target of the mobile-app code. */
+  mobileAppQrUrl?: string;
+  /** Scan target of the mini-program code. */
+  miniprogramQrUrl?: string;
+  /** Named mini-program platform (`wechat`, `alipay`, `douyin`, `qq`). */
+  miniprogramPlatformCode?: string;
 }
 
 export interface Review {

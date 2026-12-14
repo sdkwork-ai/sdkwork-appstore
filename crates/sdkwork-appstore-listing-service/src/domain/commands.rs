@@ -774,3 +774,44 @@ impl RatingUpdateRequest {
         }
     }
 }
+
+/// Read the operator download profile of one application.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminRetrieveAppDownloadProfileRequest {
+    /// `appstore_application.id` of the application whose profile is read.
+    pub app_id: String,
+}
+
+impl AdminRetrieveAppDownloadProfileRequest {
+    pub fn new(app_id: impl Into<String>) -> Self {
+        Self {
+            app_id: app_id.into(),
+        }
+    }
+}
+
+/// Replace the operator download profile of one application.
+///
+/// A `None` or blank target clears that code from the storefront. The update is
+/// a full replace, so the caller always sends the complete desired state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminUpdateAppDownloadProfileRequest {
+    /// `appstore_application.id` of the application whose profile is written.
+    pub app_id: String,
+    pub mobile_app_qr_url: Option<String>,
+    pub miniprogram_qr_url: Option<String>,
+    pub miniprogram_platform_code: Option<String>,
+}
+
+impl AdminUpdateAppDownloadProfileRequest {
+    pub fn new(app_id: impl Into<String>) -> Self {
+        Self {
+            app_id: app_id.into(),
+            mobile_app_qr_url: None,
+            miniprogram_qr_url: None,
+            miniprogram_platform_code: None,
+        }
+    }
+}

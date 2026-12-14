@@ -12,6 +12,7 @@
  */
 
 import type { AppItem } from './types';
+import { appDetailPath } from './detailUrl';
 import {
   platformGroupsForCodes,
   resolveAppPlatformGroup,
@@ -99,9 +100,37 @@ function firstCodeForGroup(
  */
 function listingFallbackUrl(appId: string): string {
   if (typeof window === 'undefined' || !window.location) {
-    return `/app/${appId}`;
+    return appDetailPath(appId);
   }
-  return `${window.location.origin}/app/${encodeURIComponent(appId)}`;
+  return `${window.location.origin}${appDetailPath(appId)}`;
+}
+
+/**
+ * Operator-configured scan target of a display group.
+ *
+ * The CloudRouter App Center owns one mobile-app and one mini-program target per
+ * application. Both outrank the seeded per-platform link, so an operator change
+ * takes effect on the next storefront read without a re-seed.
+ * @param app - listing item carrying the operator download profile.
+ * @param group - display group whose QR target is requested.
+ * @returns the operator target, or undefined when the group has none.
+ */
+export function profileQrTarget(
+  app: Pick<AppItem, 'downloadProfile'>,
+  group: AppPlatformGroupKey,
+): string | undefined {
+  const profile = app.downloadProfile;
+  if (!profile) {
+    return undefined;
+  }
+  const candidate =
+    group === 'miniprogram'
+      ? profile.miniprogramQrUrl
+      : group === 'android' || group === 'ios' || group === 'harmonyos'
+        ? profile.mobileAppQrUrl
+        : undefined;
+  const target = candidate?.trim();
+  return target ? target : undefined;
 }
 
 /**
@@ -121,7 +150,7 @@ function listingFallbackUrl(appId: string): string {
  * @returns every action of every supported distribution group.
  */
 export function resolveDistributionActions(
-  app: Pick<AppItem, 'platforms' | 'accessUrl' | 'platformLinks' | 'id'>,
+  app: Pick<AppItem, 'platforms' | 'accessUrl' | 'platformLinks' | 'downloadProfile' | 'id'>,
   detectedOs?: DesktopOs | null,
 ): DistributionAction[] {
   const groups = platformGroupsForCodes(app.platforms);
@@ -153,7 +182,9 @@ export function resolveDistributionActions(
       continue;
     }
     const code = firstCodeForGroup(app.platforms ?? [], group);
-    const qrUrl = (code && app.platformLinks?.[code]) || app.accessUrl;
+    const qrUrl =
+      profileQrTarget(app, group) ??
+      ((code && app.platformLinks?.[code]) || app.accessUrl);
     actions.push({
       group,
       kind: 'qr',
@@ -167,13 +198,125 @@ export function resolveDistributionActions(
 /** Primary-action priority on the PC storefront: instant open, then install, then QR. */
 const PRIMARY_PRIORITY: readonly DistributionActionKind[] = ['open', 'install', 'qr'];
 
+/** One entry of the download detail panel. */
+export type DownloadSurfaceKind = 'pc' | 'h5' | 'mobileApp' | 'miniprogram';
+
+/** One delivery surface of an application, resolved for the download panel. */
+export interface DownloadSurface {
+  kind: DownloadSurfaceKind;
+  /**
+   * Target the surface opens (open-in-window surfaces) or encodes into a code
+   * (scan surfaces). Absent only for the PC installer surface, which is served
+   * by the published build matrix instead of one URL.
+   */
+  url?: string;
+  /** Desktop platform codes the PC surface installs (empty when URL-only). */
+  platformCodes: DesktopOs[];
+  /** Whether the surface is reached by scanning rather than clicking. */
+  scan: boolean;
+  /** Named mini-program platform of the mini-program surface. */
+  platformCode?: string;
+}
+
+/** First raw mobile platform code the listing ships, in canonical order. */
+function firstMobileCode(platforms: readonly string[]): string | undefined {
+  const order = ['android', 'ios', 'ipados', 'harmonyos'];
+  for (const code of order) {
+    if (platforms.some((raw) => raw.trim().toLowerCase() === code)) {
+      return code;
+    }
+  }
+  return undefined;
+}
+
+/** First raw mini-program platform code the listing ships, in sorted order. */
+function firstMiniprogramCode(platforms: readonly string[]): string | undefined {
+  return platforms
+    .map((raw) => raw.trim().toLowerCase())
+    .filter((code) => code.startsWith('miniprogram-'))
+    .sort()[0];
+}
+
+/**
+ * Resolve the delivery surfaces the download detail panel renders.
+ *
+ * Order is the product-page order: PC, H5, mobile app, mini program. Only
+ * surfaces the listing actually ships are returned, and a scan surface with no
+ * resolvable target is dropped because a code that encodes nothing is worse
+ * than no entry. The mobile-app and mini-program targets prefer the operator
+ * download profile over the seeded per-platform links.
+ * @param app - listing item (platform codes, URLs, operator profile).
+ * @param detectedOs - host desktop OS for PC installer ordering; detected on demand.
+ * @returns every resolvable delivery surface in display order.
+ */
+export function resolveDownloadSurfaces(
+  app: Pick<AppItem, 'platforms' | 'accessUrl' | 'platformLinks' | 'downloadProfile' | 'id'>,
+  detectedOs?: DesktopOs | null,
+): DownloadSurface[] {
+  const platforms = app.platforms ?? [];
+  const groups = platformGroupsForCodes(platforms);
+  if (groups.length === 0) {
+    return [];
+  }
+  const os = detectedOs === undefined ? detectDesktopOs() : detectedOs;
+  const surfaces: DownloadSurface[] = [];
+
+  if (groups.includes('pcDesktop') || groups.includes('pcWeb')) {
+    surfaces.push({
+      kind: 'pc',
+      platformCodes: desktopInstallCodes(platforms, os),
+      scan: false,
+      ...(groups.includes('pcWeb') && app.accessUrl ? { url: app.accessUrl } : {}),
+    });
+  }
+
+  if (groups.includes('h5Web')) {
+    const code = firstCodeForGroup(platforms, 'h5Web');
+    const url = (code && app.platformLinks?.[code]) || app.accessUrl;
+    if (url) {
+      surfaces.push({ kind: 'h5', platformCodes: [], scan: false, url });
+    }
+  }
+
+  const mobileGroups: AppPlatformGroupKey[] = ['android', 'ios', 'harmonyos'];
+  const shippedMobile = mobileGroups.filter((group) => groups.includes(group));
+  if (shippedMobile.length > 0) {
+    const code = firstMobileCode(platforms);
+    const url =
+      profileQrTarget(app, shippedMobile[0]) ??
+      ((code && app.platformLinks?.[code]) || app.accessUrl);
+    if (url) {
+      surfaces.push({ kind: 'mobileApp', platformCodes: [], scan: true, url });
+    }
+  }
+
+  if (groups.includes('miniprogram')) {
+    const code = firstMiniprogramCode(platforms);
+    const url =
+      profileQrTarget(app, 'miniprogram') ??
+      ((code && app.platformLinks?.[code]) || app.accessUrl);
+    if (url) {
+      const platformCode = app.downloadProfile?.miniprogramPlatformCode?.trim();
+      surfaces.push({
+        kind: 'miniprogram',
+        platformCodes: [],
+        scan: true,
+        url,
+        ...(platformCode ? { platformCode } : {}),
+      });
+    }
+  }
+
+  return surfaces;
+}
+
 /**
  * Pick the action the primary card/detail button carries.
  * @param app - listing item (platform codes + access URL).
  * @returns the highest-priority action, or undefined for platform-less listings.
  */
 export function primaryDistributionAction(
-  app: Pick<AppItem, 'platforms' | 'accessUrl' | 'platformLinks' | 'id'>,
+  app: Pick<AppItem, 'platforms' | 'accessUrl' | 'platformLinks' | 'downloadProfile' | 'id'>,
 ): DistributionAction | undefined {
   const actions = resolveDistributionActions(app);
   if (actions.length === 0) {

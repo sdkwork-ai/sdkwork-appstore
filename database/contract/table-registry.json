@@ -363,6 +363,12 @@
       "lifecycle_status": "active"
     },
     {
+      "table_name": "appstore_application_download_profile",
+      "owner": "appstore-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
       "table_name": "appstore_application_platform_release",
       "owner": "appstore-platform",
       "compliance_level": "L2",

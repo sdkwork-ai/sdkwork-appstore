@@ -39,6 +39,38 @@ export const appDetail = {
     download: 'Download',
     pending: 'Not published yet'
   },
+  downloadPanel: {
+    title: 'Downloads & delivery',
+    subtitle: 'Get this app for PC, H5, mobile app, or mini program',
+    open: 'Open link',
+    copyLink: 'Copy link',
+    copyShareLink: 'Copy page link',
+    copied: 'Copied',
+    copyFailed: 'Copy failed — copy it manually',
+    pc: {
+      title: 'PC version',
+      description: 'Windows, macOS, and Linux installers, plus the desktop web address',
+      accessLabel: 'PC access address'
+    },
+    h5: {
+      title: 'H5 version',
+      description: 'Use it in the browser, or scan to open it on a phone'
+    },
+    mobileApp: {
+      title: 'Mobile app',
+      description: 'Scan to install or open the mobile app on a phone'
+    },
+    miniprogram: {
+      title: 'Mini program',
+      description: 'Scan to open this app as a mini program',
+      platformNames: {
+        wechat: 'WeChat Mini Program',
+        alipay: 'Alipay Mini Program',
+        douyin: 'Douyin Mini Program',
+        qq: 'QQ Mini Program'
+      }
+    }
+  },
   notFound: 'App Not Found',
   goBack: 'Go Back',
   stats: {

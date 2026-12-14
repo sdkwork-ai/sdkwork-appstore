@@ -11,7 +11,7 @@ import { AppWhatsNew } from '../components/app-detail/AppWhatsNew';
 import { AppReviews } from '../components/app-detail/AppReviews';
 import { AppVerticalEvaluation } from '../components/app-detail/AppVerticalEvaluation';
 import { AppInfo } from '../components/app-detail/AppInfo';
-import { AppDownloads } from '../components/app-detail/AppDownloads';
+import { AppDownloadPanel } from '../components/app-detail/AppDownloadPanel';
 import { AppInAppPurchases } from '../components/app-detail/AppInAppPurchases';
 import { AppPrivacy } from '../components/app-detail/AppPrivacy';
 import { AppMoreByDeveloper } from '../components/app-detail/AppMoreByDeveloper';
@@ -124,8 +124,8 @@ export default function AppDetail() {
           reviews={reviews}
         />
 
-        {/* Every published build: other platforms and CPU architectures. */}
-        <AppDownloads app={app} />
+        {/* Every delivery surface: PC builds, H5, mobile app, mini program. */}
+        <AppDownloadPanel app={app} />
 
         {/* Information Table */}
         <AppInfo app={app} />
@@ -149,4 +149,3 @@ export default function AppDetail() {
     </div>
   );
 }
-

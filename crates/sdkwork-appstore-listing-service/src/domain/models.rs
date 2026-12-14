@@ -491,3 +491,31 @@ pub struct ListingRating {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
+
+/// Operator-owned scan/delivery targets of one application.
+///
+/// The storefront download detail page (`/app/{appId}`) presents the
+/// application delivery surfaces. The PC and H5 entries resolve from the
+/// per-platform release matrix; the two code targets are operator input and
+/// live here, one aggregate per application. `app_id` is the only coupling to
+/// the catalog, so publishing and releases never depend on this row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct AppDownloadProfile {
+    pub id: String,
+    pub tenant_id: String,
+    pub organization_id: String,
+    pub app_id: String,
+    /// Scan target of the mobile-app code; empty when no code is published.
+    pub mobile_app_qr_url: Option<String>,
+    /// Scan target of the mini-program code; empty when no code is published.
+    pub miniprogram_qr_url: Option<String>,
+    /// Mini-program platform token (`wechat`, `alipay`, `douyin`, `qq`) when named.
+    pub miniprogram_platform_code: Option<String>,
+    /// Operator subject of the last write.
+    pub updated_by: Option<String>,
+    pub version: i32,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}

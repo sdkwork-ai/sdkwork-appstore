@@ -159,6 +159,8 @@ Prefix lock:
 | `appstore.listings.admin.retrieve` | GET | `/backend/v3/api/listings/{listingId}` | `appstore.listings.admin.read` |
 | `appstore.listings.admin.visibility.update` | PATCH | `/backend/v3/api/listings/{listingId}/visibility` | `appstore.listings.admin` |
 | `appstore.listings.admin.status.update` | PATCH | `/backend/v3/api/listings/{listingId}/status` | `appstore.listings.admin` |
+| `appstore.applications.downloadProfile.retrieve` | GET | `/backend/v3/api/applications/{appId}/download_profile` | `appstore.listings.admin` |
+| `appstore.applications.downloadProfile.update` | PUT | `/backend/v3/api/applications/{appId}/download_profile` | `appstore.listings.admin` |
 | `appstore.publishers.admin.list` | GET | `/backend/v3/api/publishers` | `appstore.publishers.admin` |
 | `appstore.publishers.admin.verify` | POST | `/backend/v3/api/publishers/{publisherId}/verify` | `appstore.publishers.admin` |
 | `appstore.metrics.listings.retrieve` | GET | `/backend/v3/api/metrics/listings/{listingId}` | `appstore.metrics.read` |

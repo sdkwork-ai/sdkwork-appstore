@@ -1,11 +1,14 @@
 use crate::handlers::{
+    applications_download_profile_retrieve, applications_download_profile_update,
     listings_admin_list, listings_admin_retrieve, listings_admin_status_update,
     listings_admin_visibility_update,
 };
-use crate::mapper::response::{map_admin_listing_items, AdminListingResponse};
+use crate::mapper::response::{
+    map_admin_listing_items, AdminListingResponse, AppDownloadProfileResponse,
+};
 use axum::extract::{Extension, Json, Path, Query, State};
 use axum::response::Response;
-use axum::routing::{get, patch, post};
+use axum::routing::{get, patch};
 use axum::Router;
 use sdkwork_web_core::WebRequestContext;
 
@@ -40,6 +43,17 @@ struct AdminStatusUpdateBody {
     reason_detail: Option<String>,
 }
 
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AppDownloadProfileUpdateBody {
+    #[serde(default)]
+    mobile_app_qr_url: Option<String>,
+    #[serde(default)]
+    miniprogram_qr_url: Option<String>,
+    #[serde(default)]
+    miniprogram_platform_code: Option<String>,
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/backend/v3/api/listings", get(admin_listings_list))
@@ -54,6 +68,10 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/backend/v3/api/listings/{listingId}/status",
             patch(admin_listing_status_update),
+        )
+        .route(
+            "/backend/v3/api/applications/{appId}/download_profile",
+            get(application_download_profile_retrieve).put(application_download_profile_update),
         )
 }
 
@@ -148,6 +166,58 @@ async fn admin_listing_status_update(
     .await
     {
         Ok(result) => ok_item(context.as_ref(), result.listing),
+        Err(error) => map_listing_error(context.as_ref(), error),
+    }
+}
+
+async fn application_download_profile_retrieve(
+    State(state): State<AppState>,
+    Path(app_id): Path<String>,
+    context: Option<Extension<WebRequestContext>>,
+) -> Response {
+    let ctx = match to_listing_context(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match applications_download_profile_retrieve(&state.listing_service, &ctx, app_id.clone()).await
+    {
+        Ok(result) => ok_item(
+            context.as_ref(),
+            Some(
+                result
+                    .profile
+                    .map(AppDownloadProfileResponse::from)
+                    .unwrap_or_else(|| AppDownloadProfileResponse::empty(app_id)),
+            ),
+        ),
+        Err(error) => map_listing_error(context.as_ref(), error),
+    }
+}
+
+async fn application_download_profile_update(
+    State(state): State<AppState>,
+    Path(app_id): Path<String>,
+    context: Option<Extension<WebRequestContext>>,
+    Json(body): Json<AppDownloadProfileUpdateBody>,
+) -> Response {
+    let ctx = match to_listing_context(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match applications_download_profile_update(
+        &state.listing_service,
+        &ctx,
+        app_id,
+        body.mobile_app_qr_url,
+        body.miniprogram_qr_url,
+        body.miniprogram_platform_code,
+    )
+    .await
+    {
+        Ok(result) => ok_item(
+            context.as_ref(),
+            Some(AppDownloadProfileResponse::from(result.profile)),
+        ),
         Err(error) => map_listing_error(context.as_ref(), error),
     }
 }

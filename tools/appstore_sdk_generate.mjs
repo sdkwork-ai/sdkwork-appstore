@@ -35,7 +35,7 @@ const targets = [
       generationInputSpec: 'openapi/sdkwork-appstore-backend-api.sdkgen.yaml',
       standardProfile: 'sdkwork-v3',
       apiPrefix: '/backend/v3/api',
-      ownerOnlyOperationCount: 42,
+      ownerOnlyOperationCount: 44,
     },
   },
   {

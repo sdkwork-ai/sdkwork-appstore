@@ -17,6 +17,7 @@ tags:
 - name: moderation
 - name: catalog
 - name: listings
+- name: applications
 - name: publishers
 - name: metrics
 - name: market
@@ -444,10 +445,10 @@ paths:
         AccessToken: []
       summary: List listings for operators
       description: Operator inventory page. Each item carries the raw listing fields
-        plus the display projection an operator table renders: displayName (listing
-        localization in its default locale, falling back to the app name),
-        iconMediaResourceId (the listing icon media reference, when uploaded), and
-        categories (categoryId, categoryCode, displayName, isPrimary).
+        plus the display projection an operator table renders the displayName (listing
+        localization in its default locale, falling back to the app name), iconMediaResourceId
+        (the listing icon media reference, when uploaded), and categories (categoryId,
+        categoryCode, displayName, isPrimary).
       parameters:
       - name: q
         in: query
@@ -486,8 +487,8 @@ paths:
       - AuthToken: []
         AccessToken: []
       summary: Retrieve listing for operators
-      description: One operator inventory row, including displayName,
-        iconMediaResourceId, and categories.
+      description: One operator inventory row, including displayName, iconMediaResourceId,
+        and categories.
       parameters:
       - $ref: '#/components/parameters/ListingId'
       responses:
@@ -564,6 +565,83 @@ paths:
                 $ref: '#/components/schemas/ProblemDetail'
         '409':
           description: Listing state does not allow the transition
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      x-sdkwork-idempotent: true
+  /backend/v3/api/applications/{appId}/download_profile:
+    get:
+      tags:
+      - applications
+      operationId: appstore.applications.downloadProfile.retrieve
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Retrieve the operator download profile of an application
+      description: Returns the two operator-owned scan targets of the application
+        download detail page (`/app/{appId}`) — the mobile-app code and the mini-program
+        code — plus the mini-program platform token. An application that has no stored
+        profile returns an empty profile (`version` 0, no targets) instead of a null
+        item.
+      parameters:
+      - $ref: '#/components/parameters/AppId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppDownloadProfileResponse'
+        '404':
+          description: Application not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+    put:
+      tags:
+      - applications
+      operationId: appstore.applications.downloadProfile.update
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Replace the operator download profile of an application
+      description: Replaces both scan targets and the mini-program platform token
+        atomically. The request is the complete desired state; an empty string clears
+        that target. Targets must be absolute http(s) URLs because the storefront
+        renders them as scannable codes. The write bumps the profile version and records
+        the acting operator.
+      parameters:
+      - $ref: '#/components/parameters/AppId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppDownloadProfileUpdateRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppDownloadProfileResponse'
+        '400':
+          description: Invalid scan target or mini-program platform
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '403':
+          description: Operator scope is required
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Application not found
           content:
             application/problem+json:
               schema:
@@ -1284,6 +1362,14 @@ components:
       required: true
       schema:
         type: string
+    AppId:
+      name: appId
+      in: path
+      required: true
+      description: Store application identity (`appstore_application.id`).
+      schema:
+        type: string
+        minLength: 1
   schemas:
     ModerationDecisionCreateRequest:
       type: object
@@ -2038,7 +2124,7 @@ components:
       format: int32
       minimum: 40001
       maximum: 79999
-      description: Platform or domain error code per API_SPEC.md 搂15.3.
+      description: Platform or domain error code per API_SPEC.md §15.3.
     ProblemDetail:
       type: object
       additionalProperties: true
@@ -2132,3 +2218,82 @@ components:
         properties:
           data:
             $ref: '#/components/schemas/SdkWorkCommandData'
+    AppDownloadProfile:
+      type: object
+      additionalProperties: false
+      required:
+      - appId
+      - version
+      properties:
+        appId:
+          type: string
+          description: Store application identity (`appstore_application.id`).
+        mobileAppQrUrl:
+          type: string
+          description: Absolute http(s) scan target of the mobile-app code. Absent
+            when the application publishes no mobile-app code.
+        miniprogramQrUrl:
+          type: string
+          description: Absolute http(s) scan target of the mini-program code. Absent
+            when the application publishes no mini-program code.
+        miniprogramPlatformCode:
+          type: string
+          enum:
+          - wechat
+          - alipay
+          - douyin
+          - qq
+          description: Named mini-program platform of `miniprogramQrUrl`.
+        updatedBy:
+          type: string
+          description: Operator subject of the last write.
+        version:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Optimistic concurrency token; 0 means never written.
+        updatedAt:
+          type: string
+          format: date-time
+          description: Timestamp of the last operator write.
+    AppDownloadProfileUpdateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - mobileAppQrUrl
+      - miniprogramQrUrl
+      - miniprogramPlatformCode
+      properties:
+        mobileAppQrUrl:
+          type: string
+          description: Mobile-app scan target, absolute http(s). Empty clears it.
+          maxLength: 2048
+        miniprogramQrUrl:
+          type: string
+          description: Mini-program scan target, absolute http(s). Empty clears it.
+          maxLength: 2048
+        miniprogramPlatformCode:
+          type: string
+          enum:
+          - ''
+          - wechat
+          - alipay
+          - douyin
+          - qq
+          description: Mini-program platform token; empty when unnamed or when `miniprogramQrUrl`
+            is empty.
+    AppDownloadProfileResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - item
+            properties:
+              item:
+                $ref: '#/components/schemas/AppDownloadProfile'

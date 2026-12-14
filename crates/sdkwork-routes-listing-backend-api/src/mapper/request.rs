@@ -1,5 +1,6 @@
 use sdkwork_appstore_listing_service::domain::commands::{
-    AdminListListingsRequest, AdminRetrieveListingRequest, AdminUpdateListingStatusRequest,
+    AdminListListingsRequest, AdminRetrieveAppDownloadProfileRequest, AdminRetrieveListingRequest,
+    AdminUpdateAppDownloadProfileRequest, AdminUpdateListingStatusRequest,
     AdminUpdateListingVisibilityRequest,
 };
 
@@ -52,4 +53,23 @@ pub fn map_admin_update_listing_status(
 ) -> AdminUpdateListingStatusRequest {
     AdminUpdateListingStatusRequest::new(listing_id, listing_status)
         .with_reason(reason_code, reason_detail)
+}
+
+pub fn map_admin_retrieve_app_download_profile(
+    app_id: String,
+) -> AdminRetrieveAppDownloadProfileRequest {
+    AdminRetrieveAppDownloadProfileRequest::new(app_id)
+}
+
+pub fn map_admin_update_app_download_profile(
+    app_id: String,
+    mobile_app_qr_url: Option<String>,
+    miniprogram_qr_url: Option<String>,
+    miniprogram_platform_code: Option<String>,
+) -> AdminUpdateAppDownloadProfileRequest {
+    let mut request = AdminUpdateAppDownloadProfileRequest::new(app_id);
+    request.mobile_app_qr_url = mobile_app_qr_url;
+    request.miniprogram_qr_url = miniprogram_qr_url;
+    request.miniprogram_platform_code = miniprogram_platform_code;
+    request
 }

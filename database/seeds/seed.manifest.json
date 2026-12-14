@@ -72,6 +72,7 @@
         "common/018_app_distribution_identity.sql",
         "common/010_download_capabilities.sql",
         "common/013_app_platform_delivery.sql",
+        "common/020_app_download_profiles.sql",
         "001_bootstrap.sql"
       ],
       "locales": {

@@ -21,6 +21,14 @@ const OS_ICON: Record<DesktopOs, LucideIcon> = {
 
 interface AppDownloadsProps {
   app: AppItem
+  /**
+   * Render the build matrix without its own page section heading.
+   *
+   * The download detail panel already names the PC surface, so the matrix is
+   * embedded as that surface's content instead of appearing as a second
+   * page-level section with a duplicate title.
+   */
+  embedded?: boolean
 }
 
 /**
@@ -33,7 +41,7 @@ interface AppDownloadsProps {
  * install flow; the rest start a plain file download and never enter this
  * machine's installed library.
  */
-export function AppDownloads({ app }: AppDownloadsProps) {
+export function AppDownloads({ app, embedded = false }: AppDownloadsProps) {
   const { t } = useTranslation()
   const { host, installApp, downloadBuild, isInstalled, downloadingArtifactId } = useInstall()
   const plan = resolveInstallPlan(app, host)
@@ -67,13 +75,8 @@ export function AppDownloads({ app }: AppDownloadsProps) {
     return null
   }
 
-  return (
-    <div className="mt-10 border-t border-store-line-soft pt-8">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-2xl font-bold text-store-ink">{t('appDetail.downloads.title')}</h3>
-        <p className="text-xs text-store-ink-faint">{t('appDetail.downloads.subtitle')}</p>
-      </div>
-      <div className="overflow-hidden rounded-store-card border border-store-line">
+  const buildRows = (
+    <div className="overflow-hidden rounded-store-card border border-store-line">
         {plan.variants.map((variant, index) => {
           const Icon = OS_ICON[variant.platform]
           const architecture = archLabel(variant)
@@ -143,7 +146,20 @@ export function AppDownloads({ app }: AppDownloadsProps) {
             </div>
           )
         })}
+    </div>
+  )
+
+  if (embedded) {
+    return buildRows
+  }
+
+  return (
+    <div className="mt-10 border-t border-store-line-soft pt-8">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-2xl font-bold text-store-ink">{t('appDetail.downloads.title')}</h3>
+        <p className="text-xs text-store-ink-faint">{t('appDetail.downloads.subtitle')}</p>
       </div>
+      {buildRows}
     </div>
   )
 }
