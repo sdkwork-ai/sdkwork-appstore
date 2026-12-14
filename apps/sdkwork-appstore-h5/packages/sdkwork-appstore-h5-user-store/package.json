@@ -18,7 +18,6 @@
   "dependencies": {
     "@sdkwork/appstore-h5-core": "workspace:*",
     "@sdkwork/appstore-h5-commons": "workspace:*",
-    "react": "catalog:",
     "react-router-dom": "catalog:"
   },
   "peerDependencies": {

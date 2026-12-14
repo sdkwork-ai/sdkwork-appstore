@@ -7,8 +7,7 @@
   "types": "src/index.ts",
   "dependencies": {
     "@sdkwork/utils": "workspace:*",
-    "clsx": "catalog:",
-    "react": "catalog:"
+    "clsx": "catalog:"
   },
   "exports": {
     ".": {
@@ -20,5 +19,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

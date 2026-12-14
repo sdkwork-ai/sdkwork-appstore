@@ -11,8 +11,6 @@
     "@sdkwork/drive-mobile-react-upload-image": "workspace:*",
     "@sdkwork/drive-upload-image-core": "workspace:*",
     "lucide-react": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
     "react-router-dom": "catalog:"
   },
   "exports": {
@@ -25,5 +23,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }
