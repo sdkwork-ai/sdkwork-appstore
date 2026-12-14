@@ -1,0 +1,412 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.oem.surface-config-set",
+  "oem": {
+    "key": "birdcoder",
+    "domain": "birdcoder.com",
+    "bindingSha256": "62464df2339211381addc8fc2eb7caf73bf6aedd9cda3e242dd2599e22cf0428",
+    "bindingPath": "etc/oem/birdcoder/oem.json"
+  },
+  "files": [
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.cloud.demo.json",
+      "format": "flutter",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "flutter-android",
+      "sha256": "8f65806707880d0482b64175e91d70a25e029418e80b0e5205bb4e294563fc6e",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.cloud.development.json",
+      "format": "flutter",
+      "profileId": "cloud.development",
+      "runtimeTarget": "flutter-android",
+      "sha256": "4dac3454b71da400327d7bd88c71b7732a6b74a602784a1e8a3af5347f595a42",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.cloud.production.json",
+      "format": "flutter",
+      "profileId": "cloud.production",
+      "runtimeTarget": "flutter-android",
+      "sha256": "e2415e8857b86d4cfb7b176fbbc79e815ae9fc3fe27244ee3a8bd93c069b69b7",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.cloud.staging.json",
+      "format": "flutter",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "flutter-android",
+      "sha256": "14f307d2c9c1e2f5d3d4123ff216e49e6e24367677ac39a28780ca9a7dca0174",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.cloud.test.json",
+      "format": "flutter",
+      "profileId": "cloud.test",
+      "runtimeTarget": "flutter-android",
+      "sha256": "dce70ae7591dc204e590dbbd07a6eed88767908337062845f66572cfff4aece8",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.standalone.demo.json",
+      "format": "flutter",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "flutter-android",
+      "sha256": "24234221995202571e0faf025b440da7d4de477f0d40f8111de3d08c90fcb296",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.standalone.development.json",
+      "format": "flutter",
+      "profileId": "standalone.development",
+      "runtimeTarget": "flutter-android",
+      "sha256": "993f462d83512128462c5a362c7eff454ba423c350e19aad7dca75baea85bf66",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.standalone.production.json",
+      "format": "flutter",
+      "profileId": "standalone.production",
+      "runtimeTarget": "flutter-android",
+      "sha256": "d3b421df5d775ab9eeba4ca7ac26e40f965165204a521e484d62866460bcc822",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.standalone.staging.json",
+      "format": "flutter",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "flutter-android",
+      "sha256": "494f7c131931a040aad6e912ab60a2bf265cf796e5aab55a47bff9186285bf16",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-flutter-mobile.standalone.test.json",
+      "format": "flutter",
+      "profileId": "standalone.test",
+      "runtimeTarget": "flutter-android",
+      "sha256": "136c5e62f0674bcdf9a7108878f72ef4303b0db1a15e3a199115da3638d75a34",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.cloud.demo.env",
+      "format": "vite",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "browser",
+      "sha256": "d411ae13bbb9afd9b72b75be56d5e12dab129d44751bc949746069e24f91feec",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.cloud.development.env",
+      "format": "vite",
+      "profileId": "cloud.development",
+      "runtimeTarget": "browser",
+      "sha256": "83dc62296fd3db4da744caba068345e8640fffee9d2edc4364f54e2393246435",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.cloud.production.env",
+      "format": "vite",
+      "profileId": "cloud.production",
+      "runtimeTarget": "browser",
+      "sha256": "45a87eaee53fc5f8c2bde8192f9356ac60249a0d111b1ae5955c2a85a302c590",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.cloud.staging.env",
+      "format": "vite",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "browser",
+      "sha256": "7fe9182982bfe3ccef6a74cc3978ec20df128af510c0c267fc4076ffeee642c3",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.cloud.test.env",
+      "format": "vite",
+      "profileId": "cloud.test",
+      "runtimeTarget": "browser",
+      "sha256": "76126e23031d136a684b05044d4ab6f8c2d3d5feebb70b166177d997619580b2",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.standalone.demo.env",
+      "format": "vite",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "browser",
+      "sha256": "4ec162a1365af7fe76ad67ce79589e72bcb7a6f15ffb612050f78f356aa9e3bb",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.standalone.development.env",
+      "format": "vite",
+      "profileId": "standalone.development",
+      "runtimeTarget": "browser",
+      "sha256": "f69cd8f31c61f783f6232823fade6927434359fb87c3aec939d6b67b6a184045",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.standalone.production.env",
+      "format": "vite",
+      "profileId": "standalone.production",
+      "runtimeTarget": "browser",
+      "sha256": "a122c94ed28b547c976e725af7995bfabac9968ebd897b3e4d24c0c0e090d64a",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.standalone.staging.env",
+      "format": "vite",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "browser",
+      "sha256": "a3a7aa4aba0d0e6a4f989324147b17afb02000abce8518549bee810ced7350c5",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-h5.standalone.test.env",
+      "format": "vite",
+      "profileId": "standalone.test",
+      "runtimeTarget": "browser",
+      "sha256": "7498c154d501b3fe7300b0367ff042a905c22acd96b06506cbb422c37219a094",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.cloud.demo.json",
+      "format": "harmony-native",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "harmony-native",
+      "sha256": "5bb908226a15c2115dad272fe0a096a883c36c3e567bec30d6038998e87b1b2a",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.cloud.development.json",
+      "format": "harmony-native",
+      "profileId": "cloud.development",
+      "runtimeTarget": "harmony-native",
+      "sha256": "646732b428e0e3bcd4ee02f6f4b59ed217be648aec9c157728abb42ad6bf7492",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.cloud.production.json",
+      "format": "harmony-native",
+      "profileId": "cloud.production",
+      "runtimeTarget": "harmony-native",
+      "sha256": "2dd20d940f60dcea4c1f2a9eff587feb23fae3ad8908c8dbd95ab136fb0c88d9",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.cloud.staging.json",
+      "format": "harmony-native",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "harmony-native",
+      "sha256": "519867b8e9da3e3082fb6d4c82b200b01cbe3de2a142b0400dba89aa6a6c425f",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.cloud.test.json",
+      "format": "harmony-native",
+      "profileId": "cloud.test",
+      "runtimeTarget": "harmony-native",
+      "sha256": "be40911ec64954b2c814baaabeb4c7ee95e737d11b14aad50c499630d4d9a760",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.standalone.demo.json",
+      "format": "harmony-native",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "harmony-native",
+      "sha256": "0e80c508dbf45c5ec7cac9474edcf426bea56afb2990596fbb607ab99158b5c4",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.standalone.development.json",
+      "format": "harmony-native",
+      "profileId": "standalone.development",
+      "runtimeTarget": "harmony-native",
+      "sha256": "ad4cbd2d268e5a2ffe8c762b01b4cc455fd18d74f10711f9c22668569c996d13",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.standalone.production.json",
+      "format": "harmony-native",
+      "profileId": "standalone.production",
+      "runtimeTarget": "harmony-native",
+      "sha256": "8a097a56789a9bab48d1d13470a3d6366171fc4c3fa4edcec8de4e31a365f9ca",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.standalone.staging.json",
+      "format": "harmony-native",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "harmony-native",
+      "sha256": "a09202fe3b9e1fe7b492f7f1f4c290b83f99a8d87ee126c4d8ebbfe7f0bb3430",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-harmony-mobile.standalone.test.json",
+      "format": "harmony-native",
+      "profileId": "standalone.test",
+      "runtimeTarget": "harmony-native",
+      "sha256": "bca002939f1bc7efaadb593c75b68cfc5259f0e6c1f814ece414b689df203721",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.cloud.demo.json",
+      "format": "mini-program",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "mini-program",
+      "sha256": "af8268a8210c01be49be81db18b85a3da8af3efd503963f1e1ff9dd3c4ef9f76",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.cloud.development.json",
+      "format": "mini-program",
+      "profileId": "cloud.development",
+      "runtimeTarget": "mini-program",
+      "sha256": "55cad76ea364b4eaeab0d6edfb15d723450a117fc50a64815d72e6ba03b62278",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.cloud.production.json",
+      "format": "mini-program",
+      "profileId": "cloud.production",
+      "runtimeTarget": "mini-program",
+      "sha256": "e8511f13c0e3b8e677e63c130c7dbd2fcf3644efc74dde486bd88175948c8a90",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.cloud.staging.json",
+      "format": "mini-program",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "mini-program",
+      "sha256": "1d15f105aa344d03bde55896d5df62eee417915deeb4872ebc6465527f023f22",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.cloud.test.json",
+      "format": "mini-program",
+      "profileId": "cloud.test",
+      "runtimeTarget": "mini-program",
+      "sha256": "8843ab7bce06b86213868b3d4affef83e2cc21cb17d96f044f5a996967047f60",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.standalone.demo.json",
+      "format": "mini-program",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "mini-program",
+      "sha256": "4c0ac8cd52e9909fed0a228e58d9fffa4b2eda009bee72d897751df865384b53",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.standalone.development.json",
+      "format": "mini-program",
+      "profileId": "standalone.development",
+      "runtimeTarget": "mini-program",
+      "sha256": "3afba56967b26ddb7461d82d8d0dce296f6db9ed71291be2a13f452de8457c17",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.standalone.production.json",
+      "format": "mini-program",
+      "profileId": "standalone.production",
+      "runtimeTarget": "mini-program",
+      "sha256": "4c84c8bccb6313a1bb06b12fa2fefd9afff8711a735b9076ba127a6da39304d7",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.standalone.staging.json",
+      "format": "mini-program",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "mini-program",
+      "sha256": "55ef09b001899db812b73b2bb093250a96ba709a1404aec893317c08cb097fcb",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-mini-program.standalone.test.json",
+      "format": "mini-program",
+      "profileId": "standalone.test",
+      "runtimeTarget": "mini-program",
+      "sha256": "d1e7af89f406c6ffc3e5ff53586ade5f5f718b508974a62965d5262a5b99f670",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.cloud.demo.env",
+      "format": "vite",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "browser",
+      "sha256": "bfe1f0b408a2a659e45969829876bf2491f821d9c755f21379bc210848313f76",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.cloud.development.env",
+      "format": "vite",
+      "profileId": "cloud.development",
+      "runtimeTarget": "browser",
+      "sha256": "b225772c6b0fe804e234d0da9f3c258148020b9ef897c7a05aeb8a5af99112c6",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.cloud.production.env",
+      "format": "vite",
+      "profileId": "cloud.production",
+      "runtimeTarget": "browser",
+      "sha256": "c4964a207f0c84f593d6bd965b01b80c31efdf23c67080a61f7be19f6d9e3730",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.cloud.staging.env",
+      "format": "vite",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "browser",
+      "sha256": "8db1a858edba5feb8750d2e051a2264ea85655b5713f04b0eed1184db9479631",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.cloud.test.env",
+      "format": "vite",
+      "profileId": "cloud.test",
+      "runtimeTarget": "browser",
+      "sha256": "3446c91e76721015ab047509c8a676f6c4ae5cead31ea39859e17e1b368e21d9",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.standalone.demo.env",
+      "format": "vite",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "browser",
+      "sha256": "ec66aec97a079fba67d5508772e3282f6568ad500491f8f93d4c143284ecb342",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.standalone.development.env",
+      "format": "vite",
+      "profileId": "standalone.development",
+      "runtimeTarget": "browser",
+      "sha256": "518e7d066a4441ca66393f3165f613a791f30213a9c3acacb20647bc6073ff94",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.standalone.production.env",
+      "format": "vite",
+      "profileId": "standalone.production",
+      "runtimeTarget": "browser",
+      "sha256": "c9e46a149a8cf8d630ba0b8617e4153cc43d6b25f76f0e074b1dcfa134be36c0",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.standalone.staging.env",
+      "format": "vite",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "browser",
+      "sha256": "b4adc6c56a9de55cf56ec6ae65671b6e2bf68545b59a506082f5b8b98ccf171d",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-appstore-pc.standalone.test.env",
+      "format": "vite",
+      "profileId": "standalone.test",
+      "runtimeTarget": "browser",
+      "sha256": "bc9b56faeac6d2972784ce490b3e58be29e24a58987f426bb653f156ddf5781b",
+      "surfaceId": "sdkwork-appstore-pc"
+    }
+  ]
+}

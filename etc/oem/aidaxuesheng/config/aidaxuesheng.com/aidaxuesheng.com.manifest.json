@@ -1,0 +1,412 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.oem.surface-config-set",
+  "oem": {
+    "key": "aidaxuesheng",
+    "domain": "aidaxuesheng.com",
+    "bindingSha256": "e0e73c2887aeb642d03cd64debe529dc86ccf55587df57246c62b630dabddf0d",
+    "bindingPath": "etc/oem/aidaxuesheng/oem.json"
+  },
+  "files": [
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.cloud.demo.json",
+      "format": "flutter",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "flutter-android",
+      "sha256": "d06e421565a29da1c6bb2e19beafc1d761f2426ae02922dc462d2676e463528b",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.cloud.development.json",
+      "format": "flutter",
+      "profileId": "cloud.development",
+      "runtimeTarget": "flutter-android",
+      "sha256": "740f9a349fab20d2be7c8e302c313c8c0c36f25eac81be06dd27eff37524d0ba",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.cloud.production.json",
+      "format": "flutter",
+      "profileId": "cloud.production",
+      "runtimeTarget": "flutter-android",
+      "sha256": "678775bb52a102ba79783ba83cbc8b5594ef4e3cf69a1d668da077c471adfd35",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.cloud.staging.json",
+      "format": "flutter",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "flutter-android",
+      "sha256": "a761a85c353ee5e6e9caca181c6aa31bb37bb99964ebccc3b022e4cee40faf29",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.cloud.test.json",
+      "format": "flutter",
+      "profileId": "cloud.test",
+      "runtimeTarget": "flutter-android",
+      "sha256": "ffb2a5db5aa0c7bbb71307ececb95c27b77d35b68abed300c18dcf64477a07d2",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.standalone.demo.json",
+      "format": "flutter",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "flutter-android",
+      "sha256": "0490837e4b2d1fe8f9138b0f33f7fabdaa70aa12a77878f776046b7209f9ae20",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.standalone.development.json",
+      "format": "flutter",
+      "profileId": "standalone.development",
+      "runtimeTarget": "flutter-android",
+      "sha256": "926e6595b8c478e8210ea080d93c69e46ef79cad7dbe8a73614973056041ffcf",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.standalone.production.json",
+      "format": "flutter",
+      "profileId": "standalone.production",
+      "runtimeTarget": "flutter-android",
+      "sha256": "b982d4391d8c21ab94bbf674658bd481d8baffba257ae6576fe29d0cbf0dabdb",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.standalone.staging.json",
+      "format": "flutter",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "flutter-android",
+      "sha256": "a5fe135f460d07a2d00032a7e8dde6eadbcab06433d2bd4f1eeabbc9fdee90ae",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-flutter-mobile.standalone.test.json",
+      "format": "flutter",
+      "profileId": "standalone.test",
+      "runtimeTarget": "flutter-android",
+      "sha256": "36219489b2c71ec30b609a112704f4915c6dc4055fda18feee79fe113733c2e9",
+      "surfaceId": "sdkwork-appstore-flutter-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.cloud.demo.env",
+      "format": "vite",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "browser",
+      "sha256": "06047c96d77501f3cd79a4f3a2017b86b96ff2c16b119c8c4d9445af0d2cf3e8",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.cloud.development.env",
+      "format": "vite",
+      "profileId": "cloud.development",
+      "runtimeTarget": "browser",
+      "sha256": "c2d297c7dd9c5d830ebe11810b175766cd493376725d474724ae208850c44843",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.cloud.production.env",
+      "format": "vite",
+      "profileId": "cloud.production",
+      "runtimeTarget": "browser",
+      "sha256": "25a51db3be03ac1eda1978075e5acf6959ab908858a5486233be55b3a9540a57",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.cloud.staging.env",
+      "format": "vite",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "browser",
+      "sha256": "67e1ca0d3ec57610c6050b1cf23dbc743b1b377ec4ae94290cc8e1c1344c9ae1",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.cloud.test.env",
+      "format": "vite",
+      "profileId": "cloud.test",
+      "runtimeTarget": "browser",
+      "sha256": "85a659c8c4c49e9b9d69ddfc2fbfb6a01f0a99c14a86e00f5de343d88f262596",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.standalone.demo.env",
+      "format": "vite",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "browser",
+      "sha256": "860deef92bd758b88b5a56340bf54a788400fbf9fc7f4f397eab738584eeb831",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.standalone.development.env",
+      "format": "vite",
+      "profileId": "standalone.development",
+      "runtimeTarget": "browser",
+      "sha256": "2dad4141fbe4db80e7d48c3440886446b138ea3c14dc58fa27e7acc93929330e",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.standalone.production.env",
+      "format": "vite",
+      "profileId": "standalone.production",
+      "runtimeTarget": "browser",
+      "sha256": "c6ccf4c6b6f8197a406ee0a12da5e97f9972f0397e5a6c4858ba4a2cd02af6bc",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.standalone.staging.env",
+      "format": "vite",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "browser",
+      "sha256": "f2138ebe6a393ddcb20fb97f527a74dc1fd65ef7713f920e8397d34c0c4a2f7f",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-h5.standalone.test.env",
+      "format": "vite",
+      "profileId": "standalone.test",
+      "runtimeTarget": "browser",
+      "sha256": "0ad3e9c79e8d91250f937bde12388c0a0041a2291eabb4a2764e8b089eca3814",
+      "surfaceId": "sdkwork-appstore-h5"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.cloud.demo.json",
+      "format": "harmony-native",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "harmony-native",
+      "sha256": "bda5ae4b34fb0408a2e150af77f3090f8f7b3687ee62ea1647a8608e4f447b5a",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.cloud.development.json",
+      "format": "harmony-native",
+      "profileId": "cloud.development",
+      "runtimeTarget": "harmony-native",
+      "sha256": "8c2561cd7d4264b8cc67e891b4f6690d6eba6cc4395ef8052b64fd9a8596e1dc",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.cloud.production.json",
+      "format": "harmony-native",
+      "profileId": "cloud.production",
+      "runtimeTarget": "harmony-native",
+      "sha256": "bf05d50dfd169c6742ea40eeb4fb6c3469ceaeabc4a5f7da90f2f85e325ed2e0",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.cloud.staging.json",
+      "format": "harmony-native",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "harmony-native",
+      "sha256": "91a9e747f12e3234e0e8bb18b0bfcb4d035e29e70629d612c0a010f8a597bd04",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.cloud.test.json",
+      "format": "harmony-native",
+      "profileId": "cloud.test",
+      "runtimeTarget": "harmony-native",
+      "sha256": "f1b984ce7dccb2ca025d4eba65f8426dabc0c05325cf991c3682f18fae9167e5",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.standalone.demo.json",
+      "format": "harmony-native",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "harmony-native",
+      "sha256": "05e8a420c235ad3a8501a0d44e0c04a36f9ecc5167703f707340744b0a78702d",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.standalone.development.json",
+      "format": "harmony-native",
+      "profileId": "standalone.development",
+      "runtimeTarget": "harmony-native",
+      "sha256": "e404abb54bd54e530bedb5f9ab8b2f80a73e0d55b56b16c1af52e11b9e487020",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.standalone.production.json",
+      "format": "harmony-native",
+      "profileId": "standalone.production",
+      "runtimeTarget": "harmony-native",
+      "sha256": "7197f55ebe3b8bc108da708bc4c14a05af6a82e62c7a34fbf6a5d1c67f507e3d",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.standalone.staging.json",
+      "format": "harmony-native",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "harmony-native",
+      "sha256": "078695b0cf76931e72d7d00fd80b0152330288fa56526720256acecf7cd2cf7f",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-harmony-mobile.standalone.test.json",
+      "format": "harmony-native",
+      "profileId": "standalone.test",
+      "runtimeTarget": "harmony-native",
+      "sha256": "a68c80bacacd50edcc353dd184e4766473f519d79a5916676e8179e23c3b4948",
+      "surfaceId": "sdkwork-appstore-harmony-mobile"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.cloud.demo.json",
+      "format": "mini-program",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "mini-program",
+      "sha256": "56af54a66a628e6321e9b2c4bdb9ae93c9c90b2fcbc376fdcef734eb521b4613",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.cloud.development.json",
+      "format": "mini-program",
+      "profileId": "cloud.development",
+      "runtimeTarget": "mini-program",
+      "sha256": "0b3fff47c73e0396a4466f67b61a44c82b1b6819fb62ebbe6a6840b875042df3",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.cloud.production.json",
+      "format": "mini-program",
+      "profileId": "cloud.production",
+      "runtimeTarget": "mini-program",
+      "sha256": "c50d725de19d940550f6a515436791cb446b756fd9c15b4d27d9479fec040695",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.cloud.staging.json",
+      "format": "mini-program",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "mini-program",
+      "sha256": "c0bd82e623692eedc918d8fa0796c2c9ea017d258235a1e93e291cabe34d40cc",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.cloud.test.json",
+      "format": "mini-program",
+      "profileId": "cloud.test",
+      "runtimeTarget": "mini-program",
+      "sha256": "4dc44caaed8c557fdc521c27cbe1d352c69ab855f5b965f17be44f77582dbb31",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.standalone.demo.json",
+      "format": "mini-program",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "mini-program",
+      "sha256": "503ff46890a92adcf794e04e33dd15376596eed27bcec0d4ba32be477fcf168b",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.standalone.development.json",
+      "format": "mini-program",
+      "profileId": "standalone.development",
+      "runtimeTarget": "mini-program",
+      "sha256": "0d67e37b5e63736023343d274bd71e40f4132277b303d9fdff5b4c11c8cb352e",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.standalone.production.json",
+      "format": "mini-program",
+      "profileId": "standalone.production",
+      "runtimeTarget": "mini-program",
+      "sha256": "3f841168263a7e000c58c18ffd6c1f58bf5a38601d398d71bb2f507f766dda40",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.standalone.staging.json",
+      "format": "mini-program",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "mini-program",
+      "sha256": "4b1ea5b4f98ea01c340d2cd49ac6450d08afb37d4c16f1482b548770231ae0f6",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-mini-program.standalone.test.json",
+      "format": "mini-program",
+      "profileId": "standalone.test",
+      "runtimeTarget": "mini-program",
+      "sha256": "cd5897f9bea161f93e14c4214578511014b70c61b7e035ee3d3eb929a66dd001",
+      "surfaceId": "sdkwork-appstore-mini-program"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.cloud.demo.env",
+      "format": "vite",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "browser",
+      "sha256": "93c6bd6b2f13f582cfddfa3f6afa58d073dc240fc7004b3b1be4011861944575",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.cloud.development.env",
+      "format": "vite",
+      "profileId": "cloud.development",
+      "runtimeTarget": "browser",
+      "sha256": "6959130fff34326bec7588bef2945e09a4c773ea6f1352af955175472232b8b8",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.cloud.production.env",
+      "format": "vite",
+      "profileId": "cloud.production",
+      "runtimeTarget": "browser",
+      "sha256": "37e237b889f42a9fede7e88c3cf12f851932af6505c8010360dbc22343a2920c",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.cloud.staging.env",
+      "format": "vite",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "browser",
+      "sha256": "ffce6a1f4dc16365b017313dfaa883b06c3e91a814bb571b82dd29e01eca8de5",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.cloud.test.env",
+      "format": "vite",
+      "profileId": "cloud.test",
+      "runtimeTarget": "browser",
+      "sha256": "ea9c3d271c01ff3d71cb67f43a0f3fa813245e0a5abe0b0981f1129a3a45fc6f",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.standalone.demo.env",
+      "format": "vite",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "browser",
+      "sha256": "1ecd0be04ea5e4d72cf21e63892557c56b5e26b4ac6756006bcda735c296060b",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.standalone.development.env",
+      "format": "vite",
+      "profileId": "standalone.development",
+      "runtimeTarget": "browser",
+      "sha256": "0599d8ab312dde89cdc8bc684c21d3af19ba4f1bde80259563742a22076d9427",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.standalone.production.env",
+      "format": "vite",
+      "profileId": "standalone.production",
+      "runtimeTarget": "browser",
+      "sha256": "8acdeec78ee3cfe447b939a94302bf8fee8883836634277eeb4568351a439184",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.standalone.staging.env",
+      "format": "vite",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "browser",
+      "sha256": "0d909b111e3c8998f5f978fbc4a0fd04cd3d668c0b96c0e8baa591c6bcecd458",
+      "surfaceId": "sdkwork-appstore-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-appstore-pc.standalone.test.env",
+      "format": "vite",
+      "profileId": "standalone.test",
+      "runtimeTarget": "browser",
+      "sha256": "fc9a1195180aafdf114fa6fd6353765518c85f4faf123979004d35c3110c4eb9",
+      "surfaceId": "sdkwork-appstore-pc"
+    }
+  ]
+}
