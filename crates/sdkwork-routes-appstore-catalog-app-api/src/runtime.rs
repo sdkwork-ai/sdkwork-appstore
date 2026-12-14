@@ -557,6 +557,20 @@ async fn catalog_search_trending_list_handler(
     }
 }
 
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn forged_role_codes_query_parameter_is_rejected() {
+        // Listing search accepts the shared SearchQuery with deny_unknown_fields:
+        // there is no client role input, and a forged role_codes parameter is
+        // refused before any visibility decision.
+        let parsed = serde_json::from_str::<
+            sdkwork_appstore_routes_common::http_support::SearchQuery,
+        >(r#"{"q":"app","role_codes":"org_finance"}"#);
+        assert!(parsed.is_err());
+    }
+}
+
 async fn catalog_search_history_list_handler(
     State(state): State<AppState>,
     context: Option<Extension<WebRequestContext>>,

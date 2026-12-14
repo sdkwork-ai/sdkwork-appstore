@@ -212,6 +212,10 @@ paths:
       - catalog
       summary: Search public listings
       operationId: appstore.catalog.listings.list
+      description: Consumer listing search. The server filters by the tenant role-visibility
+        policy using the verified IAM principal's role codes; a request query role
+        parameter is never trusted. Items, cursor and hasMore describe the same filtered
+        collection.
       security:
       - AuthToken: []
         AccessToken: []
@@ -585,6 +589,9 @@ paths:
       - listings
       summary: Retrieve listing detail
       operationId: appstore.listings.retrieve
+      description: A listing hidden by the storefront state or by the tenant role-visibility
+        policy answers 404 for a caller without access, so its existence cannot be
+        enumerated. Publisher owners and operators keep their management view.
       security:
       - AuthToken: []
         AccessToken: []
@@ -597,6 +604,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListingResponse'
+        '404':
+          description: Listing not found or not visible to the caller
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
     patch:
       tags:
       - listings

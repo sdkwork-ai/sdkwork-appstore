@@ -339,6 +339,50 @@ impl AdminUpdateListingVisibilityResult {
     }
 }
 
+/// Tenant listing role-visibility policy read/update result.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListingVisibilityPolicyResult {
+    pub operation_id: &'static str,
+    pub policy: crate::visibility::ListingVisibilityPolicy,
+}
+
+impl ListingVisibilityPolicyResult {
+    pub fn new(
+        operation_id: &'static str,
+        policy: crate::visibility::ListingVisibilityPolicy,
+    ) -> Self {
+        Self {
+            operation_id,
+            policy,
+        }
+    }
+}
+
+/// Result of replacing one listing's role grants (same transaction as the
+/// denormalized `role_restricted` flag and the optimistic version bump).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateListingRoleGrantsResult {
+    pub operation_id: &'static str,
+    pub listing: Listing,
+    pub allowed_role_codes: Vec<String>,
+}
+
+impl UpdateListingRoleGrantsResult {
+    pub fn updated(
+        operation_id: &'static str,
+        listing: Listing,
+        allowed_role_codes: Vec<String>,
+    ) -> Self {
+        Self {
+            operation_id,
+            listing,
+            allowed_role_codes,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AdminUpdateListingStatusResult {

@@ -6,4 +6,5 @@ pub struct AppstoreRequestContext {
     pub request_id: String,
     pub trace_id: Option<String>,
     pub permission_scopes: Vec<String>,
+    pub role_codes: Vec<String>,
 }

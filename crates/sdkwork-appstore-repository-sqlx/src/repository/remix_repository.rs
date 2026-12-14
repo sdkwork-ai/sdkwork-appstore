@@ -25,19 +25,50 @@ impl RemixRepositoryPort for SqlxRemixRepository {
         tenant_id: &str,
         listing_id: &str,
     ) -> Result<Option<String>, String> {
+        self.find_visible_listing_app_id_for_roles(tenant_id, listing_id, &[])
+            .await
+    }
+
+    async fn find_visible_listing_app_id_for_roles(
+        &self,
+        tenant_id: &str,
+        listing_id: &str,
+        role_codes: &[String],
+    ) -> Result<Option<String>, String> {
         // Same predicate the catalog storefront reads use: only an active,
         // visible, non-deleted listing is a storefront product. A draft or
         // hidden listing must never leak a remix download.
-        let sql = r#"SELECT app_id FROM appstore_application_listing
-            WHERE id = ? AND tenant_id = ?
-              AND listing_status = 'active'
-              AND storefront_visibility = 'visible'
-              AND deleted_at IS NULL"#;
+        let roles = match self.db.dialect {
+            crate::db::dialect::AppstoreSqlDialect::Postgres => {
+                "SELECT jsonb_array_elements_text(?::jsonb)"
+            }
+            crate::db::dialect::AppstoreSqlDialect::Sqlite => "SELECT value FROM json_each(?)",
+        };
+        let sql = format!(
+            r#"SELECT app_id FROM appstore_application_listing l
+            WHERE l.id = ? AND l.tenant_id = ?
+              AND l.listing_status = 'active'
+              AND l.storefront_visibility = 'visible'
+              AND l.deleted_at IS NULL
+              AND (
+                NOT EXISTS (
+                  SELECT 1 FROM appstore_listing_visibility_policy p
+                  WHERE p.tenant_id = l.tenant_id AND p.role_restriction_enabled = TRUE
+                )
+                OR l.role_restricted = FALSE
+                OR EXISTS (
+                  SELECT 1 FROM appstore_listing_visibility_grant g
+                  WHERE g.tenant_id = l.tenant_id AND g.listing_id = l.id
+                    AND g.role_code IN ({roles})
+                )
+              )"#
+        );
         let row = self
             .db
-            .query_as::<(String,)>(&self.db.adapt_sql(sql))
+            .query_as::<(String,)>(&self.db.adapt_sql(&sql))
             .bind(listing_id)
             .bind(tenant_id)
+            .bind(crate::visibility::viewer_roles_json(role_codes))
             .fetch_optional(&self.db)
             .await
             .map_err(|error| format!("listing visibility lookup failed: {error}"))?;

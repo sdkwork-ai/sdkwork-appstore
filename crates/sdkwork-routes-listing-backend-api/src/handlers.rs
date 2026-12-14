@@ -3,7 +3,8 @@ use sdkwork_appstore_listing_service::context::AppstoreRequestContext;
 use sdkwork_appstore_listing_service::domain::results::{
     AdminListListingsResult, AdminRetrieveAppDownloadProfileResult, AdminRetrieveListingResult,
     AdminUpdateAppDownloadProfileResult, AdminUpdateListingStatusResult,
-    AdminUpdateListingVisibilityResult,
+    AdminUpdateListingVisibilityResult, ListingVisibilityPolicyResult,
+    UpdateListingRoleGrantsResult,
 };
 use sdkwork_appstore_listing_service::error::AppstoreServiceError;
 use sdkwork_appstore_listing_service::ListingOperations;
@@ -35,6 +36,21 @@ pub const ROUTE_HANDLER_PLANS: &[RouteHandlerPlan] = &[
         operation_id: "appstore.listings.admin.status.update",
         handler_name: "listings_admin_status_update",
         service_method: "admin_update_status",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.listings.admin.roleGrants.update",
+        handler_name: "listings_admin_role_grants_update",
+        service_method: "update_listing_role_grants",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.catalog.visibilityPolicy.retrieve",
+        handler_name: "catalog_visibility_policy_retrieve",
+        service_method: "retrieve_visibility_policy",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.catalog.visibilityPolicy.update",
+        handler_name: "catalog_visibility_policy_update",
+        service_method: "update_visibility_policy",
     },
     RouteHandlerPlan {
         operation_id: "appstore.applications.downloadProfile.retrieve",
@@ -108,6 +124,45 @@ pub async fn listings_admin_status_update<S: ListingOperations>(
         reason_detail,
     );
     service.admin_update_status(context, cmd).await
+}
+
+/// Replace one listing's complete IAM role grant set.
+pub async fn listings_admin_role_grants_update<S: ListingOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    listing_id: String,
+    allowed_role_codes: Vec<String>,
+    expected_version: i32,
+) -> Result<UpdateListingRoleGrantsResult, AppstoreServiceError> {
+    let cmd =
+        sdkwork_appstore_listing_service::domain::commands::UpdateListingRoleGrantsRequest::new(
+            listing_id,
+            allowed_role_codes,
+            expected_version,
+        );
+    service.update_listing_role_grants(context, cmd).await
+}
+
+/// Read the tenant's listing role-visibility switch.
+pub async fn catalog_visibility_policy_retrieve<S: ListingOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+) -> Result<ListingVisibilityPolicyResult, AppstoreServiceError> {
+    service.retrieve_visibility_policy(context).await
+}
+
+/// Compare-and-set the tenant's listing role-visibility switch.
+pub async fn catalog_visibility_policy_update<S: ListingOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    role_restriction_enabled: bool,
+    expected_version: i64,
+) -> Result<ListingVisibilityPolicyResult, AppstoreServiceError> {
+    let cmd = sdkwork_appstore_listing_service::domain::commands::UpdateListingVisibilityPolicyRequest::new(
+        role_restriction_enabled,
+        expected_version,
+    );
+    service.update_visibility_policy(context, cmd).await
 }
 
 pub async fn applications_download_profile_retrieve<S: ListingOperations>(

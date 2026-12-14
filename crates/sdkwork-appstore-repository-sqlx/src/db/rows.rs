@@ -90,6 +90,7 @@ pub struct ListingRow {
     pub average_rating: Option<String>,
     pub rating_count: i32,
     pub version: i32,
+    pub role_restricted: bool,
     pub submitted_at: Option<DateTime<Utc>>,
     pub published_at: Option<DateTime<Utc>>,
     pub delisted_at: Option<DateTime<Utc>>,

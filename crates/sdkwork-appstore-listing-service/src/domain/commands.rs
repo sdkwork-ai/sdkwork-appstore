@@ -545,6 +545,49 @@ impl AdminUpdateListingVisibilityRequest {
     }
 }
 
+/// Optimistic-concurrency update of a tenant's listing role-visibility switch.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateListingVisibilityPolicyRequest {
+    pub role_restriction_enabled: bool,
+    pub expected_version: i64,
+}
+
+impl UpdateListingVisibilityPolicyRequest {
+    pub fn new(role_restriction_enabled: bool, expected_version: i64) -> Self {
+        Self {
+            role_restriction_enabled,
+            expected_version,
+        }
+    }
+}
+
+/// Replace one listing's complete role grant set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateListingRoleGrantsRequest {
+    pub listing_id: String,
+    pub allowed_role_codes: Vec<String>,
+    /// `Listing.version` of the listing being modified.
+    pub expected_version: i32,
+}
+
+impl UpdateListingRoleGrantsRequest {
+    pub fn new(
+        listing_id: impl Into<String>,
+        allowed_role_codes: Vec<String>,
+        expected_version: i32,
+    ) -> Self {
+        Self {
+            listing_id: listing_id.into(),
+            allowed_role_codes,
+            expected_version,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AdminUpdateListingStatusRequest {

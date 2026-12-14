@@ -530,6 +530,19 @@ where
             if library_item.library_status != LibraryStatus::Installed {
                 continue;
             }
+            // An installed row is personal history, but advertising an update
+            // for a listing that is no longer downloadable to this viewer (for
+            // example role-hidden or delisted) would leak its new release.
+            let Some(commerce) = self
+                .repository
+                .find_listing_commerce_info(context, &library_item.listing_id)
+                .await?
+            else {
+                continue;
+            };
+            if !commerce.is_downloadable() {
+                continue;
+            }
 
             if let Some((release_id, version_code, version_name, published_at)) = self
                 .repository

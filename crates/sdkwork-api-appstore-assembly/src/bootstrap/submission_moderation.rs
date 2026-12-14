@@ -32,6 +32,7 @@ impl SubmissionModerationAdapter {
             request_id: ctx.request_id.clone(),
             trace_id: ctx.trace_id.clone(),
             permission_scopes: ctx.permission_scopes.clone(),
+            role_codes: ctx.role_codes.clone(),
         }
     }
 }

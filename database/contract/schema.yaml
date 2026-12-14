@@ -234,3 +234,9 @@ tables:
   - name: appstore_application_download_profile
     lifecycle_status: active
     owner: appstore-platform
+  - name: appstore_listing_visibility_policy
+    lifecycle_status: active
+    owner: appstore-platform
+  - name: appstore_listing_visibility_grant
+    lifecycle_status: active
+    owner: appstore-platform

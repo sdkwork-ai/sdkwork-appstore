@@ -1,4 +1,7 @@
 use crate::pool::AppstoreSqlxDb;
+use crate::visibility::{
+    listing_role_predicate, listing_role_restriction_enabled, viewer_roles_json,
+};
 
 /// Escapes LIKE wildcards so user input cannot widen the match (e.g. `%`/`_`).
 pub(crate) fn escape_like(input: &str) -> String {
@@ -1171,12 +1174,15 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         limit: i32,
         listing_ids: Option<&[String]>,
     ) -> Result<Vec<ListingSummary>, AppstoreServiceError> {
+        let role_restricted = listing_role_restriction_enabled(&self.db, &context.tenant_id)
+            .await
+            .map_err(AppstoreServiceError::Internal)?;
         let mut sql = String::from(
             r#"
             SELECT l.id, l.app_id, l.app_key, COALESCE(ll.display_name,
                        (SELECT lld.display_name FROM appstore_application_listing_localization lld
                         WHERE lld.listing_id = l.id AND lld.tenant_id = l.tenant_id
-                        ORDER BY (lld.locale = l.default_locale) DESC, lld.id ASC LIMIT 1),
+                        ORDER BY lld.id ASC LIMIT 1),
                        l.app_key) AS display_name, ll.subtitle,
                    l.listing_slug, l.pricing_model,
                    (SELECT m.media_resource_id FROM appstore_application_listing_media m
@@ -1191,7 +1197,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                    ll.whats_new_summary AS whats_new_summary,
                    r.published_at AS released_at,
                    l.average_rating, l.rating_count,
-                   a.platforms::text AS app_platforms,
+                   CAST(a.platforms AS TEXT) AS app_platforms,
                    a.app_type AS app_type,
                    a.access_url AS access_url
             FROM appstore_application_listing l
@@ -1226,12 +1232,18 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             sql.push_str(&format!("  AND l.id IN ({placeholders})\n"));
         }
         if cursor.is_some() {
-            sql.push_str("  AND l.listing_no > ?\n");
+            // The service hands back `ListingSummary.id` as the cursor.
+            sql.push_str("  AND l.id > ?\n");
+        }
+        if role_restricted {
+            sql.push_str("  AND ");
+            sql.push_str(&listing_role_predicate(&self.db, "l"));
+            sql.push('\n');
         }
         // Stable sort aligned with the keyset cursor: featured/rating ordering
         // is provided by the search federation (Phase 2); the SQL fallback
         // stays deterministic so cursor pages never skip or repeat rows.
-        sql.push_str("ORDER BY l.listing_no ASC\n");
+        sql.push_str("ORDER BY l.id ASC\n");
         sql.push_str("LIMIT ?\n");
 
         let __adapted_sql = self.db.adapt_sql(&sql);
@@ -1254,6 +1266,9 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         }
         if let Some(cursor_no) = cursor {
             q = q.bind(cursor_no);
+        }
+        if role_restricted {
+            q = q.bind(viewer_roles_json(&context.role_codes));
         }
         q = q.bind(limit);
 
@@ -1326,6 +1341,9 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         if listing_ids.is_empty() {
             return Ok(Vec::new());
         }
+        let role_restricted = listing_role_restriction_enabled(&self.db, &context.tenant_id)
+            .await
+            .map_err(AppstoreServiceError::Internal)?;
 
         let locale_filter = locale.unwrap_or("en-US");
         let placeholders = listing_ids
@@ -1338,7 +1356,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             SELECT l.id, l.app_id, l.app_key, COALESCE(ll.display_name,
                        (SELECT lld.display_name FROM appstore_application_listing_localization lld
                         WHERE lld.listing_id = l.id AND lld.tenant_id = l.tenant_id
-                        ORDER BY (lld.locale = l.default_locale) DESC, lld.id ASC LIMIT 1),
+                        ORDER BY lld.id ASC LIMIT 1),
                        l.app_key) AS display_name, ll.subtitle,
                    l.listing_slug, l.pricing_model,
                    (SELECT m.media_resource_id FROM appstore_application_listing_media m
@@ -1353,7 +1371,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                    ll.whats_new_summary AS whats_new_summary,
                    r.published_at AS released_at,
                    l.average_rating, l.rating_count,
-                   a.platforms::text AS app_platforms,
+                   CAST(a.platforms AS TEXT) AS app_platforms,
                    a.app_type AS app_type,
                    a.access_url AS access_url
             FROM appstore_application_listing l
@@ -1374,6 +1392,15 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
               AND l.deleted_at IS NULL
             "#,
         );
+        let role_predicate = if role_restricted {
+            format!(
+                " AND {}\n            ",
+                listing_role_predicate(&self.db, "l")
+            )
+        } else {
+            String::new()
+        };
+        let sql = format!("{sql}{role_predicate}");
 
         let mut query = self
             .db
@@ -1382,6 +1409,9 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .bind(&context.tenant_id);
         for listing_id in listing_ids {
             query = query.bind(listing_id);
+        }
+        if role_restricted {
+            query = query.bind(viewer_roles_json(&context.role_codes));
         }
 
         let rows = query
@@ -1403,13 +1433,16 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         cursor: Option<&str>,
         limit: i32,
     ) -> Result<Vec<ListingSummary>, AppstoreServiceError> {
+        let role_restricted = listing_role_restriction_enabled(&self.db, &context.tenant_id)
+            .await
+            .map_err(AppstoreServiceError::Internal)?;
         let locale_filter = locale.unwrap_or("en-US");
         let mut sql = String::from(
             r#"
             SELECT l.id, l.app_id, l.app_key, COALESCE(ll.display_name,
                        (SELECT lld.display_name FROM appstore_application_listing_localization lld
                         WHERE lld.listing_id = l.id AND lld.tenant_id = l.tenant_id
-                        ORDER BY (lld.locale = l.default_locale) DESC, lld.id ASC LIMIT 1),
+                        ORDER BY lld.id ASC LIMIT 1),
                        l.app_key) AS display_name, ll.subtitle,
                    l.listing_slug, l.pricing_model,
                    (SELECT m.media_resource_id FROM appstore_application_listing_media m
@@ -1424,7 +1457,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                    ll.whats_new_summary AS whats_new_summary,
                    r.published_at AS released_at,
                    l.average_rating, l.rating_count,
-                   a.platforms::text AS app_platforms,
+                   CAST(a.platforms AS TEXT) AS app_platforms,
                    a.app_type AS app_type,
                    a.access_url AS access_url
             FROM appstore_application_listing l
@@ -1458,6 +1491,11 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             "#,
             );
         }
+        if role_restricted {
+            sql.push_str("  AND ");
+            sql.push_str(&listing_role_predicate(&self.db, "l"));
+            sql.push('\n');
+        }
         sql.push_str("ORDER BY l.updated_at DESC, l.id DESC\nLIMIT ?\n");
 
         let mut query = self
@@ -1472,6 +1510,9 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
                 .bind(cursor_id);
+        }
+        if role_restricted {
+            query = query.bind(viewer_roles_json(&context.role_codes));
         }
         query = query.bind(limit);
 
@@ -1570,13 +1611,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         locale: Option<&str>,
         limit: i32,
     ) -> Result<Vec<SearchSuggestion>, AppstoreServiceError> {
+        let role_restricted = listing_role_restriction_enabled(&self.db, &context.tenant_id)
+            .await
+            .map_err(AppstoreServiceError::Internal)?;
         let locale_filter = locale.unwrap_or("en-US");
         let pattern = format!("{}%", escape_like(prefix));
 
-        let rows = self
-            .db
-            .query_as::<ListingSuggestionRow>(
-                r#"
+        let mut sql = String::from(
+            r#"
             SELECT l.id AS listing_id, ll.display_name
             FROM appstore_application_listing l
             INNER JOIN appstore_application_listing_localization ll
@@ -1588,13 +1630,24 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
               AND l.storefront_visibility = 'visible'
               AND l.deleted_at IS NULL
               AND ll.display_name LIKE ? ESCAPE '\'
-            ORDER BY l.featured_score DESC, ll.display_name ASC
-            LIMIT ?
             "#,
-            )
+        );
+        if role_restricted {
+            sql.push_str(" AND ");
+            sql.push_str(&listing_role_predicate(&self.db, "l"));
+            sql.push('\n');
+        }
+        sql.push_str("ORDER BY l.featured_score DESC, ll.display_name ASC\nLIMIT ?\n");
+        let mut query = self
+            .db
+            .query_as::<ListingSuggestionRow>(&self.db.adapt_sql(&sql))
             .bind(locale_filter)
             .bind(&context.tenant_id)
-            .bind(pattern)
+            .bind(pattern);
+        if role_restricted {
+            query = query.bind(viewer_roles_json(&context.role_codes));
+        }
+        let rows = query
             .bind(limit)
             .fetch_all(&self.db)
             .await
@@ -2272,6 +2325,15 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
 
         Ok(row.map(map_expert_catalog_row_to_domain))
+    }
+
+    async fn listing_role_policy_enabled(
+        &self,
+        context: &AppstoreRequestContext,
+    ) -> Result<bool, AppstoreServiceError> {
+        listing_role_restriction_enabled(&self.db, &context.tenant_id)
+            .await
+            .map_err(AppstoreServiceError::Internal)
     }
 }
 

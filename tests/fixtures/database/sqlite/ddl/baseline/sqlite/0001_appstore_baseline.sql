@@ -231,6 +231,7 @@ CREATE TABLE IF NOT EXISTS appstore_application_listing (
   average_rating TEXT,
   rating_count INTEGER NOT NULL DEFAULT 0,
   version INTEGER NOT NULL DEFAULT 0,
+  role_restricted BOOLEAN NOT NULL DEFAULT FALSE,
   submitted_at TEXT,
   published_at TEXT,
   delisted_at TEXT,
@@ -1378,3 +1379,26 @@ CREATE TABLE IF NOT EXISTS appstore_application_download_profile (
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (tenant_id, app_id)
 );
+
+CREATE TABLE IF NOT EXISTS appstore_listing_visibility_policy (
+  tenant_id TEXT PRIMARY KEY,
+  role_restriction_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  version BIGINT NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by TEXT NOT NULL DEFAULT '0'
+);
+
+CREATE TABLE IF NOT EXISTS appstore_listing_visibility_grant (
+  tenant_id TEXT NOT NULL,
+  listing_id TEXT NOT NULL,
+  role_code TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (tenant_id, listing_id, role_code),
+  CHECK (
+    role_code NOT GLOB '*[^a-z0-9_.-]*'
+    AND substr(role_code, 1, 1) GLOB '[a-z]'
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_appstore_listing_visibility_grant_role
+  ON appstore_listing_visibility_grant (tenant_id, role_code, listing_id);

@@ -1,6 +1,7 @@
 use crate::handlers::{
     applications_download_profile_retrieve, applications_download_profile_update,
-    listings_admin_list, listings_admin_retrieve, listings_admin_status_update,
+    catalog_visibility_policy_retrieve, catalog_visibility_policy_update, listings_admin_list,
+    listings_admin_retrieve, listings_admin_role_grants_update, listings_admin_status_update,
     listings_admin_visibility_update,
 };
 use crate::mapper::response::{
@@ -8,7 +9,7 @@ use crate::mapper::response::{
 };
 use axum::extract::{Extension, Json, Path, Query, State};
 use axum::response::Response;
-use axum::routing::{get, patch};
+use axum::routing::{get, patch, put};
 use axum::Router;
 use sdkwork_web_core::WebRequestContext;
 
@@ -31,6 +32,20 @@ struct AdminListingsQuery {
 #[serde(rename_all = "camelCase")]
 struct AdminVisibilityUpdateBody {
     storefront_visibility: String,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AdminVisibilityPolicyUpdateBody {
+    role_restriction_enabled: bool,
+    expected_version: String,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AdminListingRoleGrantsUpdateBody {
+    allowed_role_codes: Vec<String>,
+    expected_version: i32,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -68,6 +83,14 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/backend/v3/api/listings/{listingId}/status",
             patch(admin_listing_status_update),
+        )
+        .route(
+            "/backend/v3/api/listings/{listingId}/role_grants",
+            put(admin_listing_role_grants_update),
+        )
+        .route(
+            "/backend/v3/api/appstore/catalog/visibility_policy",
+            get(admin_visibility_policy_retrieve).put(admin_visibility_policy_update),
         )
         .route(
             "/backend/v3/api/applications/{appId}/download_profile",
@@ -166,6 +189,87 @@ async fn admin_listing_status_update(
     .await
     {
         Ok(result) => ok_item(context.as_ref(), result.listing),
+        Err(error) => map_listing_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_listing_role_grants_update(
+    State(state): State<AppState>,
+    Path(listing_id): Path<String>,
+    context: Option<Extension<WebRequestContext>>,
+    Json(body): Json<AdminListingRoleGrantsUpdateBody>,
+) -> Response {
+    let ctx = match to_listing_context(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match listings_admin_role_grants_update(
+        &state.listing_service,
+        &ctx,
+        listing_id,
+        body.allowed_role_codes,
+        body.expected_version,
+    )
+    .await
+    {
+        Ok(result) => {
+            let mut item =
+                serde_json::to_value(&result.listing).unwrap_or_else(|_| serde_json::json!({}));
+            if let Some(object) = item.as_object_mut() {
+                object.insert(
+                    "allowedRoleCodes".to_string(),
+                    serde_json::json!(result.allowed_role_codes),
+                );
+            }
+            ok_item(context.as_ref(), item)
+        }
+        Err(error) => map_listing_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_visibility_policy_retrieve(
+    State(state): State<AppState>,
+    context: Option<Extension<WebRequestContext>>,
+) -> Response {
+    let ctx = match to_listing_context(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match catalog_visibility_policy_retrieve(&state.listing_service, &ctx).await {
+        Ok(result) => ok_item(context.as_ref(), result.policy),
+        Err(error) => map_listing_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_visibility_policy_update(
+    State(state): State<AppState>,
+    context: Option<Extension<WebRequestContext>>,
+    Json(body): Json<AdminVisibilityPolicyUpdateBody>,
+) -> Response {
+    let ctx = match to_listing_context(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    let expected_version = match body.expected_version.trim().parse::<i64>() {
+        Ok(value) => value,
+        Err(_) => {
+            return map_listing_error(
+                context.as_ref(),
+                sdkwork_appstore_listing_service::error::AppstoreServiceError::ValidationFailed(
+                    "expectedVersion must be a decimal int64 string".to_string(),
+                ),
+            )
+        }
+    };
+    match catalog_visibility_policy_update(
+        &state.listing_service,
+        &ctx,
+        body.role_restriction_enabled,
+        expected_version,
+    )
+    .await
+    {
+        Ok(result) => ok_item(context.as_ref(), result.policy),
         Err(error) => map_listing_error(context.as_ref(), error),
     }
 }

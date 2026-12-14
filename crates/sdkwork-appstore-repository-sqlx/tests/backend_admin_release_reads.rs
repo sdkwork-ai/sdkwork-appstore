@@ -64,6 +64,7 @@ fn scoped_ctx(tenant_id: &str, permission_scopes: Vec<String>) -> AppstoreReques
         user_id: Some("operator-user".to_string()),
         request_id: "req-admin".to_string(),
         permission_scopes,
+        role_codes: Vec::new(),
     }
 }
 

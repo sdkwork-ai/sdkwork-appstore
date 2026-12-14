@@ -218,6 +218,7 @@ pub const APPSTORE_LISTING_COLUMNS: &[&str] = &[
     "average_rating",
     "rating_count",
     "version",
+    "role_restricted",
     "submitted_at",
     "published_at",
     "delisted_at",

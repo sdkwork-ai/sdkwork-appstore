@@ -172,6 +172,18 @@ impl<R: RemixRepositoryPort> RemixService<R> {
         tenant_id: &str,
         listing_id: &str,
     ) -> RemixServiceResult<RemixDownload> {
+        self.resolve_listing_remix_for_roles(tenant_id, listing_id, &[])
+            .await
+    }
+
+    /// Resolve remix download coordinates with the viewer's IAM roles applied
+    /// to the tenant listing visibility policy.
+    pub async fn resolve_listing_remix_for_roles(
+        &self,
+        tenant_id: &str,
+        listing_id: &str,
+        role_codes: &[String],
+    ) -> RemixServiceResult<RemixDownload> {
         let listing_id = listing_id.trim();
         if listing_id.is_empty() {
             return Err(RemixServiceError::NotFound(
@@ -181,7 +193,7 @@ impl<R: RemixRepositoryPort> RemixService<R> {
 
         let app_id = self
             .repository
-            .find_visible_listing_app_id(tenant_id, listing_id)
+            .find_visible_listing_app_id_for_roles(tenant_id, listing_id, role_codes)
             .await
             .map_err(RemixServiceError::Internal)?
             .ok_or_else(|| {

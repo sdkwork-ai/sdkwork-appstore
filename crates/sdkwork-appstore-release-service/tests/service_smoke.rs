@@ -12,6 +12,7 @@ fn test_context() -> AppstoreRequestContext {
         user_id: Some("test-user".to_string()),
         request_id: "test-request".to_string(),
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     }
 }
 
@@ -41,6 +42,7 @@ fn test_context_minimal() {
         user_id: None,
         request_id: "r".to_string(),
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     };
     assert!(ctx.organization_id.is_none());
     assert!(ctx.user_id.is_none());

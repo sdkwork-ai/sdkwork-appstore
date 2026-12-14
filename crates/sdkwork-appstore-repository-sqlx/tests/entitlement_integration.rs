@@ -38,6 +38,7 @@ fn test_context() -> AppstoreRequestContext {
         request_id: "req-1".to_string(),
         trace_id: Some("trace-1".to_string()),
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     }
 }
 
@@ -185,6 +186,7 @@ async fn release_side_entitlement_gate_matches_listing_binding() {
         user_id: Some(ctx.user_id.clone()),
         request_id: ctx.request_id.clone(),
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     };
     let release_repository = SqlxReleaseRepository::new(AppstoreSqlxDb::sqlite(pool.clone()));
 

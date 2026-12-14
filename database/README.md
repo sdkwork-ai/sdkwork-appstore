@@ -7,7 +7,7 @@ Canonical lifecycle assets for `sdkwork-appstore` per `DATABASE_FRAMEWORK_SPEC.m
 - tablePrefix: `appstore_`
 - databaseRole: `authoritative-server`
 - engine: PostgreSQL
-- tables: 73 (`database/contract/schema.yaml`; the app-template family retired by
+- tables: 75 (`database/contract/schema.yaml`; the app-template family retired by
   migration `0011` is no longer part of the live schema)
 
 ## Initialization state

@@ -54,6 +54,7 @@ fn operator_ctx() -> AppstoreRequestContext {
         request_id: "req-operator".to_string(),
         trace_id: Some("trace-operator".to_string()),
         permission_scopes: vec![ADMIN_READ_SCOPE.to_string(), ADMIN_ACTION_SCOPE.to_string()],
+        role_codes: Vec::new(),
     }
 }
 
@@ -64,6 +65,7 @@ fn release_ctx() -> ReleaseContext {
         user_id: Some("operator-user".to_string()),
         request_id: "req-operator".to_string(),
         permission_scopes: vec![ADMIN_READ_SCOPE.to_string(), ADMIN_ACTION_SCOPE.to_string()],
+        role_codes: Vec::new(),
     }
 }
 

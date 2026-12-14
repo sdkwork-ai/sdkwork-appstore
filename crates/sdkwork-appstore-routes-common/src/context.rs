@@ -14,6 +14,9 @@ pub struct AppstoreRequestContext {
     pub organization_id: Option<String>,
     pub user_id: Option<String>,
     pub request_id: String,
+    /// IAM role codes projected from the verified principal. Empty for an
+    /// anonymous/public request and never read from a query or body.
+    pub role_codes: Vec<String>,
 }
 
 impl AppstoreRequestContext {
@@ -23,6 +26,7 @@ impl AppstoreRequestContext {
             organization_id: None,
             user_id: None,
             request_id: request_id.into(),
+            role_codes: Vec::new(),
         }
     }
 
@@ -55,6 +59,7 @@ pub fn request_context_from_web(web: Option<&WebRequestContext>) -> AppstoreRequ
                 organization_id: principal.organization_id().map(str::to_owned),
                 user_id: Some(principal.user_id().to_owned()),
                 request_id,
+                role_codes: principal.role_codes().to_vec(),
             };
         }
     }
@@ -78,6 +83,7 @@ pub fn authenticated_context_from_web(
         organization_id: principal.organization_id().map(str::to_owned),
         user_id: Some(principal.user_id().to_owned()),
         request_id,
+        role_codes: principal.role_codes().to_vec(),
     })
 }
 

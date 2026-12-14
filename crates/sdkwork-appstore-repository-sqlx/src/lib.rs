@@ -7,6 +7,7 @@ pub mod mapper;
 pub mod pool;
 pub mod repository;
 pub mod test_support;
+pub(crate) mod visibility;
 pub mod web_stores;
 
 pub use pool::{AppstoreDbPool, AppstoreSqlxDb};

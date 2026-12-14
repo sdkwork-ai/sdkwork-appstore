@@ -29,6 +29,8 @@ pub struct AdminListingResponse {
     pub display_name: String,
     pub icon_media_resource_id: Option<String>,
     pub categories: Vec<AdminListingCategoryResponse>,
+    /// IAM role codes granted to this listing (`[]` = open to every role).
+    pub allowed_role_codes: Vec<String>,
 }
 
 impl From<AdminListingRecord> for AdminListingResponse {
@@ -42,6 +44,7 @@ impl From<AdminListingRecord> for AdminListingResponse {
                 .into_iter()
                 .map(AdminListingCategoryResponse::from)
                 .collect(),
+            allowed_role_codes: record.allowed_role_codes,
         }
     }
 }

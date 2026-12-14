@@ -1,4 +1,5 @@
 use crate::pool::AppstoreSqlxDb;
+use crate::visibility::viewer_roles_json;
 
 use crate::db::columns::{
     columns_csv, APPSTORE_DOWNLOAD_GRANT_COLUMNS, APPSTORE_ENTITLEMENT_COLUMNS,
@@ -688,17 +689,37 @@ impl LibraryRepositoryPort for SqlxLibraryRepository {
         // The listing lifecycle columns ride along so the consumer library
         // surface can refuse grants for listings that are not live on the
         // storefront without a second round-trip.
+        let roles = match self.db.dialect {
+            crate::db::dialect::AppstoreSqlDialect::Postgres => {
+                "SELECT jsonb_array_elements_text(?::jsonb)"
+            }
+            crate::db::dialect::AppstoreSqlDialect::Sqlite => "SELECT value FROM json_each(?)",
+        };
+        let sql = format!(
+            "SELECT l.app_id, l.pricing_model, a.platforms::text, \
+                    l.listing_status, l.storefront_visibility \
+             FROM appstore_application_listing l \
+             LEFT JOIN appstore_application a ON a.id = l.app_id AND a.deleted_at IS NULL \
+             WHERE l.tenant_id = ? AND l.id = ? AND l.deleted_at IS NULL \
+               AND ( \
+                 NOT EXISTS ( \
+                   SELECT 1 FROM appstore_listing_visibility_policy p \
+                   WHERE p.tenant_id = l.tenant_id AND p.role_restriction_enabled = TRUE \
+                 ) \
+                 OR l.role_restricted = FALSE \
+                 OR EXISTS ( \
+                   SELECT 1 FROM appstore_listing_visibility_grant g \
+                   WHERE g.tenant_id = l.tenant_id AND g.listing_id = l.id \
+                     AND g.role_code IN ({roles}) \
+                 ) \
+               )"
+        );
         let row: Option<(String, String, Option<String>, String, String)> = self
             .db
-            .query_as::<(String, String, Option<String>, String, String)>(
-                "SELECT l.app_id, l.pricing_model, a.platforms::text, \
-                        l.listing_status, l.storefront_visibility \
-                 FROM appstore_application_listing l \
-                 LEFT JOIN appstore_application a ON a.id = l.app_id AND a.deleted_at IS NULL \
-                 WHERE l.tenant_id = ? AND l.id = ? AND l.deleted_at IS NULL",
-            )
+            .query_as::<(String, String, Option<String>, String, String)>(&self.db.adapt_sql(&sql))
             .bind(&context.tenant_id)
             .bind(listing_id)
+            .bind(viewer_roles_json(&context.role_codes))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;

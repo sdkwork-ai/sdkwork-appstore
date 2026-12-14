@@ -185,7 +185,7 @@ async fn listing_remix_retrieve(
     let ctx = to_listing_context_public(context.as_ref());
     match state
         .remix_service
-        .resolve_listing_remix(&ctx.tenant_id, &listing_id)
+        .resolve_listing_remix_for_roles(&ctx.tenant_id, &listing_id, &ctx.role_codes)
         .await
     {
         Ok(download) => ok_item(context.as_ref(), download),

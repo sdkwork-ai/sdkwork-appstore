@@ -21,6 +21,10 @@ use crate::mapper::row_mapper::{
     map_submission_row_to_domain,
 };
 
+use crate::visibility::{
+    listing_role_predicate, listing_role_restriction_enabled, viewer_roles_json,
+    ListingVisibilityPolicyRow,
+};
 use sdkwork_appstore_authorization::operator_action::OperatorAction;
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext;
 use sdkwork_appstore_listing_service::domain::models::{
@@ -30,6 +34,7 @@ use sdkwork_appstore_listing_service::domain::models::{
 };
 use sdkwork_appstore_listing_service::error::AppstoreServiceError;
 use sdkwork_appstore_listing_service::ports::repository::{AppDistribution, ListingRepositoryPort};
+use sdkwork_appstore_listing_service::visibility::ListingVisibilityPolicy;
 
 #[derive(Debug, Clone)]
 pub struct SqlxListingRepository {
@@ -1510,46 +1515,43 @@ impl ListingRepositoryPort for SqlxListingRepository {
         cursor: Option<&str>,
         limit: i32,
     ) -> Result<Vec<Listing>, AppstoreServiceError> {
-        let visible_filter = r#"listing_status = 'active'
-            AND storefront_visibility IN ('visible', 'featured')
-            AND deleted_at IS NULL"#;
-
-        let rows = if let Some(cursor_id) = cursor {
-            self.db
-                .query_as::<ListingRow>(&format!(
-                    r#"SELECT {} FROM appstore_application_listing
+        let role_restricted = listing_role_restriction_enabled(&self.db, &context.tenant_id)
+            .await
+            .map_err(AppstoreServiceError::Internal)?;
+        let mut visible_filter = String::from(
+            "listing_status = 'active' AND storefront_visibility IN ('visible', 'featured') AND deleted_at IS NULL",
+        );
+        if role_restricted {
+            visible_filter.push_str(" AND ");
+            visible_filter.push_str(&listing_role_predicate(&self.db, "l"));
+        }
+        let mut sql = format!(
+            r#"SELECT {} FROM appstore_application_listing l
                 WHERE tenant_id = ? AND primary_category_id = ? AND id != ?
-                  AND {visible_filter} AND id > ?
-                ORDER BY id ASC
-                LIMIT ?"#,
-                    columns_csv(APPSTORE_LISTING_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(primary_category_id)
-                .bind(listing_id.as_str())
-                .bind(cursor_id)
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
-                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?
-        } else {
-            self.db
-                .query_as::<ListingRow>(&format!(
-                    r#"SELECT {} FROM appstore_application_listing
-                WHERE tenant_id = ? AND primary_category_id = ? AND id != ?
-                  AND {visible_filter}
-                ORDER BY id ASC
-                LIMIT ?"#,
-                    columns_csv(APPSTORE_LISTING_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(primary_category_id)
-                .bind(listing_id.as_str())
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
-                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?
-        };
+                  AND {visible_filter}"#,
+            columns_csv(APPSTORE_LISTING_COLUMNS)
+        );
+        if cursor.is_some() {
+            sql.push_str(" AND l.id > ?");
+        }
+        sql.push_str(" ORDER BY id ASC LIMIT ?");
+        let mut query = self
+            .db
+            .query_as::<ListingRow>(&self.db.adapt_sql(&sql))
+            .bind(&context.tenant_id)
+            .bind(primary_category_id)
+            .bind(listing_id.as_str());
+        if role_restricted {
+            query = query.bind(viewer_roles_json(&context.role_codes));
+        }
+        if let Some(cursor_id) = cursor {
+            query = query.bind(cursor_id);
+        }
+        query = query.bind(limit);
+        let rows = query
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
 
         rows.into_iter()
             .map(map_listing_row_to_domain)
@@ -1565,46 +1567,43 @@ impl ListingRepositoryPort for SqlxListingRepository {
         cursor: Option<&str>,
         limit: i32,
     ) -> Result<Vec<Listing>, AppstoreServiceError> {
-        let visible_filter = r#"listing_status = 'active'
-            AND storefront_visibility IN ('visible', 'featured')
-            AND deleted_at IS NULL"#;
-
-        let rows = if let Some(cursor_id) = cursor {
-            self.db
-                .query_as::<ListingRow>(&format!(
-                    r#"SELECT {} FROM appstore_application_listing
+        let role_restricted = listing_role_restriction_enabled(&self.db, &context.tenant_id)
+            .await
+            .map_err(AppstoreServiceError::Internal)?;
+        let mut visible_filter = String::from(
+            "listing_status = 'active' AND storefront_visibility IN ('visible', 'featured') AND deleted_at IS NULL",
+        );
+        if role_restricted {
+            visible_filter.push_str(" AND ");
+            visible_filter.push_str(&listing_role_predicate(&self.db, "l"));
+        }
+        let mut sql = format!(
+            r#"SELECT {} FROM appstore_application_listing l
                 WHERE tenant_id = ? AND publisher_id = ? AND id != ?
-                  AND {visible_filter} AND id > ?
-                ORDER BY id ASC
-                LIMIT ?"#,
-                    columns_csv(APPSTORE_LISTING_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(publisher_id)
-                .bind(listing_id.as_str())
-                .bind(cursor_id)
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
-                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?
-        } else {
-            self.db
-                .query_as::<ListingRow>(&format!(
-                    r#"SELECT {} FROM appstore_application_listing
-                WHERE tenant_id = ? AND publisher_id = ? AND id != ?
-                  AND {visible_filter}
-                ORDER BY id ASC
-                LIMIT ?"#,
-                    columns_csv(APPSTORE_LISTING_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(publisher_id)
-                .bind(listing_id.as_str())
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
-                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?
-        };
+                  AND {visible_filter}"#,
+            columns_csv(APPSTORE_LISTING_COLUMNS)
+        );
+        if cursor.is_some() {
+            sql.push_str(" AND l.id > ?");
+        }
+        sql.push_str(" ORDER BY id ASC LIMIT ?");
+        let mut query = self
+            .db
+            .query_as::<ListingRow>(&self.db.adapt_sql(&sql))
+            .bind(&context.tenant_id)
+            .bind(publisher_id)
+            .bind(listing_id.as_str());
+        if role_restricted {
+            query = query.bind(viewer_roles_json(&context.role_codes));
+        }
+        if let Some(cursor_id) = cursor {
+            query = query.bind(cursor_id);
+        }
+        query = query.bind(limit);
+        let rows = query
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
 
         rows.into_iter()
             .map(map_listing_row_to_domain)
@@ -1827,5 +1826,231 @@ impl ListingRepositoryPort for SqlxListingRepository {
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
 
         Ok(row.map(|(role,)| role))
+    }
+
+    async fn find_listing_visibility_policy(
+        &self,
+        context: &AppstoreRequestContext,
+    ) -> Result<ListingVisibilityPolicy, AppstoreServiceError> {
+        let row = self
+            .db
+            .query_as::<ListingVisibilityPolicyRow>(&self.db.adapt_sql(
+                r#"SELECT role_restriction_enabled, version, updated_at, updated_by
+                   FROM appstore_listing_visibility_policy WHERE tenant_id = ?"#,
+            ))
+            .bind(&context.tenant_id)
+            .fetch_optional(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(match row {
+            Some(row) => ListingVisibilityPolicy {
+                role_restriction_enabled: row.role_restriction_enabled,
+                version: row.version,
+                updated_at: row.updated_at.to_rfc3339(),
+                updated_by: row.updated_by,
+            },
+            None => ListingVisibilityPolicy::default(),
+        })
+    }
+
+    async fn update_listing_visibility_policy(
+        &self,
+        context: &AppstoreRequestContext,
+        expected_version: i64,
+        role_restriction_enabled: bool,
+    ) -> Result<ListingVisibilityPolicy, AppstoreServiceError> {
+        let now = Utc::now();
+        let updated_by = if context.user_id.trim().is_empty() {
+            "0".to_string()
+        } else {
+            context.user_id.clone()
+        };
+        let result = if expected_version == 1 {
+            // The effective default for a tenant without a row is version 1;
+            // the first successful update therefore creates version 2.
+            self.db
+                .query(&self.db.adapt_sql(
+                    r#"INSERT INTO appstore_listing_visibility_policy
+                       (tenant_id, role_restriction_enabled, version, updated_at, updated_by)
+                       VALUES (?, ?, 2, ?, ?)
+                       ON CONFLICT (tenant_id) DO UPDATE SET
+                         role_restriction_enabled = EXCLUDED.role_restriction_enabled,
+                         version = appstore_listing_visibility_policy.version + 1,
+                         updated_at = EXCLUDED.updated_at,
+                         updated_by = EXCLUDED.updated_by
+                       WHERE appstore_listing_visibility_policy.version = ?"#,
+                ))
+                .bind(&context.tenant_id)
+                .bind(role_restriction_enabled)
+                .bind(now)
+                .bind(&updated_by)
+                .bind(expected_version)
+                .execute_unified(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?
+        } else {
+            self.db
+                .query(&self.db.adapt_sql(
+                    r#"UPDATE appstore_listing_visibility_policy
+                       SET role_restriction_enabled = ?, version = version + 1,
+                           updated_at = ?, updated_by = ?
+                       WHERE tenant_id = ? AND version = ?"#,
+                ))
+                .bind(role_restriction_enabled)
+                .bind(now)
+                .bind(&updated_by)
+                .bind(&context.tenant_id)
+                .bind(expected_version)
+                .execute_unified(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?
+        };
+        if result.rows_affected() == 0 {
+            return Err(AppstoreServiceError::Conflict(format!(
+                "Listing visibility policy version mismatch: expected {expected_version}"
+            )));
+        }
+        self.find_listing_visibility_policy(context).await
+    }
+
+    async fn replace_listing_role_grants(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_id: &ListingId,
+        expected_version: i32,
+        role_codes: &[String],
+    ) -> Result<i32, AppstoreServiceError> {
+        let role_restricted = !role_codes.is_empty();
+        let now = Utc::now();
+        let mut tx = self
+            .db
+            .begin()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        let updated = self
+            .db
+            .query(&self.db.adapt_sql(
+                r#"UPDATE appstore_application_listing
+                   SET role_restricted = ?, version = version + 1, updated_at = ?
+                   WHERE tenant_id = ? AND id = ? AND version = ? AND deleted_at IS NULL"#,
+            ))
+            .bind(role_restricted)
+            .bind(now)
+            .bind(&context.tenant_id)
+            .bind(listing_id.as_str())
+            .bind(expected_version)
+            .execute_tx(&mut tx)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        if updated.rows_affected() == 0 {
+            let _ = tx.rollback().await;
+            return Err(AppstoreServiceError::Conflict(format!(
+                "Listing version mismatch: expected {expected_version}"
+            )));
+        }
+        self.db
+            .query(&self.db.adapt_sql(
+                "DELETE FROM appstore_listing_visibility_grant WHERE tenant_id = ? AND listing_id = ?",
+            ))
+            .bind(&context.tenant_id)
+            .bind(listing_id.as_str())
+            .execute_tx(&mut tx)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        for role_code in role_codes {
+            self.db
+                .query(&self.db.adapt_sql(
+                    r#"INSERT INTO appstore_listing_visibility_grant
+                       (tenant_id, listing_id, role_code, created_at)
+                       VALUES (?, ?, ?, ?)"#,
+                ))
+                .bind(&context.tenant_id)
+                .bind(listing_id.as_str())
+                .bind(role_code)
+                .bind(now)
+                .execute_tx(&mut tx)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        }
+        tx.commit()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(expected_version + 1)
+    }
+
+    async fn find_listing_role_grants(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_ids: &[String],
+    ) -> Result<HashMap<String, Vec<String>>, AppstoreServiceError> {
+        if listing_ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let placeholders = listing_ids
+            .iter()
+            .map(|_| "?")
+            .collect::<Vec<_>>()
+            .join(", ");
+        let sql = format!(
+            r#"SELECT listing_id, role_code FROM appstore_listing_visibility_grant
+               WHERE tenant_id = ? AND listing_id IN ({placeholders})
+               ORDER BY listing_id ASC, role_code ASC"#
+        );
+        let mut query = self
+            .db
+            .query_as::<(String, String)>(&self.db.adapt_sql(&sql))
+            .bind(&context.tenant_id);
+        for listing_id in listing_ids {
+            query = query.bind(listing_id);
+        }
+        let rows = query
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        let mut grants: HashMap<String, Vec<String>> = HashMap::new();
+        for (listing_id, role_code) in rows {
+            grants.entry(listing_id).or_default().push(role_code);
+        }
+        Ok(grants)
+    }
+
+    async fn listing_role_visibility_allows(
+        &self,
+        context: &AppstoreRequestContext,
+        listing: &Listing,
+    ) -> Result<bool, AppstoreServiceError> {
+        let roles = match self.db.dialect {
+            crate::db::dialect::AppstoreSqlDialect::Postgres => {
+                "SELECT jsonb_array_elements_text(?::jsonb)"
+            }
+            crate::db::dialect::AppstoreSqlDialect::Sqlite => "SELECT value FROM json_each(?)",
+        };
+        let sql = format!(
+            r#"SELECT CAST((CASE
+                 WHEN NOT EXISTS (
+                   SELECT 1 FROM appstore_listing_visibility_policy p
+                   WHERE p.tenant_id = l.tenant_id AND p.role_restriction_enabled = TRUE
+                 ) THEN 1
+                 WHEN l.role_restricted = FALSE THEN 1
+                 WHEN EXISTS (
+                   SELECT 1 FROM appstore_listing_visibility_grant g
+                   WHERE g.tenant_id = l.tenant_id AND g.listing_id = l.id
+                     AND g.role_code IN ({roles})
+                 ) THEN 1
+                 ELSE 0
+               END) AS BIGINT)
+               FROM appstore_application_listing l
+               WHERE l.tenant_id = ? AND l.id = ? AND l.deleted_at IS NULL"#
+        );
+        let row: Option<(i64,)> = self
+            .db
+            .query_as::<(i64,)>(&self.db.adapt_sql(&sql))
+            .bind(viewer_roles_json(&context.role_codes))
+            .bind(&context.tenant_id)
+            .bind(listing.id.as_str())
+            .fetch_optional(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(row.is_some_and(|(allowed,)| allowed != 0))
     }
 }

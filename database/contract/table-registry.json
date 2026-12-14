@@ -451,6 +451,18 @@
       "owner": "appstore-platform",
       "compliance_level": "L2",
       "lifecycle_status": "active"
+    },
+    {
+      "table_name": "appstore_listing_visibility_policy",
+      "owner": "appstore-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "appstore_listing_visibility_grant",
+      "owner": "appstore-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
     }
   ]
 }

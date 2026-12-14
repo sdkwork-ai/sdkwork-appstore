@@ -23,6 +23,15 @@ pub trait RemixRepositoryPort: Send + Sync {
         listing_id: &str,
     ) -> Result<Option<String>, String>;
 
+    /// Same lookup with the server-resolved IAM viewer roles applied to the
+    /// tenant listing visibility policy.
+    async fn find_visible_listing_app_id_for_roles(
+        &self,
+        tenant_id: &str,
+        listing_id: &str,
+        role_codes: &[String],
+    ) -> Result<Option<String>, String>;
+
     /// Deployment bindings for the given App Store application ids.
     ///
     /// At most one binding per application is returned: a live binding that is

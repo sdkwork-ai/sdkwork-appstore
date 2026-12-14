@@ -57,6 +57,7 @@ fn release_ctx(user_id: &str) -> ReleaseRequestContext {
         user_id: Some(user_id.to_string()),
         request_id: "req-1".to_string(),
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     }
 }
 
@@ -68,6 +69,7 @@ fn library_ctx(user_id: &str) -> LibraryRequestContext {
         request_id: "req-1".to_string(),
         trace_id: None,
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     }
 }
 

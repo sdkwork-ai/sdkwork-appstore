@@ -14,7 +14,8 @@ use crate::domain::commands::{
     ListListingReleaseHistoryRequest, ListListingReleasesRequest, ListPublisherListingsRequest,
     ListSimilarListingsRequest, PublicRetrieveListingRequest, RatingUpdateRequest,
     RatingsListRequest, RemoveListingMediaRequest, RetrieveListingEditorialRequest,
-    RetrieveListingRequest, UpdateListingRequest, UpdateRegionalAvailabilityRequest,
+    RetrieveListingRequest, UpdateListingRequest, UpdateListingRoleGrantsRequest,
+    UpdateListingVisibilityPolicyRequest, UpdateRegionalAvailabilityRequest,
     UpsertListingLocalizationRequest,
 };
 use crate::domain::models::{
@@ -30,14 +31,16 @@ use crate::domain::results::{
     BindListingCategoriesResult, BootstrapPublisherAppResult, CreateListingResult,
     CreateListingSubmissionResult, ListDeveloperOtherListingsResult, ListListingMediaResult,
     ListListingReleaseHistoryResult, ListListingReleasesResult, ListPublisherListingsResult,
-    ListSimilarListingsResult, ListingEditorialContent, PublicRetrieveListingResult,
-    RatingUpdateResult, RatingsListResult, RemoveListingMediaResult,
+    ListSimilarListingsResult, ListingEditorialContent, ListingVisibilityPolicyResult,
+    PublicRetrieveListingResult, RatingUpdateResult, RatingsListResult, RemoveListingMediaResult,
     RetrieveListingEditorialResult, RetrieveListingResult, UpdateListingResult,
-    UpdateRegionalAvailabilityResult, UpsertListingLocalizationResult,
+    UpdateListingRoleGrantsResult, UpdateRegionalAvailabilityResult,
+    UpsertListingLocalizationResult,
 };
 use crate::error::{AppstoreServiceError, AppstoreServiceResult};
 use crate::ports::provider::AppReference;
 use crate::ports::repository::ListingRepositoryPort;
+use crate::visibility::normalize_listing_role_codes;
 use sdkwork_appstore_authorization::operator_action::{
     action_code, target_type, OperatorActionDraft,
 };
@@ -237,6 +240,26 @@ pub trait ListingOperations {
         context: &AppstoreRequestContext,
         request: AdminUpdateListingVisibilityRequest,
     ) -> AppstoreServiceResult<AdminUpdateListingVisibilityResult>;
+
+    /// Read the tenant's listing role-visibility switch.
+    async fn retrieve_visibility_policy(
+        &self,
+        context: &AppstoreRequestContext,
+    ) -> AppstoreServiceResult<ListingVisibilityPolicyResult>;
+
+    /// Compare-and-set the tenant's listing role-visibility switch.
+    async fn update_visibility_policy(
+        &self,
+        context: &AppstoreRequestContext,
+        request: UpdateListingVisibilityPolicyRequest,
+    ) -> AppstoreServiceResult<ListingVisibilityPolicyResult>;
+
+    /// Replace one listing's complete role grant set.
+    async fn update_listing_role_grants(
+        &self,
+        context: &AppstoreRequestContext,
+        request: UpdateListingRoleGrantsRequest,
+    ) -> AppstoreServiceResult<UpdateListingRoleGrantsResult>;
 
     /// Operator lifecycle transition: reinstate, suspend, or delist a listing.
     ///
@@ -505,7 +528,25 @@ where
         listing: &Listing,
     ) -> AppstoreServiceResult<()> {
         if Self::listing_is_visible_to_public(listing) {
-            return Ok(());
+            if self
+                .repository
+                .listing_role_visibility_allows(context, listing)
+                .await?
+            {
+                return Ok(());
+            }
+            // A role-hidden public listing is indistinguishable from a missing
+            // one for an ordinary consumer; its owner/operator keeps access.
+            return match self.ensure_listing_publisher_access(context, listing).await {
+                Ok(()) => Ok(()),
+                Err(AppstoreServiceError::PermissionDenied(_)) => {
+                    Err(AppstoreServiceError::NotFound(format!(
+                        "Listing not found: {}",
+                        listing.id.as_str()
+                    )))
+                }
+                Err(error) => Err(error),
+            };
         }
         self.ensure_listing_publisher_access(context, listing).await
     }
@@ -1584,6 +1625,10 @@ where
             .iter()
             .map(|listing| listing.id.0.clone())
             .collect();
+        let mut grants_by_listing = self
+            .repository
+            .find_listing_role_grants(context, &listing_ids)
+            .await?;
         let enrichments = self
             .repository
             .admin_listing_enrichments(context, &listing_ids)
@@ -1596,6 +1641,9 @@ where
             .into_iter()
             .map(|listing| {
                 let enrichment = by_listing.remove(&listing.id.0);
+                let allowed_role_codes = grants_by_listing
+                    .remove(listing.id.as_str())
+                    .unwrap_or_default();
                 AdminListingRecord {
                     display_name: enrichment
                         .as_ref()
@@ -1605,6 +1653,7 @@ where
                         .as_ref()
                         .and_then(|value| value.icon_media_resource_id.clone()),
                     categories: enrichment.map(|value| value.categories).unwrap_or_default(),
+                    allowed_role_codes,
                     listing,
                 }
             })
@@ -1634,6 +1683,12 @@ where
         match listing {
             Some(listing) => {
                 let listing_id = listing.id.0.clone();
+                let allowed_role_codes = self
+                    .repository
+                    .find_listing_role_grants(context, std::slice::from_ref(&listing_id))
+                    .await?
+                    .remove(&listing_id)
+                    .unwrap_or_default();
                 let enrichment = self
                     .repository
                     .admin_listing_enrichments(context, std::slice::from_ref(&listing_id))
@@ -1649,6 +1704,7 @@ where
                         .as_ref()
                         .and_then(|value| value.icon_media_resource_id.clone()),
                     categories: enrichment.map(|value| value.categories).unwrap_or_default(),
+                    allowed_role_codes,
                     listing,
                 };
                 Ok(AdminRetrieveListingResult::found(
@@ -1706,6 +1762,92 @@ where
         Ok(AdminUpdateListingVisibilityResult::updated(
             "appstore.listings.admin.visibility.update",
             listing,
+        ))
+    }
+
+    async fn retrieve_visibility_policy(
+        &self,
+        context: &AppstoreRequestContext,
+    ) -> AppstoreServiceResult<ListingVisibilityPolicyResult> {
+        Self::require_scope(context, "appstore.listings.admin")?;
+        let policy = self
+            .repository
+            .find_listing_visibility_policy(context)
+            .await?;
+        Ok(ListingVisibilityPolicyResult::new(
+            "appstore.catalog.visibilityPolicy.retrieve",
+            policy,
+        ))
+    }
+
+    async fn update_visibility_policy(
+        &self,
+        context: &AppstoreRequestContext,
+        request: UpdateListingVisibilityPolicyRequest,
+    ) -> AppstoreServiceResult<ListingVisibilityPolicyResult> {
+        Self::require_scope(context, "appstore.listings.admin")?;
+        if request.expected_version <= 0 {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "expectedVersion must be a positive decimal string".to_string(),
+            ));
+        }
+        let policy = self
+            .repository
+            .update_listing_visibility_policy(
+                context,
+                request.expected_version,
+                request.role_restriction_enabled,
+            )
+            .await?;
+        Ok(ListingVisibilityPolicyResult::new(
+            "appstore.catalog.visibilityPolicy.update",
+            policy,
+        ))
+    }
+
+    async fn update_listing_role_grants(
+        &self,
+        context: &AppstoreRequestContext,
+        request: UpdateListingRoleGrantsRequest,
+    ) -> AppstoreServiceResult<UpdateListingRoleGrantsResult> {
+        Self::require_scope(context, "appstore.listings.admin")?;
+        let listing_id = ListingId::new(&request.listing_id);
+        let listing = self
+            .repository
+            .find_listing_by_id(context, &listing_id)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!("Listing not found: {}", request.listing_id))
+            })?;
+        if listing.deleted_at.is_some() {
+            return Err(AppstoreServiceError::NotFound(format!(
+                "Listing not found: {}",
+                request.listing_id
+            )));
+        }
+        if listing.version != request.expected_version {
+            return Err(AppstoreServiceError::Conflict(format!(
+                "Listing version mismatch: expected {}, current {}",
+                request.expected_version, listing.version
+            )));
+        }
+        let role_codes = normalize_listing_role_codes(&request.allowed_role_codes)?;
+        let new_version = self
+            .repository
+            .replace_listing_role_grants(
+                context,
+                &listing_id,
+                request.expected_version,
+                &role_codes,
+            )
+            .await?;
+        let mut listing = listing;
+        listing.version = new_version;
+        listing.updated_at = Utc::now();
+        Ok(UpdateListingRoleGrantsResult::updated(
+            "appstore.listings.admin.roleGrants.update",
+            listing,
+            role_codes,
         ))
     }
 
@@ -1840,10 +1982,22 @@ where
             .await?;
 
         match listing {
-            Some(listing) if listing.is_visible() => Ok(PublicRetrieveListingResult::found(
-                "appstore.listings.public.retrieve",
-                listing,
-            )),
+            Some(listing) if listing.is_visible() => {
+                if self
+                    .repository
+                    .listing_role_visibility_allows(context, &listing)
+                    .await?
+                {
+                    Ok(PublicRetrieveListingResult::found(
+                        "appstore.listings.public.retrieve",
+                        listing,
+                    ))
+                } else {
+                    Ok(PublicRetrieveListingResult::not_found(
+                        "appstore.listings.public.retrieve",
+                    ))
+                }
+            }
             _ => Ok(PublicRetrieveListingResult::not_found(
                 "appstore.listings.public.retrieve",
             )),
@@ -1909,6 +2063,7 @@ where
             .ok_or_else(|| {
                 AppstoreServiceError::NotFound(format!("Listing not found: {}", request.listing_id))
             })?;
+        self.ensure_listing_read_access(context, &listing).await?;
 
         let primary_category_id = listing.primary_category_id.as_deref().ok_or_else(|| {
             AppstoreServiceError::ValidationFailed(
@@ -1958,6 +2113,7 @@ where
             .ok_or_else(|| {
                 AppstoreServiceError::NotFound(format!("Listing not found: {}", request.listing_id))
             })?;
+        self.ensure_listing_read_access(context, &listing).await?;
 
         let limit = request.page_size.unwrap_or(20).clamp(1, 200);
         let listings = self
@@ -2001,6 +2157,7 @@ where
 
         match listing {
             Some(listing) => {
+                self.ensure_listing_read_access(context, &listing).await?;
                 let (editorial_highlight, collection_editorial_note) = self
                     .repository
                     .find_listing_editorial(context, &listing_id, &listing.default_locale)

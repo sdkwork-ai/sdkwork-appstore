@@ -1,8 +1,27 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AppstoreCatalogCollectionsItemsUpdateRequest, CategoryCreateRequest, CategoryUpdateRequest, CollectionCreateRequest, CollectionUpdateRequest, FeaturedSlotUpsertRequest, SdkWorkPageData } from '../types';
+import type { AppstoreCatalogCollectionsItemsUpdateRequest, CategoryCreateRequest, CategoryUpdateRequest, CollectionCreateRequest, CollectionUpdateRequest, FeaturedSlotUpsertRequest, ListingVisibilityPolicy, ListingVisibilityPolicyUpdateRequest, SdkWorkPageData } from '../types';
 
+
+export class CatalogAppstoreCatalogVisibilityPolicyApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Read the tenant listing role-visibility policy */
+  async retrieve(requestOptions?: ApiRequestOptions): Promise<ListingVisibilityPolicy> {
+    return this.client.request<ListingVisibilityPolicy>(backendApiPath(`/appstore/catalog/visibility_policy`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** Update the tenant listing role-visibility policy */
+  async update(body: ListingVisibilityPolicyUpdateRequest, requestOptions?: ApiRequestOptions): Promise<ListingVisibilityPolicy> {
+    return this.client.request<ListingVisibilityPolicy>(backendApiPath(`/appstore/catalog/visibility_policy`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PUT' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+}
 
 export class CatalogAppstoreCatalogCategoriesApi {
   private client: HttpClient;
@@ -154,12 +173,14 @@ export class CatalogAppstoreCatalogApi {
   public readonly collections: CatalogAppstoreCatalogCollectionsApi;
   public readonly featured: CatalogAppstoreCatalogFeaturedApi;
   public readonly categories: CatalogAppstoreCatalogCategoriesApi;
+  public readonly visibilityPolicy: CatalogAppstoreCatalogVisibilityPolicyApi;
 
   constructor(client: HttpClient) {
     this.admin = new CatalogAppstoreCatalogAdminApi(client);
     this.collections = new CatalogAppstoreCatalogCollectionsApi(client);
     this.featured = new CatalogAppstoreCatalogFeaturedApi(client);
     this.categories = new CatalogAppstoreCatalogCategoriesApi(client);
+    this.visibilityPolicy = new CatalogAppstoreCatalogVisibilityPolicyApi(client);
   }
 
 }

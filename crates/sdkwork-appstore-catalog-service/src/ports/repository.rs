@@ -410,4 +410,11 @@ pub trait CatalogRepositoryPort: Send + Sync {
         context: &AppstoreRequestContext,
         expert_ref: &str,
     ) -> AppstoreServiceResult<Option<ExpertCatalogEntry>>;
+
+    /// Whether the tenant has switched on listing role restriction. Consumer
+    /// list queries append the role predicate only when this is true.
+    async fn listing_role_policy_enabled(
+        &self,
+        context: &AppstoreRequestContext,
+    ) -> AppstoreServiceResult<bool>;
 }

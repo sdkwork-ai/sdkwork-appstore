@@ -53,6 +53,7 @@ fn operator_ctx() -> AppstoreRequestContext {
         request_id: "req-download-profile".to_string(),
         trace_id: Some("trace-download-profile".to_string()),
         permission_scopes: vec![ADMIN_SCOPE.to_string()],
+        role_codes: Vec::new(),
     }
 }
 

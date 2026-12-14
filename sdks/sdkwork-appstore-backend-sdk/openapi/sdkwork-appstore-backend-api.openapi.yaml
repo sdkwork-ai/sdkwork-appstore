@@ -477,7 +477,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SdkWorkListResponse'
+                $ref: '#/components/schemas/AdminListingListResponse'
   /backend/v3/api/listings/{listingId}:
     get:
       tags:
@@ -497,7 +497,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SdkWorkListResponse'
+                $ref: '#/components/schemas/AdminListingResponse'
   /backend/v3/api/listings/{listingId}/visibility:
     patch:
       tags:
@@ -579,11 +579,11 @@ paths:
       - AuthToken: []
         AccessToken: []
       summary: Retrieve the operator download profile of an application
-      description: Returns the two operator-owned scan targets of the application
-        download detail page (`/app/{appId}`) — the mobile-app code and the mini-program
-        code — plus the mini-program platform token. An application that has no stored
-        profile returns an empty profile (`version` 0, no targets) instead of a null
-        item.
+      description: "Returns the two operator-owned scan targets of the application\
+        \ download detail page (`/app/{appId}`) 闂佺牄udca5\uDC94 the mobile-app code\
+        \ and the mini-program code 闂佺牄udca5\uDC94 plus the mini-program platform\
+        \ token. An application that has no stored profile returns an empty profile\
+        \ (`version` 0, no targets) instead of a null item."
       parameters:
       - $ref: '#/components/parameters/AppId'
       responses:
@@ -1270,6 +1270,130 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
       x-sdkwork-idempotent: true
+  /backend/v3/api/listings/{listingId}/role_grants:
+    put:
+      tags:
+      - listings
+      operationId: appstore.listings.admin.roleGrants.update
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Replace the IAM role grants of one listing
+      description: Replaces the complete grant set in one transaction with the listing's
+        denormalized roleRestricted flag and increments the listing version. An empty
+        array clears all grants so the listing is open to every role. Role codes are
+        trimmed, lowercased, sorted and de-duplicated; at most 64 distinct codes are
+        accepted. expectedVersion is the listing's current version; a mismatch answers
+        409.
+      parameters:
+      - $ref: '#/components/parameters/ListingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingRoleGrantsUpdateRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminListingResponse'
+        '400':
+          description: Invalid role code or request body
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '403':
+          description: Missing appstore.listings.admin permission
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Listing not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Listing version mismatch
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      x-sdkwork-permission: appstore.listings.admin
+  /backend/v3/api/appstore/catalog/visibility_policy:
+    get:
+      tags:
+      - catalog
+      operationId: appstore.catalog.visibilityPolicy.retrieve
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Read the tenant listing role-visibility policy
+      description: A tenant without a stored policy row is reported as disabled with
+        version 1 and an empty updatedAt. The policy is the catalog-wide switch; per-listing
+        grants are ignored while it is disabled.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingVisibilityPolicyResponse'
+        '403':
+          description: Missing appstore.listings.admin permission
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      x-sdkwork-permission: appstore.listings.admin
+    put:
+      tags:
+      - catalog
+      operationId: appstore.catalog.visibilityPolicy.update
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Update the tenant listing role-visibility policy
+      description: Compare-and-set on the policy version. A successful update increments
+        the version by one and stores updatedAt/updatedBy. A stale expectedVersion
+        answers 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingVisibilityPolicyUpdateRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingVisibilityPolicyResponse'
+        '400':
+          description: Invalid expectedVersion
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '403':
+          description: Missing appstore.listings.admin permission
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Policy version mismatch
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      x-sdkwork-permission: appstore.listings.admin
 components:
   securitySchemes:
     AuthToken:
@@ -2297,3 +2421,237 @@ components:
             properties:
               item:
                 $ref: '#/components/schemas/AppDownloadProfile'
+    AdminListing:
+      type: object
+      additionalProperties: true
+      required:
+      - id
+      - allowedRoleCodes
+      description: 'One operator inventory row: the flattened listing fields plus
+        the display projection (displayName, iconMediaResourceId, categories) and
+        the IAM role grant projection.'
+      properties:
+        id:
+          type: string
+        tenantId:
+          type: string
+        organizationId:
+          type: string
+        publisherId:
+          type: string
+        listingNo:
+          type: string
+        appId:
+          type: string
+        appKey:
+          type: string
+        listingSlug:
+          type: string
+        listingType:
+          type: string
+        pricingModel:
+          type: string
+        version:
+          type: integer
+          format: int32
+          description: Listing optimistic-concurrency version bumped by every update.
+        listingStatus:
+          type: string
+        storefrontVisibility:
+          type: string
+        reviewStatus:
+          type: string
+        primaryCategoryId:
+          type: string
+        defaultLocale:
+          type: string
+        ageRatingCode:
+          type: string
+        contentRatingJson:
+          type: object
+          additionalProperties: true
+        officialWebsiteUrl:
+          type: string
+        supportUrl:
+          type: string
+        privacyPolicyUrl:
+          type: string
+        commentsThreadId:
+          type: string
+        commerceProductId:
+          type: string
+        currentReleaseId:
+          type: string
+        featuredScore:
+          type: integer
+          format: int32
+        averageRating:
+          type: string
+        ratingCount:
+          type: integer
+          format: int32
+        submittedAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+        delistedAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        platforms:
+          type: array
+          items:
+            type: string
+        accessUrl:
+          type: string
+        remixable:
+          type: boolean
+        displayName:
+          type: string
+        iconMediaResourceId:
+          type: string
+        categories:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              categoryId:
+                type: string
+              categoryCode:
+                type: string
+              displayName:
+                type: string
+              isPrimary:
+                type: boolean
+        allowedRoleCodes:
+          type: array
+          maxItems: 64
+          description: Canonical IAM role codes granted to this listing; an empty
+            array means open to every role. Operators always see every listing, regardless
+            of the tenant role-visibility policy.
+          items:
+            type: string
+            pattern: ^[a-z][a-z0-9_.-]{0,127}$
+    AdminListingResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - item
+            properties:
+              item:
+                $ref: '#/components/schemas/AdminListing'
+    AdminListingListResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            - pageInfo
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminListing'
+              pageInfo:
+                $ref: '#/components/schemas/PageInfo'
+    ListingRoleGrantsUpdateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - allowedRoleCodes
+      - expectedVersion
+      properties:
+        allowedRoleCodes:
+          type: array
+          maxItems: 64
+          description: Complete replacement grant list. Empty clears all grants and
+            makes the listing open to every role. Values are trimmed, lowercased,
+            sorted and de-duplicated before validation.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[a-z][a-z0-9_.-]{0,127}$
+        expectedVersion:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Listing version the caller last read; a mismatch answers 409.
+    ListingVisibilityPolicy:
+      type: object
+      additionalProperties: false
+      required:
+      - roleRestrictionEnabled
+      - version
+      - updatedAt
+      - updatedBy
+      properties:
+        roleRestrictionEnabled:
+          type: boolean
+          description: When false the per-listing grants are ignored. When true a
+            listing with grants is visible only to a viewer holding one of the granted
+            IAM roles; a listing without grants stays open to every role.
+        version:
+          type: string
+          format: int64
+          pattern: ^[0-9]+$
+          x-sdkwork-int64-string: true
+        updatedAt:
+          type: string
+          description: RFC 3339 timestamp; empty string before the first update.
+        updatedBy:
+          type: string
+          description: Admin subject id; "0" before the first update.
+    ListingVisibilityPolicyResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            additionalProperties: false
+            required:
+            - item
+            properties:
+              item:
+                $ref: '#/components/schemas/ListingVisibilityPolicy'
+    ListingVisibilityPolicyUpdateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - roleRestrictionEnabled
+      - expectedVersion
+      properties:
+        roleRestrictionEnabled:
+          type: boolean
+        expectedVersion:
+          type: string
+          format: int64
+          pattern: ^[0-9]+$
+          x-sdkwork-int64-string: true

@@ -542,13 +542,26 @@ where
             .filter(|slot| slot_visible_ids.contains(&slot.listing_id))
             .collect();
 
-        let collections: Vec<CatalogCollection> = self
+        let candidates: Vec<CatalogCollection> = self
             .repository
             .find_collections(context, None, 20)
             .await?
             .into_iter()
             .filter(collection_is_public)
             .collect();
+        let mut collections = Vec::new();
+        for collection in candidates {
+            let items = self
+                .repository
+                .find_collection_items(context, &collection.id)
+                .await?;
+            let had_items = !items.is_empty();
+            let items = self.filter_visible_collection_items(context, items).await?;
+            if had_items && items.is_empty() {
+                continue;
+            }
+            collections.push(collection);
+        }
 
         let chart_locale = request.locale.as_deref().unwrap_or("en-US");
         let latest_chart = self
@@ -934,40 +947,63 @@ where
         request: CollectionsListRequest,
     ) -> AppstoreServiceResult<CollectionsListResult> {
         let limit = request.page_size.unwrap_or(20).clamp(1, 200);
-        let collections = self
-            .repository
-            .find_collections(context, request.cursor.as_deref(), limit + 1)
-            .await?
-            .into_iter()
-            .filter(collection_is_public)
-            .collect::<Vec<_>>();
-
-        let has_more = collections.len() > limit as usize;
-        let collections: Vec<CatalogCollection> =
-            collections.into_iter().take(limit as usize).collect();
+        let mut cursor = request.cursor.clone();
+        let mut has_more = false;
+        let mut result_collections: Vec<CollectionWithItems> = Vec::new();
+        loop {
+            let batch = self
+                .repository
+                .find_collections(context, cursor.as_deref(), limit + 1)
+                .await?;
+            let raw_len = batch.len();
+            let next_raw_cursor = batch
+                .last()
+                .map(|collection| collection.id.as_str().to_string());
+            for collection in batch.into_iter().filter(collection_is_public) {
+                let localizations = self
+                    .repository
+                    .find_collection_localizations(context, &collection.id)
+                    .await?;
+                let items = self
+                    .repository
+                    .find_collection_items(context, &collection.id)
+                    .await?;
+                let had_items = !items.is_empty();
+                let items = self.filter_visible_collection_items(context, items).await?;
+                // A shelf whose every member is hidden must not surface as an
+                // empty shelf: its title itself could leak the curation.
+                if had_items && items.is_empty() {
+                    continue;
+                }
+                result_collections.push(CollectionWithItems {
+                    collection,
+                    localizations,
+                    items,
+                });
+                if result_collections.len() > limit as usize {
+                    break;
+                }
+            }
+            if result_collections.len() > limit as usize {
+                result_collections.truncate(limit as usize);
+                has_more = true;
+                break;
+            }
+            if raw_len <= limit as usize {
+                break;
+            }
+            cursor = next_raw_cursor;
+            if cursor.is_none() {
+                break;
+            }
+        }
         let next_cursor = if has_more {
-            collections.last().map(|c| c.id.as_str().to_string())
+            result_collections
+                .last()
+                .map(|collection| collection.collection.id.as_str().to_string())
         } else {
             None
         };
-
-        let mut result_collections = Vec::new();
-        for collection in collections {
-            let localizations = self
-                .repository
-                .find_collection_localizations(context, &collection.id)
-                .await?;
-            let items = self
-                .repository
-                .find_collection_items(context, &collection.id)
-                .await?;
-            let items = self.filter_visible_collection_items(context, items).await?;
-            result_collections.push(CollectionWithItems {
-                collection,
-                localizations,
-                items,
-            });
-        }
 
         Ok(CollectionsListResult::new(
             "appstore.catalog.collections.list",
@@ -998,7 +1034,13 @@ where
                     .repository
                     .find_collection_items(context, &collection_id)
                     .await?;
+                let had_items = !items.is_empty();
                 let items = self.filter_visible_collection_items(context, items).await?;
+                if had_items && items.is_empty() {
+                    return Ok(CollectionRetrieveResult::not_found(
+                        "appstore.catalog.collections.retrieve",
+                    ));
+                }
                 Ok(CollectionRetrieveResult::found(
                     "appstore.catalog.collections.retrieve",
                     CollectionWithItems {
@@ -1273,7 +1315,23 @@ where
         context: &AppstoreRequestContext,
         _request: FeaturedListRequest,
     ) -> AppstoreServiceResult<FeaturedListResult> {
-        let slots = self.repository.find_featured_slots(context).await?;
+        let now = Utc::now();
+        let slots: Vec<CatalogFeaturedSlot> = self
+            .repository
+            .find_featured_slots(context)
+            .await?
+            .into_iter()
+            .filter(|slot| featured_slot_is_public(slot, now))
+            .collect();
+        // A placement must point at a listing this viewer can actually see;
+        // otherwise the slot leaks the id/title of a role-hidden listing.
+        let visible_ids = self
+            .visible_listing_ids(context, slots.iter().map(|slot| slot.listing_id.clone()))
+            .await;
+        let slots = slots
+            .into_iter()
+            .filter(|slot| visible_ids.contains(&slot.listing_id))
+            .collect();
 
         Ok(FeaturedListResult::new(
             "appstore.catalog.featured.list",
@@ -1521,9 +1579,18 @@ where
             }
         }
 
-        let mut listings = if let (Some(port), Some(query)) =
-            (&self.search_federation, request.query.as_deref())
-        {
+        let role_restricted = self.repository.listing_role_policy_enabled(context).await?;
+        // Federated search returns an unfiltered id page; with role restriction
+        // on, the SQL path is the only one that filters before LIMIT/cursors.
+        let federated_input = if role_restricted {
+            None
+        } else {
+            match (&self.search_federation, request.query.as_deref()) {
+                (Some(port), Some(query)) => Some((port, query)),
+                _ => None,
+            }
+        };
+        let mut listings = if let Some((port, query)) = federated_input {
             let trimmed = query.trim();
             if trimmed.is_empty() {
                 Vec::new()
@@ -1593,6 +1660,7 @@ where
                 .map(str::trim)
                 .is_some_and(|value| !value.is_empty())
             && self.search_federation.is_some()
+            && !role_restricted
         {
             listings = self
                 .repository
@@ -1729,6 +1797,15 @@ where
             .collect();
 
         let merged_ids = merge_recommendation_listing_ids(&featured_slots, &chart_ids);
+        // Hide role-restricted ids before paginating: the page size, cursor and
+        // hasMore must describe the filtered collection, not the raw ranking.
+        let visible_ids = self
+            .visible_listing_ids(context, merged_ids.iter().cloned())
+            .await;
+        let merged_ids: Vec<String> = merged_ids
+            .into_iter()
+            .filter(|id| visible_ids.contains(id))
+            .collect();
         let (page_ids, next_cursor, has_more) =
             paginate_id_list(&merged_ids, request.cursor.as_deref(), limit);
 
@@ -1798,44 +1875,66 @@ where
         // ownership-gated history operations below require the authenticated user instead.
 
         let limit = request.page_size.unwrap_or(20).clamp(1, 200);
-        let collections = self
-            .repository
-            .find_event_collections(
-                context,
-                request.status.as_deref(),
-                request.cursor.as_deref(),
-                limit + 1,
-            )
-            .await?;
-
-        let has_more = collections.len() > limit as usize;
-        let collections: Vec<CatalogCollection> =
-            collections.into_iter().take(limit as usize).collect();
-        let next_cursor = if has_more {
-            collections
+        let mut cursor = request.cursor.clone();
+        let mut has_more = false;
+        let mut events: Vec<CollectionWithItems> = Vec::new();
+        loop {
+            let batch = self
+                .repository
+                .find_event_collections(
+                    context,
+                    request.status.as_deref(),
+                    cursor.as_deref(),
+                    limit + 1,
+                )
+                .await?;
+            let raw_len = batch.len();
+            let next_raw_cursor = batch
                 .last()
-                .map(|collection| collection.id.as_str().to_string())
+                .map(|collection| collection.id.as_str().to_string());
+            for collection in batch {
+                let localizations = self
+                    .repository
+                    .find_collection_localizations(context, &collection.id)
+                    .await?;
+                let items = self
+                    .repository
+                    .find_collection_items(context, &collection.id)
+                    .await?;
+                let had_items = !items.is_empty();
+                let items = self.filter_visible_collection_items(context, items).await?;
+                if had_items && items.is_empty() {
+                    continue;
+                }
+                events.push(CollectionWithItems {
+                    collection,
+                    localizations,
+                    items,
+                });
+                if events.len() > limit as usize {
+                    break;
+                }
+            }
+            if events.len() > limit as usize {
+                events.truncate(limit as usize);
+                has_more = true;
+                break;
+            }
+            if raw_len <= limit as usize {
+                break;
+            }
+            cursor = next_raw_cursor;
+            if cursor.is_none() {
+                break;
+            }
+        }
+        let next_cursor = if has_more {
+            events
+                .last()
+                .map(|collection| collection.collection.id.as_str().to_string())
         } else {
             None
         };
-
-        let mut events = Vec::new();
-        for collection in collections {
-            let localizations = self
-                .repository
-                .find_collection_localizations(context, &collection.id)
-                .await?;
-            let items = self
-                .repository
-                .find_collection_items(context, &collection.id)
-                .await?;
-            let items = self.filter_visible_collection_items(context, items).await?;
-            events.push(CollectionWithItems {
-                collection,
-                localizations,
-                items,
-            });
-        }
 
         Ok(EventsListResult::new(
             "appstore.catalog.events.list",
@@ -1871,7 +1970,13 @@ where
                     .repository
                     .find_collection_items(context, &collection_id)
                     .await?;
+                let had_items = !items.is_empty();
                 let items = self.filter_visible_collection_items(context, items).await?;
+                if had_items && items.is_empty() {
+                    return Ok(EventRetrieveResult::not_found(
+                        "appstore.catalog.events.retrieve",
+                    ));
+                }
                 Ok(EventRetrieveResult::found(
                     "appstore.catalog.events.retrieve",
                     CollectionWithItems {
@@ -2261,16 +2366,10 @@ where
 /// Listing ids referenced by a chart ranking JSON array
 /// (`[{ "rank": 1, "listingId": "app-x", ... }]`).
 fn chart_ranking_listing_ids(ranking: &serde_json::Value) -> impl Iterator<Item = String> + '_ {
-    ranking
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|entry| {
-            entry
-                .get("listingId")
-                .and_then(|value| value.as_str())
-                .map(|value| value.to_string())
-        })
+    // The snapshot generator emits objects (`listingId`) while seeded/legacy
+    // snapshots may store a plain id array; share one extractor so the
+    // visibility gate sees the same ids in both shapes.
+    listing_ids_from_chart_ranking(ranking).into_iter()
 }
 
 /// Drops ranking entries whose listing no longer passes the storefront
@@ -2283,12 +2382,14 @@ fn filter_chart_ranking(
         Some(entries) => serde_json::Value::Array(
             entries
                 .iter()
-                .filter(|entry| {
-                    entry
+                .filter(|entry| match entry {
+                    serde_json::Value::String(id) => visible.contains(id),
+                    serde_json::Value::Object(object) => object
                         .get("listingId")
+                        .or_else(|| object.get("listing_id"))
                         .and_then(|value| value.as_str())
-                        .map(|id| visible.contains(id))
-                        .unwrap_or(true)
+                        .is_some_and(|id| visible.contains(id)),
+                    _ => false,
                 })
                 .cloned()
                 .collect(),

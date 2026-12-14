@@ -7,6 +7,7 @@ pub struct AppstoreRequestContext {
     pub user_id: Option<String>,
     pub request_id: String,
     pub permission_scopes: Vec<String>,
+    pub role_codes: Vec<String>,
 }
 
 impl AppstoreRequestContext {
@@ -17,6 +18,7 @@ impl AppstoreRequestContext {
             user_id: None,
             request_id: request_id.into(),
             permission_scopes: Vec::new(),
+            role_codes: Vec::new(),
         }
     }
 }

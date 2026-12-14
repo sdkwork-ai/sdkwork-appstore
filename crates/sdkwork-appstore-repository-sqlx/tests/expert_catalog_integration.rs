@@ -38,6 +38,7 @@ fn context(tenant_id: &str) -> AppstoreRequestContext {
         user_id: None,
         request_id: "req-experts".to_string(),
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     }
 }
 

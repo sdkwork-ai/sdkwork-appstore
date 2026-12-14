@@ -6,7 +6,9 @@ use crate::domain::models::{
     ListingLocalization, ListingMedia, ListingSubmission, RegionalAvailability, StoreApp,
 };
 use crate::error::AppstoreServiceResult;
+use crate::visibility::ListingVisibilityPolicy;
 use sdkwork_appstore_authorization::operator_action::OperatorAction;
+use std::collections::HashMap;
 
 /// Distribution projection of one app (`appstore_application`) resolving the
 /// acquisition mode: raw platform codes plus the direct-open URL.
@@ -301,4 +303,43 @@ pub trait ListingRepositoryPort: Send + Sync {
         context: &AppstoreRequestContext,
         listing_id: &ListingId,
     ) -> AppstoreServiceResult<()>;
+
+    /// Effective tenant policy (`false` / version 1 when no row exists).
+    async fn find_listing_visibility_policy(
+        &self,
+        context: &AppstoreRequestContext,
+    ) -> AppstoreServiceResult<ListingVisibilityPolicy>;
+
+    /// Compare-and-set the tenant policy: success increments the version by one.
+    async fn update_listing_visibility_policy(
+        &self,
+        context: &AppstoreRequestContext,
+        expected_version: i64,
+        role_restriction_enabled: bool,
+    ) -> AppstoreServiceResult<ListingVisibilityPolicy>;
+
+    /// Replace all grants of one listing and set `role_restricted` in one
+    /// transaction, guarded by the listing's optimistic version.
+    async fn replace_listing_role_grants(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_id: &ListingId,
+        expected_version: i32,
+        role_codes: &[String],
+    ) -> AppstoreServiceResult<i32>;
+
+    /// Grant codes per listing id in one tenant (empty list = open to all roles).
+    async fn find_listing_role_grants(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_ids: &[String],
+    ) -> AppstoreServiceResult<HashMap<String, Vec<String>>>;
+
+    /// Consumer-side role gate for one listing: policy off, open record, or
+    /// intersection between the server-resolved viewer roles and the grants.
+    async fn listing_role_visibility_allows(
+        &self,
+        context: &AppstoreRequestContext,
+        listing: &Listing,
+    ) -> AppstoreServiceResult<bool>;
 }

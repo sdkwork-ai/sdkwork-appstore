@@ -429,6 +429,9 @@ pub struct AdminListingRecord {
     pub display_name: String,
     pub icon_media_resource_id: Option<String>,
     pub categories: Vec<AdminListingCategory>,
+    /// IAM role codes granted to this listing (`[]` = open to every role).
+    #[serde(default)]
+    pub allowed_role_codes: Vec<String>,
 }
 
 /// Joined display fields for one listing, keyed by the listing it enriches.

@@ -33,6 +33,16 @@ impl RemixRepositoryPort for FakeRepository {
         Ok(self.visible.get(listing_id).cloned())
     }
 
+    async fn find_visible_listing_app_id_for_roles(
+        &self,
+        tenant_id: &str,
+        listing_id: &str,
+        _role_codes: &[String],
+    ) -> Result<Option<String>, String> {
+        self.find_visible_listing_app_id(tenant_id, listing_id)
+            .await
+    }
+
     async fn find_bindings(
         &self,
         _tenant_id: &str,

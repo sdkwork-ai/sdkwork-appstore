@@ -1,8 +1,22 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AdminListingStatusUpdateRequest, AppstoreListingsAdminVisibilityUpdateRequest, SdkWorkPageData } from '../types';
+import type { AdminListing, AdminListingStatusUpdateRequest, AppstoreListingsAdminVisibilityUpdateRequest, ListingRoleGrantsUpdateRequest, PageInfo, SdkWorkPageData } from '../types';
 
+
+export class ListingsAppstoreListingsAdminRoleGrantsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Replace the IAM role grants of one listing */
+  async update(listingId: string, body: ListingRoleGrantsUpdateRequest, requestOptions?: ApiRequestOptions): Promise<AdminListing> {
+    return this.client.request<AdminListing>(backendApiPath(`/listings/${serializePathParameter(listingId, { name: 'listingId', style: 'simple', explode: false })}/role_grants`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PUT' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+}
 
 export interface ListingsAppstoreListingsAdminStatusUpdateParams {
   idempotencyKey: string;
@@ -55,16 +69,18 @@ export class ListingsAppstoreListingsAdminApi {
   private client: HttpClient;
   public readonly visibility: ListingsAppstoreListingsAdminVisibilityApi;
   public readonly status: ListingsAppstoreListingsAdminStatusApi;
+  public readonly roleGrants: ListingsAppstoreListingsAdminRoleGrantsApi;
 
   constructor(client: HttpClient) {
     this.client = client;
     this.visibility = new ListingsAppstoreListingsAdminVisibilityApi(client);
     this.status = new ListingsAppstoreListingsAdminStatusApi(client);
+    this.roleGrants = new ListingsAppstoreListingsAdminRoleGrantsApi(client);
   }
 
 
 /** List listings for operators */
-  async list(params?: ListingsAppstoreListingsAdminListParams, requestOptions?: ApiRequestOptions): Promise<SdkWorkPageData> {
+  async list(params?: ListingsAppstoreListingsAdminListParams, requestOptions?: ApiRequestOptions): Promise<{ items: AdminListing[]; pageInfo: PageInfo; }> {
     const query = buildQueryString([
       { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
       { name: 'status_filter', value: params?.statusFilter, style: 'form', explode: true, allowReserved: false },
@@ -73,12 +89,12 @@ export class ListingsAppstoreListingsAdminApi {
       { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
       { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<SdkWorkPageData>(appendQueryString(backendApiPath(`/listings`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+    return this.client.request<{ items: AdminListing[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/listings`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }
 
 /** Retrieve listing for operators */
-  async retrieve(listingId: string, requestOptions?: ApiRequestOptions): Promise<SdkWorkPageData> {
-    return this.client.request<SdkWorkPageData>(backendApiPath(`/listings/${serializePathParameter(listingId, { name: 'listingId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  async retrieve(listingId: string, requestOptions?: ApiRequestOptions): Promise<AdminListing> {
+    return this.client.request<AdminListing>(backendApiPath(`/listings/${serializePathParameter(listingId, { name: 'listingId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
   }
 }
 

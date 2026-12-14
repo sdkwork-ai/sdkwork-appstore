@@ -46,6 +46,7 @@ fn test_context() -> AppstoreRequestContext {
         request_id: "req-1".to_string(),
         trace_id: Some("trace-1".to_string()),
         permission_scopes: vec!["appstore.publishers.*".to_string()],
+        role_codes: Vec::new(),
     }
 }
 
@@ -422,6 +423,7 @@ async fn test_publisher_tenant_isolation() {
         request_id: "req-1".to_string(),
         trace_id: None,
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     };
 
     let ctx2 = AppstoreRequestContext {
@@ -431,6 +433,7 @@ async fn test_publisher_tenant_isolation() {
         request_id: "req-2".to_string(),
         trace_id: None,
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     };
 
     let now = Utc::now();
@@ -654,6 +657,7 @@ async fn test_release_with_artifacts_rolls_back_as_one_unit() {
         user_id: Some("1".to_string()),
         request_id: "release-transaction-test".to_string(),
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     };
     let now = Utc::now();
     let release = Release {
@@ -913,6 +917,7 @@ async fn test_library_item_scoped_to_user() {
         request_id: "req-1".to_string(),
         trace_id: Some("trace-1".to_string()),
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     };
 
     let found = repo

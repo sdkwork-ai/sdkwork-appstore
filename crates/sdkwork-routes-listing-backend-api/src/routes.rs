@@ -52,6 +52,30 @@ pub const ROUTES: &[RouteDefinition] = &[
         handler: "applications_download_profile_update",
         service_method: "applications_download_profile_update",
     },
+    RouteDefinition {
+        method: "PUT",
+        path: "/backend/v3/api/listings/{listingId}/role_grants",
+        operation_id: "appstore.listings.admin.roleGrants.update",
+        auth: RouteAuth::DualToken,
+        handler: "listings_admin_role_grants_update",
+        service_method: "update_listing_role_grants",
+    },
+    RouteDefinition {
+        method: "GET",
+        path: "/backend/v3/api/appstore/catalog/visibility_policy",
+        operation_id: "appstore.catalog.visibilityPolicy.retrieve",
+        auth: RouteAuth::DualToken,
+        handler: "catalog_visibility_policy_retrieve",
+        service_method: "retrieve_visibility_policy",
+    },
+    RouteDefinition {
+        method: "PUT",
+        path: "/backend/v3/api/appstore/catalog/visibility_policy",
+        operation_id: "appstore.catalog.visibilityPolicy.update",
+        auth: RouteAuth::DualToken,
+        handler: "catalog_visibility_policy_update",
+        service_method: "update_visibility_policy",
+    },
 ];
 
 pub fn route_definitions() -> &'static [RouteDefinition] {

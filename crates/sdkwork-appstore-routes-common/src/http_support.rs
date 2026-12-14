@@ -20,6 +20,12 @@ fn permission_scopes(web: Option<&WebRequestContext>) -> Vec<String> {
         .unwrap_or_default()
 }
 
+fn role_codes(web: Option<&WebRequestContext>) -> Vec<String> {
+    web.and_then(|ctx| ctx.principal.as_ref())
+        .map(|principal| principal.role_codes().to_vec())
+        .unwrap_or_default()
+}
+
 fn trace_id(web: Option<&WebRequestContext>) -> Option<String> {
     web.and_then(|ctx| ctx.trace_id.clone())
 }
@@ -69,6 +75,7 @@ pub fn to_catalog_context(
             user_id: base.user_id,
             request_id: base.request_id,
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -84,6 +91,7 @@ pub fn to_catalog_context_auth(
             user_id: base.user_id,
             request_id: base.request_id,
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -99,6 +107,7 @@ pub fn to_listing_context_public(
         request_id: base.request_id,
         trace_id: trace_id(web_context(ext)),
         permission_scopes: permission_scopes(web_context(ext)),
+        role_codes: role_codes(web_context(ext)),
     }
 }
 
@@ -116,6 +125,7 @@ pub fn to_listing_context(
             request_id: base.request_id,
             trace_id: trace_id(web_context(ext)),
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -134,6 +144,7 @@ pub fn to_publisher_context(
             request_id: base.request_id,
             trace_id: trace_id(web_context(ext)),
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -149,6 +160,7 @@ pub fn to_release_context(
             user_id: base.user_id,
             request_id: base.request_id,
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -163,6 +175,7 @@ pub fn to_release_context_public(
         user_id: base.user_id,
         request_id: base.request_id,
         permission_scopes: permission_scopes(web_context(ext)),
+        role_codes: role_codes(web_context(ext)),
     }
 }
 
@@ -180,6 +193,7 @@ pub fn to_library_context(
             request_id: base.request_id,
             trace_id: trace_id(web_context(ext)),
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -196,6 +210,7 @@ pub fn to_moderation_context(
             request_id: base.request_id.clone(),
             trace_id: trace_id(web_context(ext)),
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -211,6 +226,7 @@ pub fn to_compliance_context(
             user_id: base.user_id,
             request_id: base.request_id,
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -226,6 +242,7 @@ pub fn to_market_context(
             user_id: base.user_id,
             request_id: base.request_id,
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -435,6 +452,7 @@ pub fn to_user_store_context(
             request_id: base.request_id,
             trace_id: trace_id(web_context(ext)),
             permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
         },
     )
 }
@@ -450,6 +468,7 @@ pub fn to_user_store_context_public(
         request_id: base.request_id,
         trace_id: trace_id(web_context(ext)),
         permission_scopes: permission_scopes(web_context(ext)),
+        role_codes: role_codes(web_context(ext)),
     }
 }
 

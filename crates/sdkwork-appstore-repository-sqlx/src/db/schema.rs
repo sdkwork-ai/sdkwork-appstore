@@ -4,7 +4,7 @@
 //! including the folded 0002 platform-evolution and 0005 web-store tables, plus
 //! the 0003 user-store and 0004 SKU migrations, the 0007 rename plus 0008
 //! application-version migrations, and the 0011 retirement of the app-template
-//! family) so the registry matches the live schema: 73 tables total.
+//! family) so the registry matches the live schema: 75 tables total.
 
 pub const APPSTORE_TABLES: &[&str] = &[
     "appstore_idempotency_key",
@@ -85,4 +85,6 @@ pub const APPSTORE_TABLES: &[&str] = &[
     "appstore_application_sku_model",
     "appstore_application_sku_contributor",
     "appstore_application_deployment_binding",
+    "appstore_listing_visibility_policy",
+    "appstore_listing_visibility_grant",
 ];

@@ -30,6 +30,7 @@ fn test_context(tenant: &str, user: &str) -> AppstoreRequestContext {
         request_id: "req-1".to_string(),
         trace_id: None,
         permission_scopes: vec![],
+        role_codes: Vec::new(),
     }
 }
 
