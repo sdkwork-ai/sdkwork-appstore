@@ -1294,8 +1294,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         let mut sql = format!(
             r#"
             SELECT {}
-            FROM appstore_application_listing_metric_snapshot
-            WHERE listing_id = ? AND tenant_id = ?
+            FROM appstore_application_listing_metric_snapshot m
+            WHERE m.listing_id = ? AND m.tenant_id = ?
+              AND EXISTS (
+                SELECT 1 FROM appstore_application_listing l
+                WHERE l.id = m.listing_id AND l.tenant_id = m.tenant_id
+                  AND l.organization_id = ? AND l.deleted_at IS NULL
+              )
             "#,
             columns_csv(APPSTORE_LISTING_METRIC_SNAPSHOT_COLUMNS)
         );
@@ -1312,7 +1317,8 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .db
             .query_as::<ListingMetricSnapshotRow>(&self.db.adapt_sql(&sql))
             .bind(listing_id)
-            .bind(&context.tenant_id);
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id);
 
         if let Some(sd) = start_date {
             q = q.bind(sd);
@@ -2098,9 +2104,10 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .db
             .query_as::<(i64,)>(
                 r#"SELECT COUNT(*) FROM appstore_application_listing
-               WHERE tenant_id = ? AND deleted_at IS NULL"#,
+               WHERE tenant_id = ? AND organization_id = ? AND deleted_at IS NULL"#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .fetch_one(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
@@ -2109,9 +2116,10 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .db
             .query_as::<(i64,)>(
                 r#"SELECT COUNT(*) FROM appstore_publisher
-               WHERE tenant_id = ? AND deleted_at IS NULL"#,
+               WHERE tenant_id = ? AND organization_id = ? AND deleted_at IS NULL"#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .fetch_one(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
@@ -2120,9 +2128,11 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .db
             .query_as::<(i64,)>(
                 r#"SELECT COUNT(*) FROM appstore_moderation_review
-               WHERE tenant_id = ? AND review_status IN ('pending', 'in_review')"#,
+               WHERE tenant_id = ? AND organization_id = ?
+                 AND review_status IN ('pending', 'in_review')"#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .fetch_one(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;

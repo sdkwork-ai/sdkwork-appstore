@@ -56,7 +56,7 @@ pub fn request_context_from_web(web: Option<&WebRequestContext>) -> AppstoreRequ
         if let Some(principal) = ctx.principal.as_ref() {
             return AppstoreRequestContext {
                 tenant_id: principal.tenant_id().to_owned(),
-                organization_id: principal.organization_id().map(str::to_owned),
+                organization_id: Some(principal.organization_scope()),
                 user_id: Some(principal.user_id().to_owned()),
                 request_id,
                 role_codes: principal.role_codes().to_vec(),
@@ -80,7 +80,7 @@ pub fn authenticated_context_from_web(
 
     Ok(AppstoreRequestContext {
         tenant_id: principal.tenant_id().to_owned(),
-        organization_id: principal.organization_id().map(str::to_owned),
+        organization_id: Some(principal.organization_scope()),
         user_id: Some(principal.user_id().to_owned()),
         request_id,
         role_codes: principal.role_codes().to_vec(),

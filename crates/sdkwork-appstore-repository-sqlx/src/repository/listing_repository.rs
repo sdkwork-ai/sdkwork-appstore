@@ -1047,7 +1047,7 @@ impl ListingRepositoryPort for SqlxListingRepository {
         limit: i32,
     ) -> Result<Vec<Listing>, AppstoreServiceError> {
         let mut sql = format!(
-            r#"SELECT {} FROM appstore_application_listing WHERE tenant_id = ? AND deleted_at IS NULL"#,
+            r#"SELECT {} FROM appstore_application_listing WHERE tenant_id = ? AND organization_id = ? AND deleted_at IS NULL"#,
             columns_csv(APPSTORE_LISTING_COLUMNS)
         );
 
@@ -1074,7 +1074,7 @@ impl ListingRepositoryPort for SqlxListingRepository {
         sql.push_str(" ORDER BY id ASC LIMIT ?");
 
         let mut query = self.db.query_as::<ListingRow>(&sql);
-        query = query.bind(&context.tenant_id);
+        query = query.bind(&context.tenant_id).bind(&context.organization_id);
         if let Some(s) = status_filter {
             query = query.bind(s);
         }

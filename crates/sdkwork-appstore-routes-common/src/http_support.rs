@@ -50,7 +50,7 @@ fn require_user_id(base: &AppstoreRequestContext) -> Result<String, Response> {
 fn require_org_id(base: &AppstoreRequestContext) -> Result<String, Response> {
     base.organization_id
         .clone()
-        .filter(|id| !id.trim().is_empty())
+        .filter(|id| !id.trim().is_empty() && id.trim() != "0")
         .ok_or_else(|| crate::unauthorized_response(None, "Organization context is required"))
 }
 
