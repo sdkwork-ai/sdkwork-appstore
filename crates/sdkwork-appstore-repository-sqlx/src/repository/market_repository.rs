@@ -42,12 +42,14 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
                 r#"
             SELECT {}
             FROM appstore_market_channel
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND (? IS NULL OR organization_id = ?)
             "#,
                 columns_csv(APPSTORE_MARKET_CHANNEL_COLUMNS)
             ))
             .bind(channel_id.as_str())
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id)
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -69,12 +71,14 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
                 r#"
             SELECT {}
             FROM appstore_market_channel
-            WHERE channel_code = ? AND tenant_id = ?
+            WHERE channel_code = ? AND tenant_id = ? AND (? IS NULL OR organization_id = ?)
             "#,
                 columns_csv(APPSTORE_MARKET_CHANNEL_COLUMNS)
             ))
             .bind(channel_code)
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id)
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -92,85 +96,47 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
         limit: i32,
     ) -> Result<Vec<MarketChannel>, sdkwork_appstore_market_service::error::AppstoreServiceError>
     {
-        let rows = if let Some(cursor_id) = cursor {
-            if let Some(status) = channel_status {
-                self.db
-                    .query_as::<MarketChannelRow>(&format!(
-                        r#"
-                    SELECT {}
-                    FROM appstore_market_channel
-                    WHERE tenant_id = ? AND channel_status = ? AND id > ?
-                    ORDER BY id ASC
-                    LIMIT ?
-                    "#,
-                        columns_csv(APPSTORE_MARKET_CHANNEL_COLUMNS)
-                    ))
-                    .bind(&context.tenant_id)
-                    .bind(status)
-                    .bind(cursor_id)
-                    .bind(limit)
-                    .fetch_all(&self.db)
-                    .await
-            } else {
-                self.db
-                    .query_as::<MarketChannelRow>(&format!(
-                        r#"
-                    SELECT {}
-                    FROM appstore_market_channel
-                    WHERE tenant_id = ? AND id > ?
-                    ORDER BY id ASC
-                    LIMIT ?
-                    "#,
-                        columns_csv(APPSTORE_MARKET_CHANNEL_COLUMNS)
-                    ))
-                    .bind(&context.tenant_id)
-                    .bind(cursor_id)
-                    .bind(limit)
-                    .fetch_all(&self.db)
-                    .await
-            }
-        } else if let Some(status) = channel_status {
-            self.db
-                .query_as::<MarketChannelRow>(&format!(
-                    r#"
-                SELECT {}
-                FROM appstore_market_channel
-                WHERE tenant_id = ? AND channel_status = ?
-                ORDER BY id ASC
-                LIMIT ?
-                "#,
-                    columns_csv(APPSTORE_MARKET_CHANNEL_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(status)
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
-        } else {
-            self.db
-                .query_as::<MarketChannelRow>(&format!(
-                    r#"
-                SELECT {}
-                FROM appstore_market_channel
-                WHERE tenant_id = ?
-                ORDER BY id ASC
-                LIMIT ?
-                "#,
-                    columns_csv(APPSTORE_MARKET_CHANNEL_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
+        let mut conditions = vec!["tenant_id = ?".to_string(), "(? IS NULL OR organization_id = ?)".to_string()];
+        if channel_status.is_some() {
+            conditions.push("channel_status = ?".to_string());
         }
-        .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        if cursor.is_some() {
+            conditions.push("id > ?".to_string());
+        }
+        let where_clause = conditions.join(" AND ");
+        let sql = format!(
+            r#"
+            SELECT {}
+            FROM appstore_market_channel
+            WHERE {}
+            ORDER BY id ASC
+            LIMIT ?
+            "#,
+            columns_csv(APPSTORE_MARKET_CHANNEL_COLUMNS),
+            where_clause
+        );
+        let mut query = self.db.query_as::<MarketChannelRow>(&sql);
+        query = query
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id);
+        if let Some(status) = channel_status {
+            query = query.bind(status);
+        }
+        if let Some(cursor_id) = cursor {
+            query = query.bind(cursor_id);
+        }
+        let rows = query
+            .bind(limit)
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
 
         rows.into_iter()
             .map(map_market_channel_row_to_domain)
             .collect::<Result<Vec<_>, _>>()
             .map_err(AppstoreServiceError::Internal)
     }
-
     async fn insert_channel(
         &self,
         context: &AppstoreRequestContext,
@@ -254,12 +220,14 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
                 r#"
             SELECT {}
             FROM appstore_market_release
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND (? IS NULL OR organization_id = ?)
             "#,
                 columns_csv(APPSTORE_MARKET_RELEASE_COLUMNS)
             ))
             .bind(release_id.as_str())
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id)
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -279,7 +247,10 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
         limit: i32,
     ) -> Result<Vec<MarketRelease>, sdkwork_appstore_market_service::error::AppstoreServiceError>
     {
-        let mut conditions = vec!["tenant_id = ?".to_string()];
+        let mut conditions = vec![
+            "tenant_id = ?".to_string(),
+            "(? IS NULL OR organization_id = ?)".to_string(),
+        ];
 
         if release_id.is_some() {
             conditions.push("release_id = ?".to_string());
@@ -308,7 +279,10 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
         );
 
         let mut query = self.db.query_as::<MarketReleaseRow>(&sql);
-        query = query.bind(&context.tenant_id);
+        query = query
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id);
         if let Some(rid) = release_id {
             query = query.bind(rid);
         }

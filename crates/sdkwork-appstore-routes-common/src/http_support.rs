@@ -487,3 +487,32 @@ pub fn map_user_store_error(
         AppstoreServiceError::Internal(m) => AppstoreServiceErrorKind::Internal(m),
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn context(organization_id: Option<&str>) -> AppstoreRequestContext {
+        AppstoreRequestContext {
+            tenant_id: "100001".to_owned(),
+            organization_id: organization_id.map(str::to_owned),
+            user_id: Some("1".to_owned()),
+            request_id: "request-1".to_owned(),
+            role_codes: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn organization_bound_surfaces_reject_the_tenant_scope_sentinel() {
+        assert!(require_org_id(&context(Some("0"))).is_err());
+        assert!(require_org_id(&context(None)).is_err());
+        assert_eq!(require_org_id(&context(Some("17"))).unwrap(), "17");
+    }
+
+    #[test]
+    fn consumer_defaults_normalize_a_missing_organization_to_the_sentinel() {
+        assert_eq!(organization_id_or_default(&context(None)), "0");
+        assert_eq!(organization_id_or_default(&context(Some("0"))), "0");
+        assert_eq!(organization_id_or_default(&context(Some("17"))), "17");
+    }
+}

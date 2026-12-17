@@ -641,3 +641,116 @@ async fn admin_download_without_a_storage_adapter_writes_no_grant() {
         .unwrap();
     assert_eq!(rows, 0);
 }
+
+#[tokio::test]
+async fn operator_inventory_and_retrieve_are_scoped_to_the_authenticated_organization() {
+    let pool = setup_db().await;
+    seed_operator_inventory(&pool).await;
+    let foreign_ctx = AppstoreRequestContext {
+        organization_id: Some("org-2".to_string()),
+        ..admin_ctx()
+    };
+
+    let foreign_list = service(&pool)
+        .list_releases(&foreign_ctx, ListReleasesRequest::new())
+        .await
+        .unwrap();
+    assert!(foreign_list.releases.is_empty());
+    assert!(!foreign_list.has_more);
+
+    let foreign_retrieve = service(&pool)
+        .retrieve_release_for_admin(&foreign_ctx, RetrieveReleaseRequest::new("release-published"))
+        .await
+        .unwrap();
+    assert!(foreign_retrieve.release.is_none());
+
+    let own_list = service(&pool)
+        .list_releases(&admin_ctx(), ListReleasesRequest::new())
+        .await
+        .unwrap();
+    assert_eq!(own_list.releases.len(), 3);
+    let own_retrieve = service(&pool)
+        .retrieve_release_for_admin(&admin_ctx(), RetrieveReleaseRequest::new("release-published"))
+        .await
+        .unwrap();
+    assert_eq!(
+        own_retrieve.release.map(|release| release.id.0),
+        Some("release-published".to_string())
+    );
+}
+
+#[tokio::test]
+async fn artifact_inventory_and_download_grant_are_organization_scoped() {
+    let pool = setup_db().await;
+    seed_operator_inventory(&pool).await;
+    insert_artifact(
+        &pool,
+        TENANT,
+        "artifact-owned",
+        "release-published",
+        "windows",
+        "verified",
+    )
+    .await;
+    insert_artifact(
+        &pool,
+        TENANT,
+        "artifact-other-org",
+        "release-published",
+        "macos",
+        "verified",
+    )
+    .await;
+    sqlx::query(
+        "UPDATE appstore_application_release_artifact SET organization_id = 'org-2' WHERE id = 'artifact-other-org'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let own_ids: Vec<String> = service(&pool)
+        .list_release_artifacts(
+            &admin_ctx(),
+            ListReleaseArtifactsRequest::new("release-published"),
+        )
+        .await
+        .unwrap()
+        .artifacts
+        .into_iter()
+        .map(|artifact| artifact.id.0)
+        .collect();
+    assert_eq!(own_ids, vec!["artifact-owned".to_string()]);
+
+    let mut foreign = admin_ctx();
+    foreign.organization_id = Some("org-2".to_string());
+    let foreign_artifacts = service(&pool)
+        .list_release_artifacts(
+            &foreign,
+            ListReleaseArtifactsRequest::new("release-published"),
+        )
+        .await;
+    assert!(
+        foreign_artifacts.is_err(),
+        "a foreign organization must not enumerate this release's artifacts"
+    );
+
+    let foreign_grant = service(&pool)
+        .create_admin_download_grant(
+            &foreign,
+            CreateAdminDownloadGrantRequest::new("artifact-owned"),
+        )
+        .await;
+    assert!(
+        foreign_grant.is_err(),
+        "a foreign organization must not mint a grant for this artifact"
+    );
+
+    let own_grant = service(&pool)
+        .create_admin_download_grant(
+            &admin_ctx(),
+            CreateAdminDownloadGrantRequest::new("artifact-owned"),
+        )
+        .await
+        .unwrap();
+    assert_eq!(own_grant.grant.artifact_id.0, "artifact-owned");
+}

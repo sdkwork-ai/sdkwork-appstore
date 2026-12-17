@@ -590,3 +590,52 @@ async fn the_operator_inventory_projects_name_icon_and_categories() {
     assert_eq!(row.categories[1].display_name, "游戏");
     assert!(!row.categories[1].is_primary);
 }
+
+#[tokio::test]
+async fn foreign_organization_cannot_read_or_suspend_a_listing() {
+    let pool = setup_db().await;
+    insert_listing(&pool, "listing-1", "active").await;
+    let service = ListingService::new(SqlxListingRepository::new(AppstoreSqlxDb::sqlite(
+        pool.clone(),
+    )));
+    let mut foreign = operator_ctx();
+    foreign.organization_id = "org-2".to_string();
+
+    let page = service
+        .admin_list_listings(&foreign, AdminListListingsRequest::new())
+        .await
+        .unwrap();
+    assert!(page.listings.is_empty());
+
+    let detail = service
+        .admin_retrieve_listing(
+            &foreign,
+            sdkwork_appstore_listing_service::AdminRetrieveListingRequest::new("listing-1"),
+        )
+        .await
+        .unwrap();
+    assert!(detail.listing.is_none());
+
+    let update = service
+        .admin_update_status(
+            &foreign,
+            AdminUpdateListingStatusRequest::new("listing-1", "suspended").with_reason(
+                Some("policy_violation".to_string()),
+                Some("foreign organization".to_string()),
+            ),
+        )
+        .await;
+    assert!(update.is_err(), "a foreign organization must not suspend the listing");
+
+    let own = service
+        .admin_update_status(
+            &operator_ctx(),
+            AdminUpdateListingStatusRequest::new("listing-1", "suspended").with_reason(
+                Some("policy_violation".to_string()),
+                Some("own organization".to_string()),
+            ),
+        )
+        .await
+        .unwrap();
+    assert_eq!(own.listing.listing_status.as_str(), "suspended");
+}

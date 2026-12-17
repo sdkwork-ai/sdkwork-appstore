@@ -1680,6 +1680,12 @@ where
             .find_listing_by_id(context, &listing_id)
             .await?;
 
+        let listing = match listing {
+            Some(listing) if context.organization_id == listing.organization_id => {
+                Some(listing)
+            }
+            _ => None,
+        };
         match listing {
             Some(listing) => {
                 let listing_id = listing.id.0.clone();
@@ -1733,6 +1739,13 @@ where
             .ok_or_else(|| {
                 AppstoreServiceError::NotFound(format!("Listing not found: {}", request.listing_id))
             })?;
+
+        if context.organization_id != listing.organization_id {
+            return Err(AppstoreServiceError::NotFound(format!(
+                "Listing not found: {}",
+                request.listing_id
+            )));
+        }
 
         if listing.deleted_at.is_some() {
             return Err(AppstoreServiceError::InvalidState(
@@ -1866,6 +1879,13 @@ where
             .ok_or_else(|| {
                 AppstoreServiceError::NotFound(format!("Listing not found: {}", request.listing_id))
             })?;
+
+        if context.organization_id != listing.organization_id {
+            return Err(AppstoreServiceError::NotFound(format!(
+                "Listing not found: {}",
+                request.listing_id
+            )));
+        }
 
         if listing.deleted_at.is_some() {
             return Err(AppstoreServiceError::InvalidState(

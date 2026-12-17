@@ -243,11 +243,14 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         let row = self
             .db
             .query_as::<ReleaseRow>(&format!(
-                r#"SELECT {} FROM appstore_application_release WHERE id = ? AND tenant_id = ?"#,
+            r#"SELECT {} FROM appstore_application_release WHERE id = ? AND tenant_id = ?
+               AND (? IS NULL OR organization_id = ?)"#,
                 columns_csv(APPSTORE_RELEASE_COLUMNS)
             ))
             .bind(release_id.as_str())
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id)
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -265,10 +268,13 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         let row = self
             .db
             .query_as::<ReleaseRow>(&format!(
-                r#"SELECT {} FROM appstore_application_release WHERE tenant_id = ? AND release_no = ?"#,
+                r#"SELECT {} FROM appstore_application_release WHERE tenant_id = ? AND release_no = ?
+                   AND (? IS NULL OR organization_id = ?)"#,
                 columns_csv(APPSTORE_RELEASE_COLUMNS)
             ))
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id)
             .bind(release_no)
             .fetch_optional(&self.db)
             .await
@@ -365,7 +371,8 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         limit: i32,
     ) -> Result<Vec<Release>, AppstoreServiceError> {
         let mut sql = format!(
-            r#"SELECT {} FROM appstore_application_release WHERE tenant_id = ?"#,
+            r#"SELECT {} FROM appstore_application_release
+               WHERE tenant_id = ? AND (? IS NULL OR organization_id = ?)"#,
             columns_csv(APPSTORE_RELEASE_COLUMNS)
         );
         if filter.release_status.is_some() {
@@ -400,7 +407,9 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         let mut query = self
             .db
             .query_as::<ReleaseRow>(&self.db.adapt_sql(&sql))
-            .bind(&context.tenant_id);
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id);
         if let Some(status) = &filter.release_status {
             query = query.bind(status);
         }
@@ -681,11 +690,14 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         let row = self
             .db
             .query_as::<ReleaseArtifactRow>(&format!(
-                r#"SELECT {} FROM appstore_application_release_artifact WHERE id = ? AND tenant_id = ?"#,
+                r#"SELECT {} FROM appstore_application_release_artifact WHERE id = ? AND tenant_id = ?
+                   AND (? IS NULL OR organization_id = ?)"#,
                 columns_csv(APPSTORE_RELEASE_ARTIFACT_COLUMNS)
             ))
             .bind(artifact_id.as_str())
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id)
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -703,11 +715,14 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         let rows = self
             .db
             .query_as::<ReleaseArtifactRow>(&format!(
-                r#"SELECT {} FROM appstore_application_release_artifact WHERE release_id = ? AND tenant_id = ?"#,
+                r#"SELECT {} FROM appstore_application_release_artifact WHERE release_id = ? AND tenant_id = ?
+                   AND (? IS NULL OR organization_id = ?)"#,
                 columns_csv(APPSTORE_RELEASE_ARTIFACT_COLUMNS)
             ))
             .bind(release_id.as_str())
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id)
             .fetch_all(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -726,7 +741,9 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         limit: i32,
     ) -> Result<Vec<ReleaseArtifact>, AppstoreServiceError> {
         let mut sql = format!(
-            r#"SELECT {} FROM appstore_application_release_artifact WHERE tenant_id = ? AND release_id = ?"#,
+            r#"SELECT {} FROM appstore_application_release_artifact
+               WHERE tenant_id = ? AND release_id = ?
+                 AND (? IS NULL OR organization_id = ?)"#,
             columns_csv(APPSTORE_RELEASE_ARTIFACT_COLUMNS)
         );
         if cursor.is_some() {
@@ -740,7 +757,9 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             .db
             .query_as::<ReleaseArtifactRow>(&self.db.adapt_sql(&sql))
             .bind(&context.tenant_id)
-            .bind(release_id.as_str());
+            .bind(release_id.as_str())
+            .bind(&context.organization_id)
+            .bind(&context.organization_id);
         if let Some(cursor_id) = cursor {
             query = query
                 .bind(cursor_id)
@@ -928,11 +947,14 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         let row = self
             .db
             .query_as::<DownloadGrantRow>(&format!(
-                r#"SELECT {} FROM appstore_download_grant WHERE id = ? AND tenant_id = ?"#,
+                r#"SELECT {} FROM appstore_download_grant WHERE id = ? AND tenant_id = ?
+                   AND (? IS NULL OR organization_id = ?)"#,
                 columns_csv(APPSTORE_DOWNLOAD_GRANT_COLUMNS)
             ))
             .bind(grant_id.as_str())
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id)
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -1106,7 +1128,8 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         limit: i32,
     ) -> Result<Vec<DownloadGrant>, AppstoreServiceError> {
         let mut sql = format!(
-            r#"SELECT {} FROM appstore_download_grant WHERE tenant_id = ?"#,
+            r#"SELECT {} FROM appstore_download_grant
+               WHERE tenant_id = ? AND (? IS NULL OR organization_id = ?)"#,
             columns_csv(APPSTORE_DOWNLOAD_GRANT_COLUMNS)
         );
         if filter.grant_status.is_some() {
@@ -1137,7 +1160,9 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         let mut query = self
             .db
             .query_as::<DownloadGrantRow>(&self.db.adapt_sql(&sql))
-            .bind(&context.tenant_id);
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id);
         if let Some(status) = filter.grant_status.as_deref() {
             query = query.bind(status);
         }
