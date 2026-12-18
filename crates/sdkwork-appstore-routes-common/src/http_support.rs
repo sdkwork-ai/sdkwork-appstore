@@ -2,7 +2,7 @@
 
 use crate::{
     authenticated_context_from_web, created_item, map_appstore_service_error,
-    request_context_from_web, success_item, success_page, AppstoreRequestContext,
+    request_context_from_web, success_data, success_item, success_page, AppstoreRequestContext,
     AppstoreServiceErrorKind,
 };
 use axum::extract::Extension;
@@ -252,6 +252,14 @@ pub fn ok_item(
     item: impl serde::Serialize,
 ) -> Response {
     success_item(web_context(ext), item)
+}
+
+/// Success envelope whose `data` is the operation-specific payload itself.
+pub fn ok_data(
+    ext: Option<&Extension<WebRequestContext>>,
+    data: impl serde::Serialize,
+) -> Response {
+    success_data(web_context(ext), data)
 }
 
 pub fn created(

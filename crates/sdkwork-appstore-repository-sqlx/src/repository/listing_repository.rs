@@ -28,13 +28,45 @@ use crate::visibility::{
 use sdkwork_appstore_authorization::operator_action::OperatorAction;
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext;
 use sdkwork_appstore_listing_service::domain::models::{
-    AdminListingCategory, AdminListingEnrichment, AppDownloadProfile, Listing,
+    AdminListingCategory, AdminListingEnrichment, AdminListingSummary, AppDownloadProfile, Listing,
     ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingRating,
     ListingSubmission, RegionalAvailability, StoreApp,
 };
 use sdkwork_appstore_listing_service::error::AppstoreServiceError;
 use sdkwork_appstore_listing_service::ports::repository::{AppDistribution, ListingRepositoryPort};
 use sdkwork_appstore_listing_service::visibility::ListingVisibilityPolicy;
+
+/// Shared filter predicates of the operator inventory list and its summary.
+///
+/// The scope predicate leading into these clauses (`tenant_id`,
+/// `organization_id`, `deleted_at IS NULL`) is owned by each caller so the
+/// summary cannot accidentally widen the list's tenant/organization scope.
+fn admin_listing_filter_sql(
+    status_filter: Option<&str>,
+    review_status_filter: Option<&str>,
+    publisher_id: Option<&str>,
+    q: Option<&str>,
+) -> (String, Option<String>) {
+    let mut sql = String::new();
+    if status_filter.is_some() {
+        sql.push_str(" AND listing_status = ?");
+    }
+    if review_status_filter.is_some() {
+        sql.push_str(" AND review_status = ?");
+    }
+    if publisher_id.is_some() {
+        sql.push_str(" AND publisher_id = ?");
+    }
+    // Keyword search over the identifiers an operator can see in the table.
+    // The pattern is escaped so `%`/`_` cannot widen the match.
+    let like_pattern = q.map(|value| format!("%{}%", escape_like(&value.to_lowercase())));
+    if like_pattern.is_some() {
+        sql.push_str(
+            " AND (LOWER(listing_slug) LIKE ? ESCAPE '\\' OR LOWER(listing_no) LIKE ? ESCAPE '\\' OR LOWER(app_key) LIKE ? ESCAPE '\\')",
+        );
+    }
+    (sql, like_pattern)
+}
 
 #[derive(Debug, Clone)]
 pub struct SqlxListingRepository {
@@ -1051,30 +1083,23 @@ impl ListingRepositoryPort for SqlxListingRepository {
             columns_csv(APPSTORE_LISTING_COLUMNS)
         );
 
-        if status_filter.is_some() {
-            sql.push_str(&format!(" AND listing_status = ?"));
-        }
-        if review_status_filter.is_some() {
-            sql.push_str(&format!(" AND review_status = ?"));
-        }
-        if publisher_id.is_some() {
-            sql.push_str(&format!(" AND publisher_id = ?"));
-        }
-        // Keyword search over the identifiers an operator can see in the table.
-        // The pattern is escaped so `%`/`_` cannot widen the match.
-        let like_pattern = q.map(|value| format!("%{}%", escape_like(&value.to_lowercase())));
-        if like_pattern.is_some() {
+        let (filter_sql, like_pattern) =
+            admin_listing_filter_sql(status_filter, review_status_filter, publisher_id, q);
+        sql.push_str(&filter_sql);
+        if cursor.is_some() {
+            // Newest first with the id as the tie-breaker: a keyset cursor
+            // resolves the cursor row's own ordering tuple in SQL so paging
+            // stays stable when rows are inserted between requests.
             sql.push_str(
-                " AND (LOWER(listing_slug) LIKE ? ESCAPE '\\' OR LOWER(listing_no) LIKE ? ESCAPE '\\' OR LOWER(app_key) LIKE ? ESCAPE '\\')",
+                " AND (created_at < (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))",
             );
         }
-        if cursor.is_some() {
-            sql.push_str(&format!(" AND id > ?"));
-        }
-        sql.push_str(" ORDER BY id ASC LIMIT ?");
+        sql.push_str(" ORDER BY created_at DESC, id DESC LIMIT ?");
 
         let mut query = self.db.query_as::<ListingRow>(&sql);
-        query = query.bind(&context.tenant_id).bind(&context.organization_id);
+        query = query
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id);
         if let Some(s) = status_filter {
             query = query.bind(s);
         }
@@ -1088,7 +1113,12 @@ impl ListingRepositoryPort for SqlxListingRepository {
             query = query.bind(pattern).bind(pattern).bind(pattern);
         }
         if let Some(c) = cursor {
-            query = query.bind(c);
+            query = query
+                .bind(c)
+                .bind(&context.tenant_id)
+                .bind(c)
+                .bind(&context.tenant_id)
+                .bind(c);
         }
         query = query.bind(limit);
 
@@ -1101,6 +1131,52 @@ impl ListingRepositoryPort for SqlxListingRepository {
             .map(map_listing_row_to_domain)
             .collect::<Result<Vec<_>, _>>()
             .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn admin_listing_summary(
+        &self,
+        context: &AppstoreRequestContext,
+        status_filter: Option<&str>,
+        review_status_filter: Option<&str>,
+        publisher_id: Option<&str>,
+        q: Option<&str>,
+    ) -> Result<AdminListingSummary, AppstoreServiceError> {
+        let (filter_sql, like_pattern) =
+            admin_listing_filter_sql(status_filter, review_status_filter, publisher_id, q);
+        let sql = format!(
+            r#"SELECT COUNT(*),
+                      COALESCE(SUM(CASE WHEN listing_status = 'active' THEN 1 ELSE 0 END), 0),
+                      COALESCE(SUM(CASE WHEN review_status = 'in_review' THEN 1 ELSE 0 END), 0),
+                      COALESCE(SUM(CASE WHEN storefront_visibility = 'featured' THEN 1 ELSE 0 END), 0)
+               FROM appstore_application_listing
+               WHERE tenant_id = ? AND organization_id = ? AND deleted_at IS NULL{filter_sql}"#
+        );
+        let mut query = self.db.query_as::<(i64, i64, i64, i64)>(&sql);
+        query = query
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id);
+        if let Some(status) = status_filter {
+            query = query.bind(status);
+        }
+        if let Some(review_status) = review_status_filter {
+            query = query.bind(review_status);
+        }
+        if let Some(publisher) = publisher_id {
+            query = query.bind(publisher);
+        }
+        if let Some(pattern) = &like_pattern {
+            query = query.bind(pattern).bind(pattern).bind(pattern);
+        }
+        let (total, published, in_review, featured) = query
+            .fetch_one(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        Ok(AdminListingSummary {
+            total,
+            published,
+            in_review,
+            featured,
+        })
     }
 
     async fn admin_listing_enrichments(

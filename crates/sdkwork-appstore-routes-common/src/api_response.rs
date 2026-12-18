@@ -24,6 +24,13 @@ pub fn success_item<T: serde::Serialize>(context: Option<&WebRequestContext>, it
     attach_trace_header((StatusCode::OK, Json(envelope)).into_response(), &trace_id)
 }
 
+/// Success envelope whose `data` is the operation-specific payload itself.
+pub fn success_data<T: serde::Serialize>(context: Option<&WebRequestContext>, data: T) -> Response {
+    let trace_id = resolve_trace_id(context);
+    let envelope = SdkWorkApiResponse::success(data, trace_id.clone());
+    attach_trace_header((StatusCode::OK, Json(envelope)).into_response(), &trace_id)
+}
+
 pub fn created_item<T: serde::Serialize>(context: Option<&WebRequestContext>, item: T) -> Response {
     let trace_id = resolve_trace_id(context);
     let envelope = SdkWorkApiResponse::success(SdkWorkResourceData { item }, trace_id.clone());

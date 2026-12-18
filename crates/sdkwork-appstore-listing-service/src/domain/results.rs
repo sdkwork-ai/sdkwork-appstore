@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::models::{
-    AdminListingRecord, Listing, ListingCategoryBinding, ListingLocalization, ListingMedia,
-    ListingSubmission, RegionalAvailability,
+    AdminListingRecord, AdminListingSummary, Listing, ListingCategoryBinding, ListingLocalization,
+    ListingMedia, ListingSubmission, RegionalAvailability,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -296,6 +296,22 @@ impl AdminListListingsResult {
             listings,
             next_cursor,
             has_more,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminRetrieveListingsSummaryResult {
+    pub operation_id: &'static str,
+    pub summary: AdminListingSummary,
+}
+
+impl AdminRetrieveListingsSummaryResult {
+    pub fn new(operation_id: &'static str, summary: AdminListingSummary) -> Self {
+        Self {
+            operation_id,
+            summary,
         }
     }
 }

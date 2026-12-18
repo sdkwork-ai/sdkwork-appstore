@@ -478,6 +478,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminListingListResponse'
+  /backend/v3/api/listings/summary:
+    get:
+      tags:
+      - listings
+      operationId: appstore.listings.admin.summary.retrieve
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Retrieve listing inventory summary for operators
+      description: Tenant- and organization-scoped aggregate counters over every listing
+        matching the same filters as the operator inventory list. total counts all
+        matching listings; published counts listing_status active, inReview counts
+        review_status in_review, and featured counts storefront_visibility featured.
+      parameters:
+      - name: q
+        in: query
+        description: Case-insensitive keyword matched against the listing slug, the
+          listing number, and the app key.
+        schema:
+          type: string
+      - name: status_filter
+        in: query
+        schema:
+          type: string
+      - name: review_status_filter
+        in: query
+        schema:
+          type: string
+      - name: publisher_id
+        in: query
+        description: Only listings owned by this publisher.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminListingSummaryResponse'
   /backend/v3/api/listings/{listingId}:
     get:
       tags:
@@ -2578,6 +2618,48 @@ components:
                   $ref: '#/components/schemas/AdminListing'
               pageInfo:
                 $ref: '#/components/schemas/PageInfo'
+    AdminListingSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - total
+      - published
+      - inReview
+      - featured
+      properties:
+        total:
+          type: string
+          format: int64
+          pattern: ^[0-9]+$
+          x-sdkwork-int64-string: true
+          description: Every listing matching the caller scope and filters.
+        published:
+          type: string
+          format: int64
+          pattern: ^[0-9]+$
+          x-sdkwork-int64-string: true
+          description: Matching listings whose listing_status is active.
+        inReview:
+          type: string
+          format: int64
+          pattern: ^[0-9]+$
+          x-sdkwork-int64-string: true
+          description: Matching listings whose review_status is in_review.
+        featured:
+          type: string
+          format: int64
+          pattern: ^[0-9]+$
+          x-sdkwork-int64-string: true
+          description: Matching listings whose storefront_visibility is featured.
+    AdminListingSummaryResponse:
+      allOf:
+      - $ref: '#/components/schemas/SdkWorkApiResponse'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            $ref: '#/components/schemas/AdminListingSummary'
     ListingRoleGrantsUpdateRequest:
       type: object
       additionalProperties: false

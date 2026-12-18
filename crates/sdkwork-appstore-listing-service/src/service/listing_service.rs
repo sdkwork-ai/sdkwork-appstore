@@ -7,16 +7,16 @@ use uuid::Uuid;
 use crate::context::AppstoreRequestContext;
 use crate::domain::commands::{
     AdminListListingsRequest, AdminRetrieveAppDownloadProfileRequest, AdminRetrieveListingRequest,
-    AdminUpdateAppDownloadProfileRequest, AdminUpdateListingStatusRequest,
-    AdminUpdateListingVisibilityRequest, ApplyModerationDecisionRequest, AttachListingMediaRequest,
-    BindListingCategoriesRequest, BootstrapPublisherAppRequest, CreateListingRequest,
-    CreateListingSubmissionRequest, ListDeveloperOtherListingsRequest, ListListingMediaRequest,
-    ListListingReleaseHistoryRequest, ListListingReleasesRequest, ListPublisherListingsRequest,
-    ListSimilarListingsRequest, PublicRetrieveListingRequest, RatingUpdateRequest,
-    RatingsListRequest, RemoveListingMediaRequest, RetrieveListingEditorialRequest,
-    RetrieveListingRequest, UpdateListingRequest, UpdateListingRoleGrantsRequest,
-    UpdateListingVisibilityPolicyRequest, UpdateRegionalAvailabilityRequest,
-    UpsertListingLocalizationRequest,
+    AdminRetrieveListingsSummaryRequest, AdminUpdateAppDownloadProfileRequest,
+    AdminUpdateListingStatusRequest, AdminUpdateListingVisibilityRequest,
+    ApplyModerationDecisionRequest, AttachListingMediaRequest, BindListingCategoriesRequest,
+    BootstrapPublisherAppRequest, CreateListingRequest, CreateListingSubmissionRequest,
+    ListDeveloperOtherListingsRequest, ListListingMediaRequest, ListListingReleaseHistoryRequest,
+    ListListingReleasesRequest, ListPublisherListingsRequest, ListSimilarListingsRequest,
+    PublicRetrieveListingRequest, RatingUpdateRequest, RatingsListRequest,
+    RemoveListingMediaRequest, RetrieveListingEditorialRequest, RetrieveListingRequest,
+    UpdateListingRequest, UpdateListingRoleGrantsRequest, UpdateListingVisibilityPolicyRequest,
+    UpdateRegionalAvailabilityRequest, UpsertListingLocalizationRequest,
 };
 use crate::domain::models::{
     AdminListingRecord, AppDownloadProfile, Listing, ListingCategoryBinding, ListingId,
@@ -26,13 +26,14 @@ use crate::domain::models::{
 };
 use crate::domain::results::{
     AdminListListingsResult, AdminRetrieveAppDownloadProfileResult, AdminRetrieveListingResult,
-    AdminUpdateAppDownloadProfileResult, AdminUpdateListingStatusResult,
-    AdminUpdateListingVisibilityResult, ApplyModerationDecisionResult, AttachListingMediaResult,
-    BindListingCategoriesResult, BootstrapPublisherAppResult, CreateListingResult,
-    CreateListingSubmissionResult, ListDeveloperOtherListingsResult, ListListingMediaResult,
-    ListListingReleaseHistoryResult, ListListingReleasesResult, ListPublisherListingsResult,
-    ListSimilarListingsResult, ListingEditorialContent, ListingVisibilityPolicyResult,
-    PublicRetrieveListingResult, RatingUpdateResult, RatingsListResult, RemoveListingMediaResult,
+    AdminRetrieveListingsSummaryResult, AdminUpdateAppDownloadProfileResult,
+    AdminUpdateListingStatusResult, AdminUpdateListingVisibilityResult,
+    ApplyModerationDecisionResult, AttachListingMediaResult, BindListingCategoriesResult,
+    BootstrapPublisherAppResult, CreateListingResult, CreateListingSubmissionResult,
+    ListDeveloperOtherListingsResult, ListListingMediaResult, ListListingReleaseHistoryResult,
+    ListListingReleasesResult, ListPublisherListingsResult, ListSimilarListingsResult,
+    ListingEditorialContent, ListingVisibilityPolicyResult, PublicRetrieveListingResult,
+    RatingUpdateResult, RatingsListResult, RemoveListingMediaResult,
     RetrieveListingEditorialResult, RetrieveListingResult, UpdateListingResult,
     UpdateListingRoleGrantsResult, UpdateRegionalAvailabilityResult,
     UpsertListingLocalizationResult,
@@ -228,6 +229,13 @@ pub trait ListingOperations {
         context: &AppstoreRequestContext,
         request: AdminListListingsRequest,
     ) -> AppstoreServiceResult<AdminListListingsResult>;
+
+    /// Aggregate the operator inventory counters over every matching listing.
+    async fn admin_retrieve_listings_summary(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminRetrieveListingsSummaryRequest,
+    ) -> AppstoreServiceResult<AdminRetrieveListingsSummaryResult>;
 
     async fn admin_retrieve_listing(
         &self,
@@ -1664,6 +1672,34 @@ where
             records,
             next_cursor,
             has_more,
+        ))
+    }
+
+    async fn admin_retrieve_listings_summary(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminRetrieveListingsSummaryRequest,
+    ) -> AppstoreServiceResult<AdminRetrieveListingsSummaryResult> {
+        Self::require_scope(context, "appstore.listings.admin")?;
+        // A blank keyword is "no keyword", exactly as in the list operation.
+        let keyword = request
+            .q
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let summary = self
+            .repository
+            .admin_listing_summary(
+                context,
+                request.status_filter.as_deref(),
+                request.review_status_filter.as_deref(),
+                request.publisher_id.as_deref(),
+                keyword,
+            )
+            .await?;
+        Ok(AdminRetrieveListingsSummaryResult::new(
+            "appstore.listings.admin.summary.retrieve",
+            summary,
         ))
     }
 

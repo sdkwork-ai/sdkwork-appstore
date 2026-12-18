@@ -123,78 +123,46 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
         Vec<ModerationReview>,
         sdkwork_appstore_moderation_service::error::AppstoreServiceError,
     > {
-        let rows = if let Some(cursor_id) = cursor {
-            if let Some(status) = review_status {
-                self.db
-                    .query_as::<ModerationReviewRow>(&format!(
-                        r#"
-                    SELECT {}
-                    FROM appstore_moderation_review
-                    WHERE tenant_id = ? AND review_status = ? AND id > ?
-                    ORDER BY id ASC
-                    LIMIT ?
-                    "#,
-                        columns_csv(APPSTORE_MODERATION_REVIEW_COLUMNS)
-                    ))
-                    .bind(&context.tenant_id)
-                    .bind(status)
-                    .bind(cursor_id)
-                    .bind(limit)
-                    .fetch_all(&self.db)
-                    .await
-            } else {
-                self.db
-                    .query_as::<ModerationReviewRow>(&format!(
-                        r#"
-                    SELECT {}
-                    FROM appstore_moderation_review
-                    WHERE tenant_id = ? AND id > ?
-                    ORDER BY id ASC
-                    LIMIT ?
-                    "#,
-                        columns_csv(APPSTORE_MODERATION_REVIEW_COLUMNS)
-                    ))
-                    .bind(&context.tenant_id)
-                    .bind(cursor_id)
-                    .bind(limit)
-                    .fetch_all(&self.db)
-                    .await
-            }
-        } else if let Some(status) = review_status {
-            self.db
-                .query_as::<ModerationReviewRow>(&format!(
-                    r#"
-                SELECT {}
-                FROM appstore_moderation_review
-                WHERE tenant_id = ? AND review_status = ?
-                ORDER BY id ASC
-                LIMIT ?
-                "#,
-                    columns_csv(APPSTORE_MODERATION_REVIEW_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(status)
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
-        } else {
-            self.db
-                .query_as::<ModerationReviewRow>(&format!(
-                    r#"
-                SELECT {}
-                FROM appstore_moderation_review
-                WHERE tenant_id = ?
-                ORDER BY id ASC
-                LIMIT ?
-                "#,
-                    columns_csv(APPSTORE_MODERATION_REVIEW_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
+        let mut conditions = vec!["tenant_id = ?".to_string()];
+        if review_status.is_some() {
+            conditions.push("review_status = ?".to_string());
         }
-        .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        if cursor.is_some() {
+            // Newest first on (created_at, id). Resolve the cursor row's own
+            // ordering tuple in SQL so a page resumes exactly after it.
+            conditions.push(
+                "(created_at < (SELECT c.created_at FROM appstore_moderation_review c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_moderation_review c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))".to_string(),
+            );
+        }
+        let sql = format!(
+            r#"
+                SELECT {}
+                FROM appstore_moderation_review
+                WHERE {}
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?
+                "#,
+            columns_csv(APPSTORE_MODERATION_REVIEW_COLUMNS),
+            conditions.join(" AND ")
+        );
+        let mut query = self.db.query_as::<ModerationReviewRow>(&sql);
+        query = query.bind(&context.tenant_id);
+        if let Some(status) = review_status {
+            query = query.bind(status);
+        }
+        if let Some(cursor_id) = cursor {
+            query = query
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id);
+        }
+        let rows = query
+            .bind(limit)
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
 
         rows.into_iter()
             .map(map_moderation_review_row_to_domain)
@@ -465,78 +433,44 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
         Vec<ModerationAppeal>,
         sdkwork_appstore_moderation_service::error::AppstoreServiceError,
     > {
-        let rows = if let Some(cursor_id) = cursor {
-            if let Some(status) = status {
-                self.db
-                    .query_as::<ModerationAppealRow>(&format!(
-                        r#"
-                    SELECT {}
-                    FROM appstore_moderation_appeal
-                    WHERE tenant_id = ? AND appeal_status = ? AND id > ?
-                    ORDER BY id ASC
-                    LIMIT ?
-                    "#,
-                        columns_csv(APPSTORE_MODERATION_APPEAL_COLUMNS)
-                    ))
-                    .bind(&context.tenant_id)
-                    .bind(status)
-                    .bind(cursor_id)
-                    .bind(limit)
-                    .fetch_all(&self.db)
-                    .await
-            } else {
-                self.db
-                    .query_as::<ModerationAppealRow>(&format!(
-                        r#"
-                    SELECT {}
-                    FROM appstore_moderation_appeal
-                    WHERE tenant_id = ? AND id > ?
-                    ORDER BY id ASC
-                    LIMIT ?
-                    "#,
-                        columns_csv(APPSTORE_MODERATION_APPEAL_COLUMNS)
-                    ))
-                    .bind(&context.tenant_id)
-                    .bind(cursor_id)
-                    .bind(limit)
-                    .fetch_all(&self.db)
-                    .await
-            }
-        } else if let Some(status) = status {
-            self.db
-                .query_as::<ModerationAppealRow>(&format!(
-                    r#"
-                SELECT {}
-                FROM appstore_moderation_appeal
-                WHERE tenant_id = ? AND appeal_status = ?
-                ORDER BY submitted_at DESC, id ASC
-                LIMIT ?
-                "#,
-                    columns_csv(APPSTORE_MODERATION_APPEAL_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(status)
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
-        } else {
-            self.db
-                .query_as::<ModerationAppealRow>(&format!(
-                    r#"
-                SELECT {}
-                FROM appstore_moderation_appeal
-                WHERE tenant_id = ?
-                ORDER BY submitted_at DESC, id ASC
-                LIMIT ?
-                "#,
-                    columns_csv(APPSTORE_MODERATION_APPEAL_COLUMNS)
-                ))
-                .bind(&context.tenant_id)
-                .bind(limit)
-                .fetch_all(&self.db)
-                .await
+        let mut conditions = vec!["tenant_id = ?".to_string()];
+        if status.is_some() {
+            conditions.push("appeal_status = ?".to_string());
         }
-        .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        if cursor.is_some() {
+            conditions.push(
+                "(created_at < (SELECT c.created_at FROM appstore_moderation_appeal c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_moderation_appeal c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))".to_string(),
+            );
+        }
+        let sql = format!(
+            r#"
+                SELECT {}
+                FROM appstore_moderation_appeal
+                WHERE {}
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?
+                "#,
+            columns_csv(APPSTORE_MODERATION_APPEAL_COLUMNS),
+            conditions.join(" AND ")
+        );
+        let mut query = self.db.query_as::<ModerationAppealRow>(&sql);
+        query = query.bind(&context.tenant_id);
+        if let Some(status) = status {
+            query = query.bind(status);
+        }
+        if let Some(cursor_id) = cursor {
+            query = query
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id);
+        }
+        let rows = query
+            .bind(limit)
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
 
         rows.into_iter()
             .map(map_appeal_row_to_domain)

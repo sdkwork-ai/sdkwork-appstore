@@ -16,8 +16,8 @@ use sqlx::SqlitePool;
 
 use sdkwork_appstore_authorization::operator_action::action_code;
 use sdkwork_appstore_listing_service::{
-    AdminListListingsRequest, AdminUpdateListingStatusRequest, AppstoreRequestContext,
-    ListingOperations, ListingService,
+    AdminListListingsRequest, AdminRetrieveListingsSummaryRequest, AdminUpdateListingStatusRequest,
+    AppstoreRequestContext, AppstoreServiceError, ListingOperations, ListingService,
 };
 use sdkwork_appstore_release_service::{
     AdminRetireReleaseRequest, AppstoreRequestContext as ReleaseContext, GrantStatus,
@@ -592,6 +592,66 @@ async fn the_operator_inventory_projects_name_icon_and_categories() {
 }
 
 #[tokio::test]
+async fn the_listing_inventory_defaults_to_newest_first_and_pages_by_keyset() {
+    let pool = setup_db().await;
+    // Ids are intentionally not in creation order: the newest row must lead,
+    // and rows created at the same timestamp fall back to id descending.
+    for (id, created_at) in [
+        ("listing-a", "2026-01-02T00:00:00.000000000+00:00"),
+        ("listing-d", "2026-01-02T00:00:00.000000000+00:00"),
+        ("listing-c", "2026-01-03T00:00:00.000000000+00:00"),
+        ("listing-b", "2025-12-31T00:00:00.000000000+00:00"),
+    ] {
+        insert_listing(&pool, id, "active").await;
+        sqlx::query("UPDATE appstore_application_listing SET created_at = ? WHERE id = ?")
+            .bind(created_at)
+            .bind(id)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    let service = ListingService::new(SqlxListingRepository::new(AppstoreSqlxDb::sqlite(
+        pool.clone(),
+    )));
+    let ctx = operator_ctx();
+
+    let first_page = service
+        .admin_list_listings(&ctx, AdminListListingsRequest::new().with_page_size(2))
+        .await
+        .unwrap();
+    let first_ids: Vec<&str> = first_page
+        .listings
+        .iter()
+        .map(|record| record.listing.id.as_str())
+        .collect();
+    assert_eq!(first_ids, vec!["listing-c", "listing-d"]);
+    assert!(first_page.has_more);
+    assert_eq!(first_page.next_cursor.as_deref(), Some("listing-d"));
+
+    let second_page = service
+        .admin_list_listings(
+            &ctx,
+            AdminListListingsRequest::new()
+                .with_page_size(2)
+                .with_cursor(first_page.next_cursor.clone().unwrap_or_default()),
+        )
+        .await
+        .unwrap();
+    let second_ids: Vec<&str> = second_page
+        .listings
+        .iter()
+        .map(|record| record.listing.id.as_str())
+        .collect();
+    assert_eq!(
+        second_ids,
+        vec!["listing-a", "listing-b"],
+        "the (created_at DESC, id DESC) cursor must resume after listing-d"
+    );
+    assert!(!second_page.has_more);
+    assert_eq!(second_page.next_cursor, None);
+}
+
+#[tokio::test]
 async fn foreign_organization_cannot_read_or_suspend_a_listing() {
     let pool = setup_db().await;
     insert_listing(&pool, "listing-1", "active").await;
@@ -638,4 +698,390 @@ async fn foreign_organization_cannot_read_or_suspend_a_listing() {
         .await
         .unwrap();
     assert_eq!(own.listing.listing_status.as_str(), "suspended");
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn insert_listing_scoped(
+    pool: &SqlitePool,
+    listing_id: &str,
+    tenant_id: &str,
+    organization_id: &str,
+    publisher_id: &str,
+    listing_status: &str,
+    review_status: &str,
+    storefront_visibility: &str,
+    deleted_at: Option<&str>,
+) {
+    let now = Utc::now().to_rfc3339();
+    sqlx::query(
+        r#"INSERT INTO appstore_application_listing (
+            id, tenant_id, organization_id, publisher_id, listing_no, app_id, app_key,
+            listing_slug, listing_type, pricing_model, listing_status, storefront_visibility,
+            review_status, default_locale, content_rating_json, featured_score, download_count,
+            rating_count, version, published_at, deleted_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"#,
+    )
+    .bind(listing_id)
+    .bind(tenant_id)
+    .bind(organization_id)
+    .bind(publisher_id)
+    .bind(format!("LN-{listing_id}"))
+    .bind(format!("app-{listing_id}"))
+    .bind(format!("app.{listing_id}"))
+    .bind(format!("slug-{listing_id}"))
+    .bind("APP")
+    .bind("FREE")
+    .bind(listing_status)
+    .bind(storefront_visibility)
+    .bind(review_status)
+    .bind("zh-CN")
+    .bind("{}")
+    .bind(0)
+    .bind(0)
+    .bind(0)
+    .bind(1)
+    .bind(&now)
+    .bind(deleted_at)
+    .bind(&now)
+    .bind(&now)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn walk_admin_listing_ids(
+    service: &ListingService<SqlxListingRepository>,
+    context: &AppstoreRequestContext,
+    request: &AdminListListingsRequest,
+) -> Vec<String> {
+    let mut cursor = None;
+    let mut ids = Vec::new();
+    loop {
+        let mut page_request = request.clone();
+        page_request.cursor = cursor.clone();
+        page_request.page_size = Some(2);
+        let page = service
+            .admin_list_listings(context, page_request)
+            .await
+            .unwrap();
+        ids.extend(page.listings.into_iter().map(|record| record.listing.id.0));
+        if !page.has_more {
+            break;
+        }
+        cursor = page.next_cursor;
+        assert!(cursor.is_some(), "has_more must carry a next cursor");
+    }
+    ids
+}
+
+#[tokio::test]
+async fn listing_summary_aggregates_every_matching_row_across_list_pages() {
+    let pool = setup_db().await;
+    for (id, status, review, visibility) in [
+        ("summary-a", "active", "in_review", "featured"),
+        ("summary-b", "active", "approved", "visible"),
+        ("summary-c", "draft", "in_review", "visible"),
+        ("summary-d", "suspended", "pending", "featured"),
+        ("summary-e", "active", "in_review", "hidden"),
+        ("summary-f", "active", "approved", "featured"),
+    ] {
+        insert_listing_scoped(
+            &pool,
+            id,
+            TENANT,
+            "org-1",
+            "publisher-1",
+            status,
+            review,
+            visibility,
+            None,
+        )
+        .await;
+    }
+    let service = ListingService::new(SqlxListingRepository::new(AppstoreSqlxDb::sqlite(
+        pool.clone(),
+    )));
+    let ctx = operator_ctx();
+
+    let first_page = service
+        .admin_list_listings(&ctx, AdminListListingsRequest::new().with_page_size(2))
+        .await
+        .unwrap();
+    assert_eq!(first_page.listings.len(), 2);
+    assert!(first_page.has_more);
+
+    let result = service
+        .admin_retrieve_listings_summary(&ctx, AdminRetrieveListingsSummaryRequest::new())
+        .await
+        .unwrap();
+    assert_eq!(
+        result.operation_id,
+        "appstore.listings.admin.summary.retrieve"
+    );
+    assert_eq!(
+        result.summary.total, 6,
+        "total covers every row, not one page"
+    );
+    assert_eq!(result.summary.published, 4);
+    assert_eq!(result.summary.in_review, 3);
+    assert_eq!(result.summary.featured, 3);
+}
+
+#[tokio::test]
+async fn listing_summary_respects_inventory_filters_and_matches_the_list_total() {
+    let pool = setup_db().await;
+    for (id, publisher, status, review, visibility) in [
+        (
+            "alpha-a",
+            "publisher-alpha",
+            "active",
+            "in_review",
+            "featured",
+        ),
+        (
+            "alpha-b",
+            "publisher-alpha",
+            "active",
+            "approved",
+            "visible",
+        ),
+        (
+            "alpha-c",
+            "publisher-alpha",
+            "draft",
+            "in_review",
+            "featured",
+        ),
+        (
+            "alpha-d",
+            "publisher-beta",
+            "active",
+            "in_review",
+            "featured",
+        ),
+        (
+            "beta-e",
+            "publisher-alpha",
+            "active",
+            "in_review",
+            "featured",
+        ),
+    ] {
+        insert_listing_scoped(
+            &pool, id, TENANT, "org-1", publisher, status, review, visibility, None,
+        )
+        .await;
+    }
+    let service = ListingService::new(SqlxListingRepository::new(AppstoreSqlxDb::sqlite(
+        pool.clone(),
+    )));
+    let ctx = operator_ctx();
+
+    let cases = [
+        (
+            "status_filter",
+            AdminRetrieveListingsSummaryRequest::new().with_status_filter("active"),
+            AdminListListingsRequest::new().with_status_filter("active"),
+            (4, 4, 3, 3),
+        ),
+        (
+            "review_status_filter",
+            AdminRetrieveListingsSummaryRequest::new().with_review_status_filter("in_review"),
+            AdminListListingsRequest::new().with_review_status_filter("in_review"),
+            (4, 3, 4, 4),
+        ),
+        (
+            "publisher_id",
+            AdminRetrieveListingsSummaryRequest::new().with_publisher_id("publisher-alpha"),
+            AdminListListingsRequest::new().with_publisher_id("publisher-alpha"),
+            (4, 3, 3, 3),
+        ),
+        (
+            "q",
+            AdminRetrieveListingsSummaryRequest::new().with_q("alpha"),
+            AdminListListingsRequest::new().with_q("ALPHA"),
+            (4, 3, 3, 3),
+        ),
+        (
+            "combined",
+            AdminRetrieveListingsSummaryRequest::new()
+                .with_q("alpha")
+                .with_publisher_id("publisher-alpha")
+                .with_status_filter("active")
+                .with_review_status_filter("in_review"),
+            AdminListListingsRequest::new()
+                .with_q("alpha")
+                .with_publisher_id("publisher-alpha")
+                .with_status_filter("active")
+                .with_review_status_filter("in_review"),
+            (1, 1, 1, 1),
+        ),
+    ];
+
+    for (label, summary_filter, list_filter, expected) in cases {
+        let result = service
+            .admin_retrieve_listings_summary(&ctx, summary_filter)
+            .await
+            .unwrap();
+        assert_eq!(
+            (
+                result.summary.total,
+                result.summary.published,
+                result.summary.in_review,
+                result.summary.featured
+            ),
+            expected,
+            "{label} must filter every summary counter"
+        );
+        let ids = walk_admin_listing_ids(&service, &ctx, &list_filter).await;
+        assert_eq!(
+            result.summary.total,
+            ids.len() as i64,
+            "{label}: summary total must equal the list total"
+        );
+    }
+}
+
+#[tokio::test]
+async fn listing_summary_is_bound_to_the_resolved_tenant_and_organization() {
+    let pool = setup_db().await;
+    let rows = [
+        (
+            "own-a",
+            TENANT,
+            "org-1",
+            "active",
+            "in_review",
+            "featured",
+            None,
+        ),
+        (
+            "own-b", TENANT, "org-1", "draft", "pending", "visible", None,
+        ),
+        (
+            "own-deleted",
+            TENANT,
+            "org-1",
+            "active",
+            "in_review",
+            "featured",
+            Some("2026-01-01T00:00:00.000000000+00:00"),
+        ),
+        (
+            "foreign-org",
+            TENANT,
+            "org-2",
+            "active",
+            "in_review",
+            "featured",
+            None,
+        ),
+        (
+            "foreign-tenant",
+            "tenant-2",
+            "org-1",
+            "active",
+            "in_review",
+            "featured",
+            None,
+        ),
+        (
+            "tenant-global",
+            TENANT,
+            "0",
+            "active",
+            "in_review",
+            "featured",
+            None,
+        ),
+    ];
+    for (id, tenant, organization, status, review, visibility, deleted_at) in rows {
+        insert_listing_scoped(
+            &pool,
+            id,
+            tenant,
+            organization,
+            "publisher-1",
+            status,
+            review,
+            visibility,
+            deleted_at,
+        )
+        .await;
+    }
+    let service = ListingService::new(SqlxListingRepository::new(AppstoreSqlxDb::sqlite(
+        pool.clone(),
+    )));
+
+    let own = service
+        .admin_retrieve_listings_summary(
+            &operator_ctx(),
+            AdminRetrieveListingsSummaryRequest::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        (
+            own.summary.total,
+            own.summary.published,
+            own.summary.in_review,
+            own.summary.featured
+        ),
+        (2, 1, 1, 1),
+        "only live org-1 rows of the resolved tenant count"
+    );
+    assert_eq!(
+        walk_admin_listing_ids(&service, &operator_ctx(), &AdminListListingsRequest::new())
+            .await
+            .len(),
+        2,
+        "the summary scope must match the admin list scope"
+    );
+
+    let mut foreign_org = operator_ctx();
+    foreign_org.organization_id = "org-2".to_string();
+    let foreign_org_summary = service
+        .admin_retrieve_listings_summary(&foreign_org, AdminRetrieveListingsSummaryRequest::new())
+        .await
+        .unwrap();
+    assert_eq!(foreign_org_summary.summary.total, 1);
+
+    let mut tenant_scope = operator_ctx();
+    tenant_scope.organization_id = "0".to_string();
+    let tenant_scope_summary = service
+        .admin_retrieve_listings_summary(&tenant_scope, AdminRetrieveListingsSummaryRequest::new())
+        .await
+        .unwrap();
+    assert_eq!(
+        tenant_scope_summary.summary.total, 1,
+        "the tenant-global sentinel must not widen to every organization"
+    );
+
+    let mut foreign_tenant = operator_ctx();
+    foreign_tenant.tenant_id = "tenant-2".to_string();
+    let foreign_tenant_summary = service
+        .admin_retrieve_listings_summary(
+            &foreign_tenant,
+            AdminRetrieveListingsSummaryRequest::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(foreign_tenant_summary.summary.total, 1);
+}
+
+#[tokio::test]
+async fn listing_summary_requires_the_listing_admin_scope() {
+    let pool = setup_db().await;
+    let service = ListingService::new(SqlxListingRepository::new(AppstoreSqlxDb::sqlite(
+        pool.clone(),
+    )));
+    let mut ctx = operator_ctx();
+    ctx.permission_scopes.clear();
+
+    let error = service
+        .admin_retrieve_listings_summary(&ctx, AdminRetrieveListingsSummaryRequest::new())
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, AppstoreServiceError::PermissionDenied(_)));
 }

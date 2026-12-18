@@ -10,29 +10,31 @@ pub mod visibility;
 pub use context::AppstoreRequestContext;
 pub use domain::commands::{
     AdminListListingsRequest, AdminRetrieveAppDownloadProfileRequest, AdminRetrieveListingRequest,
-    AdminUpdateAppDownloadProfileRequest, AdminUpdateListingStatusRequest,
-    AdminUpdateListingVisibilityRequest, AttachListingMediaRequest, BindListingCategoriesRequest,
-    CreateListingRequest, CreateListingSubmissionRequest, ListListingMediaRequest,
-    ListListingReleasesRequest, ListPublisherListingsRequest, ListingOperationRequest,
-    PublicRetrieveListingRequest, RemoveListingMediaRequest, RetrieveListingRequest,
-    UpdateListingRequest, UpdateListingRoleGrantsRequest, UpdateListingVisibilityPolicyRequest,
+    AdminRetrieveListingsSummaryRequest, AdminUpdateAppDownloadProfileRequest,
+    AdminUpdateListingStatusRequest, AdminUpdateListingVisibilityRequest,
+    AttachListingMediaRequest, BindListingCategoriesRequest, CreateListingRequest,
+    CreateListingSubmissionRequest, ListListingMediaRequest, ListListingReleasesRequest,
+    ListPublisherListingsRequest, ListingOperationRequest, PublicRetrieveListingRequest,
+    RemoveListingMediaRequest, RetrieveListingRequest, UpdateListingRequest,
+    UpdateListingRoleGrantsRequest, UpdateListingVisibilityPolicyRequest,
     UpdateRegionalAvailabilityRequest, UpsertListingLocalizationRequest,
 };
 pub use domain::models::{
-    AdminListingCategory, AdminListingEnrichment, AdminListingRecord, AppDownloadProfile, Listing,
-    ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingStatus,
-    ListingSubmission, ListingType, MediaRole, PricingModel, RegionalAvailability, ReviewStatus,
-    StorefrontVisibility, SubmissionStatus, SubmissionType,
+    AdminListingCategory, AdminListingEnrichment, AdminListingRecord, AdminListingSummary,
+    AppDownloadProfile, Listing, ListingCategoryBinding, ListingId, ListingLocalization,
+    ListingMedia, ListingStatus, ListingSubmission, ListingType, MediaRole, PricingModel,
+    RegionalAvailability, ReviewStatus, StorefrontVisibility, SubmissionStatus, SubmissionType,
 };
 pub use domain::results::{
     AdminListListingsResult, AdminRetrieveAppDownloadProfileResult, AdminRetrieveListingResult,
-    AdminUpdateAppDownloadProfileResult, AdminUpdateListingStatusResult,
-    AdminUpdateListingVisibilityResult, AttachListingMediaResult, BindListingCategoriesResult,
-    CreateListingResult, CreateListingSubmissionResult, ListListingMediaResult,
-    ListListingReleasesResult, ListPublisherListingsResult, ListingOperationResult,
-    ListingVisibilityPolicyResult, PublicRetrieveListingResult, RemoveListingMediaResult,
-    RetrieveListingResult, UpdateListingResult, UpdateListingRoleGrantsResult,
-    UpdateRegionalAvailabilityResult, UpsertListingLocalizationResult,
+    AdminRetrieveListingsSummaryResult, AdminUpdateAppDownloadProfileResult,
+    AdminUpdateListingStatusResult, AdminUpdateListingVisibilityResult, AttachListingMediaResult,
+    BindListingCategoriesResult, CreateListingResult, CreateListingSubmissionResult,
+    ListListingMediaResult, ListListingReleasesResult, ListPublisherListingsResult,
+    ListingOperationResult, ListingVisibilityPolicyResult, PublicRetrieveListingResult,
+    RemoveListingMediaResult, RetrieveListingResult, UpdateListingResult,
+    UpdateListingRoleGrantsResult, UpdateRegionalAvailabilityResult,
+    UpsertListingLocalizationResult,
 };
 pub use error::{AppstoreServiceError, AppstoreServiceResult};
 pub use ports::repository::ListingRepositoryPort;

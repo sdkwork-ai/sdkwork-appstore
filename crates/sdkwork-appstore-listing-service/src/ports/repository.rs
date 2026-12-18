@@ -2,8 +2,9 @@
 
 use crate::context::AppstoreRequestContext;
 use crate::domain::models::{
-    AdminListingEnrichment, AppDownloadProfile, Listing, ListingCategoryBinding, ListingId,
-    ListingLocalization, ListingMedia, ListingSubmission, RegionalAvailability, StoreApp,
+    AdminListingEnrichment, AdminListingSummary, AppDownloadProfile, Listing,
+    ListingCategoryBinding, ListingId, ListingLocalization, ListingMedia, ListingSubmission,
+    RegionalAvailability, StoreApp,
 };
 use crate::error::AppstoreServiceResult;
 use crate::visibility::ListingVisibilityPolicy;
@@ -226,6 +227,17 @@ pub trait ListingRepositoryPort: Send + Sync {
         cursor: Option<&str>,
         limit: i32,
     ) -> AppstoreServiceResult<Vec<Listing>>;
+
+    /// Counters over every listing in the caller's resolved tenant/organization
+    /// scope that matches the same filters as [`Self::admin_list_listings`].
+    async fn admin_listing_summary(
+        &self,
+        context: &AppstoreRequestContext,
+        status_filter: Option<&str>,
+        review_status_filter: Option<&str>,
+        publisher_id: Option<&str>,
+        q: Option<&str>,
+    ) -> AppstoreServiceResult<AdminListingSummary>;
 
     /// Joined display name, icon, and category bindings for operator rows.
     ///

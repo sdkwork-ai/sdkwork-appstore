@@ -11,6 +11,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,
+        "/backend/v3/api/listings/summary",
+        "backend",
+        "appstore.listings.admin.summary.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
         "/backend/v3/api/listings/{listingId}",
         "backend",
         "appstore.listings.admin.retrieve",

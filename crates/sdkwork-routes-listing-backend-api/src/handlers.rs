@@ -2,9 +2,9 @@ use crate::mapper;
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext;
 use sdkwork_appstore_listing_service::domain::results::{
     AdminListListingsResult, AdminRetrieveAppDownloadProfileResult, AdminRetrieveListingResult,
-    AdminUpdateAppDownloadProfileResult, AdminUpdateListingStatusResult,
-    AdminUpdateListingVisibilityResult, ListingVisibilityPolicyResult,
-    UpdateListingRoleGrantsResult,
+    AdminRetrieveListingsSummaryResult, AdminUpdateAppDownloadProfileResult,
+    AdminUpdateListingStatusResult, AdminUpdateListingVisibilityResult,
+    ListingVisibilityPolicyResult, UpdateListingRoleGrantsResult,
 };
 use sdkwork_appstore_listing_service::error::AppstoreServiceError;
 use sdkwork_appstore_listing_service::ListingOperations;
@@ -21,6 +21,11 @@ pub const ROUTE_HANDLER_PLANS: &[RouteHandlerPlan] = &[
         operation_id: "appstore.listings.admin.list",
         handler_name: "listings_admin_list",
         service_method: "admin_list_listings",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.listings.admin.summary.retrieve",
+        handler_name: "listings_admin_summary_retrieve",
+        service_method: "admin_retrieve_listings_summary",
     },
     RouteHandlerPlan {
         operation_id: "appstore.listings.admin.retrieve",
@@ -87,6 +92,23 @@ pub async fn listings_admin_list<S: ListingOperations>(
         page_size,
     );
     service.admin_list_listings(context, cmd).await
+}
+
+pub async fn listings_admin_summary_retrieve<S: ListingOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    status_filter: Option<String>,
+    review_status_filter: Option<String>,
+    publisher_id: Option<String>,
+    q: Option<String>,
+) -> Result<AdminRetrieveListingsSummaryResult, AppstoreServiceError> {
+    let cmd = mapper::request::map_admin_retrieve_listings_summary(
+        status_filter,
+        review_status_filter,
+        publisher_id,
+        q,
+    );
+    service.admin_retrieve_listings_summary(context, cmd).await
 }
 
 pub async fn listings_admin_retrieve<S: ListingOperations>(

@@ -106,6 +106,7 @@ This document maps each route operation to its generated handler and service met
 | `appstore.listings.regions.update` | `sdkwork-routes-listing-app-api` | `listings_regions_update` | `sdkwork-appstore-listing-service` | `listings_regions_update` | Implemented |
 | `appstore.listings.submissions.create` | `sdkwork-routes-listing-app-api` | `listings_submissions_create` | `sdkwork-appstore-listing-service` | `listings_submissions_create` | Implemented |
 | `appstore.listings.admin.list` | `sdkwork-routes-listing-backend-api` | `listings_admin_list` | `sdkwork-appstore-listing-service` | `listings_admin_list` | Implemented |
+| `appstore.listings.admin.summary.retrieve` | `sdkwork-routes-listing-backend-api` | `listings_admin_summary_retrieve` | `sdkwork-appstore-listing-service` | `listings_admin_summary_retrieve` | Implemented |
 | `appstore.listings.admin.retrieve` | `sdkwork-routes-listing-backend-api` | `listings_admin_retrieve` | `sdkwork-appstore-listing-service` | `listings_admin_retrieve` | Implemented |
 | `appstore.listings.admin.visibility.update` | `sdkwork-routes-listing-backend-api` | `listings_admin_visibility_update` | `sdkwork-appstore-listing-service` | `listings_admin_visibility_update` | Implemented |
 | `appstore.listings.admin.status.update` | `sdkwork-routes-listing-backend-api` | `listings_admin_status_update` | `sdkwork-appstore-listing-service` | `listings_admin_status_update` | Implemented |

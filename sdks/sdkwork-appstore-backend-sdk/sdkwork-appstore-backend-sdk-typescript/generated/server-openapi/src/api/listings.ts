@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AdminListing, AdminListingStatusUpdateRequest, AppstoreListingsAdminVisibilityUpdateRequest, ListingRoleGrantsUpdateRequest, PageInfo, SdkWorkPageData } from '../types';
+import type { AdminListing, AdminListingStatusUpdateRequest, AdminListingSummary, AppstoreListingsAdminVisibilityUpdateRequest, ListingRoleGrantsUpdateRequest, PageInfo, SdkWorkPageData } from '../types';
 
 
 export class ListingsAppstoreListingsAdminRoleGrantsApi {
@@ -56,6 +56,33 @@ export class ListingsAppstoreListingsAdminVisibilityApi {
   }
 }
 
+export interface ListingsAppstoreListingsAdminSummaryRetrieveParams {
+  q?: string;
+  statusFilter?: string;
+  reviewStatusFilter?: string;
+  publisherId?: string;
+}
+
+export class ListingsAppstoreListingsAdminSummaryApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Retrieve listing inventory summary for operators */
+  async retrieve(params?: ListingsAppstoreListingsAdminSummaryRetrieveParams, requestOptions?: ApiRequestOptions): Promise<AdminListingSummary> {
+    const query = buildQueryString([
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'status_filter', value: params?.statusFilter, style: 'form', explode: true, allowReserved: false },
+      { name: 'review_status_filter', value: params?.reviewStatusFilter, style: 'form', explode: true, allowReserved: false },
+      { name: 'publisher_id', value: params?.publisherId, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<AdminListingSummary>(appendQueryString(backendApiPath(`/listings/summary`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
+  }
+}
+
 export interface ListingsAppstoreListingsAdminListParams {
   q?: string;
   statusFilter?: string;
@@ -67,12 +94,14 @@ export interface ListingsAppstoreListingsAdminListParams {
 
 export class ListingsAppstoreListingsAdminApi {
   private client: HttpClient;
+  public readonly summary: ListingsAppstoreListingsAdminSummaryApi;
   public readonly visibility: ListingsAppstoreListingsAdminVisibilityApi;
   public readonly status: ListingsAppstoreListingsAdminStatusApi;
   public readonly roleGrants: ListingsAppstoreListingsAdminRoleGrantsApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.summary = new ListingsAppstoreListingsAdminSummaryApi(client);
     this.visibility = new ListingsAppstoreListingsAdminVisibilityApi(client);
     this.status = new ListingsAppstoreListingsAdminStatusApi(client);
     this.roleGrants = new ListingsAppstoreListingsAdminRoleGrantsApi(client);

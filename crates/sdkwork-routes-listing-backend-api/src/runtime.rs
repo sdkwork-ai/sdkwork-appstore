@@ -2,7 +2,7 @@ use crate::handlers::{
     applications_download_profile_retrieve, applications_download_profile_update,
     catalog_visibility_policy_retrieve, catalog_visibility_policy_update, listings_admin_list,
     listings_admin_retrieve, listings_admin_role_grants_update, listings_admin_status_update,
-    listings_admin_visibility_update,
+    listings_admin_summary_retrieve, listings_admin_visibility_update,
 };
 use crate::mapper::response::{
     map_admin_listing_items, AdminListingResponse, AppDownloadProfileResponse,
@@ -14,7 +14,7 @@ use axum::Router;
 use sdkwork_web_core::WebRequestContext;
 
 use sdkwork_appstore_routes_common::http_support::{
-    map_listing_error, ok_item, ok_page, to_listing_context,
+    map_listing_error, ok_data, ok_item, ok_page, to_listing_context,
 };
 use sdkwork_appstore_routes_common::AppState;
 
@@ -26,6 +26,14 @@ struct AdminListingsQuery {
     q: Option<String>,
     cursor: Option<String>,
     page_size: Option<i32>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct AdminListingsSummaryQuery {
+    status_filter: Option<String>,
+    review_status_filter: Option<String>,
+    publisher_id: Option<String>,
+    q: Option<String>,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -72,6 +80,10 @@ struct AppDownloadProfileUpdateBody {
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/backend/v3/api/listings", get(admin_listings_list))
+        .route(
+            "/backend/v3/api/listings/summary",
+            get(admin_listings_summary_retrieve),
+        )
         .route(
             "/backend/v3/api/listings/{listingId}",
             get(admin_listing_retrieve),
@@ -123,6 +135,30 @@ async fn admin_listings_list(
             let items = map_admin_listing_items(result.listings);
             ok_page(context.as_ref(), items, result.next_cursor, result.has_more)
         }
+        Err(error) => map_listing_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_listings_summary_retrieve(
+    State(state): State<AppState>,
+    context: Option<Extension<WebRequestContext>>,
+    Query(query): Query<AdminListingsSummaryQuery>,
+) -> Response {
+    let ctx = match to_listing_context(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match listings_admin_summary_retrieve(
+        &state.listing_service,
+        &ctx,
+        query.status_filter,
+        query.review_status_filter,
+        query.publisher_id,
+        query.q,
+    )
+    .await
+    {
+        Ok(result) => ok_data(context.as_ref(), result.summary),
         Err(error) => map_listing_error(context.as_ref(), error),
     }
 }

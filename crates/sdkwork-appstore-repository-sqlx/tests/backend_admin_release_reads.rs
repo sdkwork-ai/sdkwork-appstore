@@ -113,7 +113,28 @@ async fn insert_artifact(
     platform: &str,
     artifact_status: &str,
 ) {
-    let now = Utc::now().to_rfc3339();
+    insert_artifact_created_at(
+        pool,
+        tenant_id,
+        artifact_id,
+        release_id,
+        platform,
+        artifact_status,
+        Utc::now(),
+    )
+    .await;
+}
+
+async fn insert_artifact_created_at(
+    pool: &SqlitePool,
+    tenant_id: &str,
+    artifact_id: &str,
+    release_id: &str,
+    platform: &str,
+    artifact_status: &str,
+    created_at: chrono::DateTime<Utc>,
+) {
+    let now = created_at.to_rfc3339();
     sqlx::query(
         r#"INSERT INTO appstore_application_release_artifact (
             id, tenant_id, organization_id, release_id, artifact_no, platform,
@@ -484,7 +505,11 @@ async fn artifact_inventory_is_scoped_and_reports_unknown_releases() {
         .iter()
         .map(|artifact| artifact.id.as_str())
         .collect();
-    assert_eq!(ids, vec!["artifact-1", "artifact-pending"]);
+    assert_eq!(
+        ids,
+        vec!["artifact-pending", "artifact-1"],
+        "the artifact inventory defaults to newest first"
+    );
 
     let missing = service(&pool)
         .list_release_artifacts(
@@ -497,6 +522,68 @@ async fn artifact_inventory_is_scoped_and_reports_unknown_releases() {
         missing,
         sdkwork_appstore_release_service::AppstoreServiceError::NotFound(_)
     ));
+}
+
+#[tokio::test]
+async fn release_artifacts_default_to_newest_first_with_keyset_cursor() {
+    let pool = setup_db().await;
+    seed_operator_inventory(&pool).await;
+    let now = Utc::now();
+    for (id, platform, minutes_ago) in [
+        ("artifact-b", "windows", 30),
+        ("artifact-c", "macos", 20),
+        ("artifact-a", "linux", 10),
+        ("artifact-d", "android", 10),
+    ] {
+        insert_artifact_created_at(
+            &pool,
+            TENANT,
+            id,
+            "release-published",
+            platform,
+            "verified",
+            now - chrono::Duration::minutes(minutes_ago),
+        )
+        .await;
+    }
+
+    let first_page = service(&pool)
+        .list_release_artifacts(
+            &admin_ctx(),
+            ListReleaseArtifactsRequest::new("release-published").with_page_size(2),
+        )
+        .await
+        .unwrap();
+    let first_ids: Vec<&str> = first_page
+        .artifacts
+        .iter()
+        .map(|artifact| artifact.id.as_str())
+        .collect();
+    assert_eq!(
+        first_ids,
+        vec!["artifact-d", "artifact-a"],
+        "newest created_at leads and id breaks the timestamp tie descending"
+    );
+    assert!(first_page.has_more);
+    assert_eq!(first_page.next_cursor.as_deref(), Some("artifact-a"));
+
+    let second_page = service(&pool)
+        .list_release_artifacts(
+            &admin_ctx(),
+            ListReleaseArtifactsRequest::new("release-published")
+                .with_page_size(2)
+                .with_cursor(first_page.next_cursor.clone().unwrap_or_default()),
+        )
+        .await
+        .unwrap();
+    let second_ids: Vec<&str> = second_page
+        .artifacts
+        .iter()
+        .map(|artifact| artifact.id.as_str())
+        .collect();
+    assert_eq!(second_ids, vec!["artifact-c", "artifact-b"]);
+    assert!(!second_page.has_more);
+    assert_eq!(second_page.next_cursor, None);
 }
 
 #[tokio::test]

@@ -156,6 +156,7 @@ Prefix lock:
 | operationId | Method | Path | Permission |
 | --- | --- | --- | --- |
 | `appstore.listings.admin.list` | GET | `/backend/v3/api/listings` | `appstore.listings.admin.read` |
+| `appstore.listings.admin.summary.retrieve` | GET | `/backend/v3/api/listings/summary` | `appstore.listings.admin.read` |
 | `appstore.listings.admin.retrieve` | GET | `/backend/v3/api/listings/{listingId}` | `appstore.listings.admin.read` |
 | `appstore.listings.admin.visibility.update` | PATCH | `/backend/v3/api/listings/{listingId}/visibility` | `appstore.listings.admin` |
 | `appstore.listings.admin.status.update` | PATCH | `/backend/v3/api/listings/{listingId}/status` | `appstore.listings.admin` |

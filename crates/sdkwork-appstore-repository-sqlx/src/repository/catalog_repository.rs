@@ -644,12 +644,20 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     r#"
                 SELECT {}
                 FROM appstore_catalog_collection
-                WHERE tenant_id = ? AND collection_status != 'archived' AND id > ?
-                ORDER BY id ASC
+                WHERE tenant_id = ? AND collection_status != 'archived'
+                  AND (
+                    created_at < (SELECT c.created_at FROM appstore_catalog_collection c WHERE c.id = ? AND c.tenant_id = ?)
+                    OR (created_at = (SELECT c.created_at FROM appstore_catalog_collection c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?)
+                  )
+                ORDER BY created_at DESC, id DESC
                 LIMIT ?
                 "#,
                     columns_csv(APPSTORE_CATALOG_COLLECTION_COLUMNS)
                 ))
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
                 .bind(&context.tenant_id)
                 .bind(cursor_id)
                 .bind(limit)
@@ -663,7 +671,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 SELECT {}
                 FROM appstore_catalog_collection
                 WHERE tenant_id = ? AND collection_status != 'archived'
-                ORDER BY id ASC
+                ORDER BY created_at DESC, id DESC
                 LIMIT ?
                 "#,
                     columns_csv(APPSTORE_CATALOG_COLLECTION_COLUMNS)
@@ -1013,7 +1021,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             SELECT {}
             FROM appstore_catalog_featured_slot
             WHERE tenant_id = ? AND slot_status = 'active'
-            ORDER BY starts_at DESC
+            ORDER BY starts_at DESC, id DESC
             "#,
                 columns_csv(APPSTORE_CATALOG_FEATURED_SLOT_COLUMNS)
             ))
@@ -1997,11 +2005,11 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
               l.id,
               l.listing_slug,
               ll.display_name,
-              COALESCE(SUM(m.impression_count), 0)::bigint AS impression_count,
-              COALESCE(SUM(m.detail_view_count), 0)::bigint AS detail_view_count,
-              COALESCE(SUM(m.install_count), 0)::bigint AS install_count,
-              COALESCE(SUM(m.uninstall_count), 0)::bigint AS uninstall_count,
-              COALESCE(SUM(m.update_count), 0)::bigint AS update_count
+              CAST(COALESCE(SUM(m.impression_count), 0) AS BIGINT) AS impression_count,
+              CAST(COALESCE(SUM(m.detail_view_count), 0) AS BIGINT) AS detail_view_count,
+              CAST(COALESCE(SUM(m.install_count), 0) AS BIGINT) AS install_count,
+              CAST(COALESCE(SUM(m.uninstall_count), 0) AS BIGINT) AS uninstall_count,
+              CAST(COALESCE(SUM(m.update_count), 0) AS BIGINT) AS update_count
             FROM appstore_application_listing l
             LEFT JOIN appstore_application_listing_localization ll
               ON ll.listing_id = l.id AND ll.locale = l.default_locale AND ll.tenant_id = l.tenant_id
@@ -2018,10 +2026,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             sql.push_str(" AND (m.snapshot_date IS NULL OR m.snapshot_date <= ?)\n");
         }
         if cursor.is_some() {
-            sql.push_str(" AND l.id > ?\n");
+            // Newest first on (created_at, id), matching the other admin list
+            // keysets: resolve the cursor listing's ordering tuple in SQL.
+            sql.push_str(
+                " AND (l.created_at < (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ?) OR (l.created_at = (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ?) AND l.id < ?))\n",
+            );
         }
         sql.push_str(
-            "GROUP BY l.id, l.listing_slug, ll.display_name\nORDER BY l.id ASC\nLIMIT ?\n",
+            "GROUP BY l.id, l.listing_slug, ll.display_name, l.created_at\nORDER BY l.created_at DESC, l.id DESC\nLIMIT ?\n",
         );
 
         let mut q = self
@@ -2039,7 +2051,12 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             q = q.bind(to);
         }
         if let Some(cursor_id) = cursor {
-            q = q.bind(cursor_id);
+            q = q
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id);
         }
         q = q.bind(limit);
 

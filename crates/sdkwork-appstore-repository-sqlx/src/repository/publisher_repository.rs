@@ -115,12 +115,20 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
             SELECT {}
             FROM appstore_publisher
-            WHERE tenant_id = ? AND deleted_at IS NULL AND id > ?
-            ORDER BY id ASC
+            WHERE tenant_id = ? AND deleted_at IS NULL
+              AND (
+                created_at < (SELECT c.created_at FROM appstore_publisher c WHERE c.id = ? AND c.tenant_id = ?)
+                OR (created_at = (SELECT c.created_at FROM appstore_publisher c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?)
+              )
+            ORDER BY created_at DESC, id DESC
             LIMIT ?
             "#,
                     columns_csv(APPSTORE_PUBLISHER_COLUMNS)
                 ))
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
                 .bind(&context.tenant_id)
                 .bind(cursor_id)
                 .bind(limit)
@@ -138,7 +146,7 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
             SELECT {}
             FROM appstore_publisher
             WHERE tenant_id = ? AND deleted_at IS NULL
-            ORDER BY id ASC
+            ORDER BY created_at DESC, id DESC
             LIMIT ?
             "#,
                     columns_csv(APPSTORE_PUBLISHER_COLUMNS)

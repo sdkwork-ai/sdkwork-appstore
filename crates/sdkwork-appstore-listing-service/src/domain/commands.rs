@@ -508,6 +508,47 @@ impl AdminListListingsRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct AdminRetrieveListingsSummaryRequest {
+    pub status_filter: Option<String>,
+    pub review_status_filter: Option<String>,
+    pub publisher_id: Option<String>,
+    /// Case-insensitive keyword over listing slug, listing number, and app key.
+    pub q: Option<String>,
+}
+
+impl AdminRetrieveListingsSummaryRequest {
+    pub fn new() -> Self {
+        Self {
+            status_filter: None,
+            review_status_filter: None,
+            publisher_id: None,
+            q: None,
+        }
+    }
+
+    pub fn with_status_filter(mut self, status: impl Into<String>) -> Self {
+        self.status_filter = Some(status.into());
+        self
+    }
+
+    pub fn with_review_status_filter(mut self, status: impl Into<String>) -> Self {
+        self.review_status_filter = Some(status.into());
+        self
+    }
+
+    pub fn with_publisher_id(mut self, id: impl Into<String>) -> Self {
+        self.publisher_id = Some(id.into());
+        self
+    }
+
+    pub fn with_q(mut self, q: impl Into<String>) -> Self {
+        self.q = Some(q.into());
+        self
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AdminRetrieveListingRequest {
     pub listing_id: String,
     pub idempotency_key: Option<String>,

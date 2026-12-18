@@ -14,6 +14,14 @@ pub const ROUTES: &[RouteDefinition] = &[
     },
     RouteDefinition {
         method: "GET",
+        path: "/backend/v3/api/listings/summary",
+        operation_id: "appstore.listings.admin.summary.retrieve",
+        auth: RouteAuth::DualToken,
+        handler: "listings_admin_summary_retrieve",
+        service_method: "listings_admin_summary_retrieve",
+    },
+    RouteDefinition {
+        method: "GET",
         path: "/backend/v3/api/listings/{listingId}",
         operation_id: "appstore.listings.admin.retrieve",
         auth: RouteAuth::DualToken,

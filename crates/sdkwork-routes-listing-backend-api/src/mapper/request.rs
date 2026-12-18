@@ -1,7 +1,7 @@
 use sdkwork_appstore_listing_service::domain::commands::{
     AdminListListingsRequest, AdminRetrieveAppDownloadProfileRequest, AdminRetrieveListingRequest,
-    AdminUpdateAppDownloadProfileRequest, AdminUpdateListingStatusRequest,
-    AdminUpdateListingVisibilityRequest,
+    AdminRetrieveListingsSummaryRequest, AdminUpdateAppDownloadProfileRequest,
+    AdminUpdateListingStatusRequest, AdminUpdateListingVisibilityRequest,
 };
 
 pub fn map_admin_list_listings(
@@ -30,6 +30,28 @@ pub fn map_admin_list_listings(
     }
     if let Some(v) = page_size {
         req = req.with_page_size(v);
+    }
+    req
+}
+
+pub fn map_admin_retrieve_listings_summary(
+    status_filter: Option<String>,
+    review_status_filter: Option<String>,
+    publisher_id: Option<String>,
+    q: Option<String>,
+) -> AdminRetrieveListingsSummaryRequest {
+    let mut req = AdminRetrieveListingsSummaryRequest::new();
+    if let Some(v) = status_filter {
+        req = req.with_status_filter(v);
+    }
+    if let Some(v) = q {
+        req = req.with_q(v);
+    }
+    if let Some(v) = review_status_filter {
+        req = req.with_review_status_filter(v);
+    }
+    if let Some(v) = publisher_id {
+        req = req.with_publisher_id(v);
     }
     req
 }

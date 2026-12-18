@@ -47,6 +47,8 @@ export type { AppDownloadProfileResponse } from './app-download-profile-response
 export type { AdminListing } from './admin-listing';
 export type { AdminListingResponse } from './admin-listing-response';
 export type { AdminListingListResponse } from './admin-listing-list-response';
+export type { AdminListingSummary } from './admin-listing-summary';
+export type { AdminListingSummaryResponse } from './admin-listing-summary-response';
 export type { ListingRoleGrantsUpdateRequest } from './listing-role-grants-update-request';
 export type { ListingVisibilityPolicy } from './listing-visibility-policy';
 export type { ListingVisibilityPolicyResponse } from './listing-visibility-policy-response';

@@ -17,3 +17,15 @@ fn backend_route_manifest_matches_route_definitions() {
         assert_eq!(matched.operation_id, entry.operation_id);
     }
 }
+
+#[test]
+fn summary_route_is_not_captured_as_a_listing_id() {
+    let manifest = backend_route_manifest();
+    let matched = manifest
+        .match_route("GET", "/backend/v3/api/listings/summary")
+        .expect("the summary path must match its static route");
+    assert_eq!(
+        matched.operation_id,
+        "appstore.listings.admin.summary.retrieve"
+    );
+}

@@ -96,12 +96,17 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
         limit: i32,
     ) -> Result<Vec<MarketChannel>, sdkwork_appstore_market_service::error::AppstoreServiceError>
     {
-        let mut conditions = vec!["tenant_id = ?".to_string(), "(? IS NULL OR organization_id = ?)".to_string()];
+        let mut conditions = vec![
+            "tenant_id = ?".to_string(),
+            "(? IS NULL OR organization_id = ?)".to_string(),
+        ];
         if channel_status.is_some() {
             conditions.push("channel_status = ?".to_string());
         }
         if cursor.is_some() {
-            conditions.push("id > ?".to_string());
+            conditions.push(
+                "(created_at < (SELECT c.created_at FROM appstore_market_channel c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_market_channel c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))".to_string(),
+            );
         }
         let where_clause = conditions.join(" AND ");
         let sql = format!(
@@ -109,7 +114,7 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
             SELECT {}
             FROM appstore_market_channel
             WHERE {}
-            ORDER BY id ASC
+            ORDER BY created_at DESC, id DESC
             LIMIT ?
             "#,
             columns_csv(APPSTORE_MARKET_CHANNEL_COLUMNS),
@@ -124,7 +129,12 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
             query = query.bind(status);
         }
         if let Some(cursor_id) = cursor {
-            query = query.bind(cursor_id);
+            query = query
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id);
         }
         let rows = query
             .bind(limit)
@@ -262,7 +272,9 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
             conditions.push("market_status = ?".to_string());
         }
         if cursor.is_some() {
-            conditions.push("id > ?".to_string());
+            conditions.push(
+                "(created_at < (SELECT c.created_at FROM appstore_market_release c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_market_release c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))".to_string(),
+            );
         }
 
         let where_clause = conditions.join(" AND ");
@@ -271,7 +283,7 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
             SELECT {}
             FROM appstore_market_release
             WHERE {}
-            ORDER BY id ASC
+            ORDER BY created_at DESC, id DESC
             LIMIT ?
             "#,
             columns_csv(APPSTORE_MARKET_RELEASE_COLUMNS),
@@ -293,7 +305,12 @@ impl sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort
             query = query.bind(status);
         }
         if let Some(cursor_id) = cursor {
-            query = query.bind(cursor_id);
+            query = query
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id);
         }
         query = query.bind(limit);
 

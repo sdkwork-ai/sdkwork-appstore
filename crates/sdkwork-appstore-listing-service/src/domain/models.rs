@@ -434,6 +434,28 @@ pub struct AdminListingRecord {
     pub allowed_role_codes: Vec<String>,
 }
 
+/// Tenant- and organization-scoped operator inventory counters.
+///
+/// The counters cover every listing matching the same filters as the admin
+/// list, not only the rows of one page. Each counter is a 64-bit integer and
+/// crosses the JSON boundary as a decimal string (`API_SPEC.md` §13.6).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminListingSummary {
+    /// All listings matching the filters.
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub total: i64,
+    /// Listings whose `listing_status` is `active`.
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub published: i64,
+    /// Listings whose `review_status` is `in_review`.
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub in_review: i64,
+    /// Listings whose `storefront_visibility` is `featured`.
+    #[serde(with = "sdkwork_utils_rust::serde_int64")]
+    pub featured: i64,
+}
+
 /// Joined display fields for one listing, keyed by the listing it enriches.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -462,6 +484,39 @@ pub struct ListingSubmission {
     pub idempotency_key: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn admin_listing_summary_serializes_int64_counts_as_decimal_strings() {
+        let summary = AdminListingSummary {
+            total: 9_007_199_254_740_993,
+            published: 2,
+            in_review: 3,
+            featured: 4,
+        };
+
+        let value = serde_json::to_value(&summary).unwrap();
+
+        assert_eq!(
+            value,
+            serde_json::json!({
+                "total": "9007199254740993",
+                "published": "2",
+                "inReview": "3",
+                "featured": "4"
+            })
+        );
+        let object = value.as_object().unwrap();
+        assert_eq!(
+            object.len(),
+            4,
+            "the summary data object has exactly four fields"
+        );
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

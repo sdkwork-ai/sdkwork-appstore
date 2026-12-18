@@ -748,10 +748,10 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         );
         if cursor.is_some() {
             sql.push_str(
-                " AND (created_at > (SELECT c.created_at FROM appstore_application_release_artifact c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_application_release_artifact c WHERE c.id = ? AND c.tenant_id = ?) AND id > ?))",
+                " AND (created_at < (SELECT c.created_at FROM appstore_application_release_artifact c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_application_release_artifact c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))",
             );
         }
-        sql.push_str(" ORDER BY created_at ASC, id ASC LIMIT ?");
+        sql.push_str(" ORDER BY created_at DESC, id DESC LIMIT ?");
 
         let mut query = self
             .db

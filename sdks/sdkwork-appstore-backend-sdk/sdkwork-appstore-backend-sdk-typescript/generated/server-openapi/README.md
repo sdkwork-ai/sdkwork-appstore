@@ -89,16 +89,14 @@ const result = await client.catalog.appstore.catalog.admin.featured.list();
 ### listings
 
 ```typescript
-// List listings for operators
+// Retrieve listing inventory summary for operators
 const params = {
   q: 'q',
   status_filter: 'status_filter',
   review_status_filter: 'review_status_filter',
   publisher_id: 'publisher_id',
-  cursor: 'cursor',
-  page_size: 6,
 };
-const result = await client.listings.appstore.listings.admin.list(params);
+const result = await client.listings.appstore.listings.admin.summary.retrieve(params);
 ```
 
 ### applications
