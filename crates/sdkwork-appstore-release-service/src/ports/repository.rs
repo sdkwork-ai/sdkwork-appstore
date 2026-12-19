@@ -260,6 +260,12 @@ pub trait ReleaseRepositoryPort: Send + Sync {
         listing_id: &str,
     ) -> AppstoreServiceResult<Option<String>>;
 
+    async fn find_listing_organization_id(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_id: &str,
+    ) -> AppstoreServiceResult<Option<String>>;
+
     /// Resolves the pricing model of a listing (`free`, `paid`, ...).
     async fn find_listing_pricing_model(
         &self,

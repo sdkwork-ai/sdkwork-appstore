@@ -70,6 +70,12 @@ pub trait ComplianceRepositoryPort: Send + Sync {
         listing_id: &str,
     ) -> AppstoreServiceResult<Option<String>>;
 
+    async fn find_listing_organization_id(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_id: &str,
+    ) -> AppstoreServiceResult<Option<String>>;
+
     /// Whether the listing is visible on the public storefront.
     async fn find_listing_visibility(
         &self,

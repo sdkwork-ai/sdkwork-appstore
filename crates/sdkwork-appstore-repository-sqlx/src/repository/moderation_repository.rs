@@ -69,12 +69,13 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
                 r#"
             SELECT {}
             FROM appstore_moderation_review
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ?
             "#,
                 columns_csv(APPSTORE_MODERATION_REVIEW_COLUMNS)
             ))
             .bind(review_id.as_str())
             .bind(&context.tenant_id)
+            .bind(context.organization_id.as_deref().unwrap_or("0"))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -98,12 +99,13 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
                 r#"
             SELECT {}
             FROM appstore_moderation_review
-            WHERE submission_id = ? AND tenant_id = ?
+            WHERE submission_id = ? AND tenant_id = ? AND organization_id = ?
             "#,
                 columns_csv(APPSTORE_MODERATION_REVIEW_COLUMNS)
             ))
             .bind(submission_id)
             .bind(&context.tenant_id)
+            .bind(context.organization_id.as_deref().unwrap_or("0"))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -123,7 +125,11 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
         Vec<ModerationReview>,
         sdkwork_appstore_moderation_service::error::AppstoreServiceError,
     > {
-        let mut conditions = vec!["tenant_id = ?".to_string()];
+        let organization_id = context
+            .organization_id
+            .clone()
+            .unwrap_or_else(|| "0".to_string());
+        let mut conditions = vec!["tenant_id = ?".to_string(), "organization_id = ?".to_string()];
         if review_status.is_some() {
             conditions.push("review_status = ?".to_string());
         }
@@ -131,7 +137,7 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
             // Newest first on (created_at, id). Resolve the cursor row's own
             // ordering tuple in SQL so a page resumes exactly after it.
             conditions.push(
-                "(created_at < (SELECT c.created_at FROM appstore_moderation_review c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_moderation_review c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))".to_string(),
+                "(created_at < (SELECT c.created_at FROM appstore_moderation_review c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_moderation_review c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) AND id < ?))".to_string(),
             );
         }
         let sql = format!(
@@ -147,6 +153,7 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
         );
         let mut query = self.db.query_as::<ModerationReviewRow>(&sql);
         query = query.bind(&context.tenant_id);
+        query = query.bind(&organization_id);
         if let Some(status) = review_status {
             query = query.bind(status);
         }
@@ -154,8 +161,10 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
             query = query
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&organization_id)
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&organization_id)
                 .bind(cursor_id);
         }
         let rows = query
@@ -348,12 +357,13 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
                 r#"
             SELECT {}
             FROM appstore_moderation_decision
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ?
             "#,
                 columns_csv(APPSTORE_MODERATION_DECISION_COLUMNS)
             ))
             .bind(decision_id.as_str())
             .bind(&context.tenant_id)
+            .bind(context.organization_id.as_deref().unwrap_or("0"))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -377,13 +387,14 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
                 r#"
             SELECT {}
             FROM appstore_moderation_decision
-            WHERE review_id = ? AND tenant_id = ?
+            WHERE review_id = ? AND tenant_id = ? AND organization_id = ?
             ORDER BY created_at ASC
             "#,
                 columns_csv(APPSTORE_MODERATION_DECISION_COLUMNS)
             ))
             .bind(review_id.as_str())
             .bind(&context.tenant_id)
+            .bind(context.organization_id.as_deref().unwrap_or("0"))
             .fetch_all(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -408,12 +419,13 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
                 r#"
             SELECT {}
             FROM appstore_moderation_appeal
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ?
             "#,
                 columns_csv(APPSTORE_MODERATION_APPEAL_COLUMNS)
             ))
             .bind(appeal_id.as_str())
             .bind(&context.tenant_id)
+            .bind(context.organization_id.as_deref().unwrap_or("0"))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
@@ -433,13 +445,17 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
         Vec<ModerationAppeal>,
         sdkwork_appstore_moderation_service::error::AppstoreServiceError,
     > {
-        let mut conditions = vec!["tenant_id = ?".to_string()];
+        let organization_id = context
+            .organization_id
+            .clone()
+            .unwrap_or_else(|| "0".to_string());
+        let mut conditions = vec!["tenant_id = ?".to_string(), "organization_id = ?".to_string()];
         if status.is_some() {
             conditions.push("appeal_status = ?".to_string());
         }
         if cursor.is_some() {
             conditions.push(
-                "(created_at < (SELECT c.created_at FROM appstore_moderation_appeal c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_moderation_appeal c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))".to_string(),
+                "(created_at < (SELECT c.created_at FROM appstore_moderation_appeal c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_moderation_appeal c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) AND id < ?))".to_string(),
             );
         }
         let sql = format!(
@@ -455,6 +471,7 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
         );
         let mut query = self.db.query_as::<ModerationAppealRow>(&sql);
         query = query.bind(&context.tenant_id);
+        query = query.bind(&organization_id);
         if let Some(status) = status {
             query = query.bind(status);
         }
@@ -462,8 +479,10 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
             query = query
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&organization_id)
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&organization_id)
                 .bind(cursor_id);
         }
         let rows = query
@@ -598,19 +617,21 @@ impl sdkwork_appstore_moderation_service::ports::repository::ModerationRepositor
                 SELECT role FROM (
                     SELECT 'owner' AS role
                     FROM appstore_publisher
-                    WHERE tenant_id = ? AND id = ? AND owner_user_id = ? AND deleted_at IS NULL
+                    WHERE tenant_id = ? AND organization_id = ? AND id = ? AND owner_user_id = ? AND deleted_at IS NULL
                     UNION ALL
                     SELECT member_role
                     FROM appstore_publisher_member
-                    WHERE tenant_id = ? AND publisher_id = ? AND user_id = ? AND member_status = 'active'
+                    WHERE tenant_id = ? AND organization_id = ? AND publisher_id = ? AND user_id = ? AND member_status = 'active'
                 ) publisher_roles
                 LIMIT 1
                 "#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(publisher_id)
             .bind(user_id)
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(publisher_id)
             .bind(user_id)
             .fetch_optional(&self.db)

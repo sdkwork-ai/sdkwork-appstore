@@ -370,9 +370,13 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         cursor: Option<&str>,
         limit: i32,
     ) -> Result<Vec<Release>, AppstoreServiceError> {
+        let organization_id = context
+            .organization_id
+            .clone()
+            .unwrap_or_else(|| "0".to_string());
         let mut sql = format!(
             r#"SELECT {} FROM appstore_application_release
-               WHERE tenant_id = ? AND (? IS NULL OR organization_id = ?)"#,
+               WHERE tenant_id = ? AND organization_id = ?"#,
             columns_csv(APPSTORE_RELEASE_COLUMNS)
         );
         if filter.release_status.is_some() {
@@ -397,7 +401,7 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         }
         if cursor.is_some() {
             sql.push_str(
-                " AND (created_at < (SELECT c.created_at FROM appstore_application_release c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_application_release c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))",
+                " AND (created_at < (SELECT c.created_at FROM appstore_application_release c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_application_release c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) AND id < ?))",
             );
         }
         // Newest first with the id as the tie-breaker: two releases created in
@@ -408,8 +412,7 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             .db
             .query_as::<ReleaseRow>(&self.db.adapt_sql(&sql))
             .bind(&context.tenant_id)
-            .bind(&context.organization_id)
-            .bind(&context.organization_id);
+            .bind(&organization_id);
         if let Some(status) = &filter.release_status {
             query = query.bind(status);
         }
@@ -429,8 +432,10 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             query = query
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&organization_id)
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&organization_id)
                 .bind(cursor_id);
         }
         let rows = query
@@ -947,14 +952,13 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         let row = self
             .db
             .query_as::<DownloadGrantRow>(&format!(
-                r#"SELECT {} FROM appstore_download_grant WHERE id = ? AND tenant_id = ?
-                   AND (? IS NULL OR organization_id = ?)"#,
+                r#"SELECT {} FROM appstore_download_grant
+                   WHERE id = ? AND tenant_id = ? AND organization_id = ?"#,
                 columns_csv(APPSTORE_DOWNLOAD_GRANT_COLUMNS)
             ))
             .bind(grant_id.as_str())
             .bind(&context.tenant_id)
-            .bind(&context.organization_id)
-            .bind(&context.organization_id)
+            .bind(context.organization_id.as_deref().unwrap_or("0"))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -1127,9 +1131,13 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
         cursor: Option<&str>,
         limit: i32,
     ) -> Result<Vec<DownloadGrant>, AppstoreServiceError> {
+        let organization_id = context
+            .organization_id
+            .clone()
+            .unwrap_or_else(|| "0".to_string());
         let mut sql = format!(
             r#"SELECT {} FROM appstore_download_grant
-               WHERE tenant_id = ? AND (? IS NULL OR organization_id = ?)"#,
+               WHERE tenant_id = ? AND organization_id = ?"#,
             columns_csv(APPSTORE_DOWNLOAD_GRANT_COLUMNS)
         );
         if filter.grant_status.is_some() {
@@ -1151,8 +1159,8 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             // Keyset on (created_at DESC, id DESC): the cursor row's own
             // ordering tuple is resolved in SQL so the page never drifts.
             sql.push_str(
-                " AND (created_at < (SELECT c.created_at FROM appstore_download_grant c WHERE c.id = ? AND c.tenant_id = ?)
-                   OR (created_at = (SELECT c.created_at FROM appstore_download_grant c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))",
+                " AND (created_at < (SELECT c.created_at FROM appstore_download_grant c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?)
+                   OR (created_at = (SELECT c.created_at FROM appstore_download_grant c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) AND id < ?))",
             );
         }
         sql.push_str(" ORDER BY created_at DESC, id DESC LIMIT ?");
@@ -1161,8 +1169,7 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             .db
             .query_as::<DownloadGrantRow>(&self.db.adapt_sql(&sql))
             .bind(&context.tenant_id)
-            .bind(&context.organization_id)
-            .bind(&context.organization_id);
+            .bind(&organization_id);
         if let Some(status) = filter.grant_status.as_deref() {
             query = query.bind(status);
         }
@@ -1182,8 +1189,10 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             query = query
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&organization_id)
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&organization_id)
                 .bind(cursor_id);
         }
         let rows = query
@@ -1219,7 +1228,7 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
                         ELSE consumed_at
                     END,
                     updated_at = ?
-                WHERE id = ? AND tenant_id = ?
+                WHERE id = ? AND tenant_id = ? AND organization_id = ?
                   AND (? = '' OR user_id = ?)
                   AND grant_status = 'active'
                   AND download_count < max_download_count
@@ -1229,6 +1238,7 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             .bind(now)
             .bind(grant_id.as_str())
             .bind(&context.tenant_id)
+            .bind(context.organization_id.as_deref().unwrap_or("0"))
             .bind(user_id)
             .bind(user_id)
             .bind(now)
@@ -1279,6 +1289,24 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
 
         Ok(row.map(|(publisher_id,)| publisher_id))
+    }
+
+    async fn find_listing_organization_id(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_id: &str,
+    ) -> Result<Option<String>, AppstoreServiceError> {
+        let row: Option<(String,)> = self
+            .db
+            .query_as::<(String,)>(
+                r#"SELECT organization_id FROM appstore_application_listing WHERE tenant_id = ? AND id = ? AND deleted_at IS NULL"#,
+            )
+            .bind(&context.tenant_id)
+            .bind(listing_id)
+            .fetch_optional(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        Ok(row.map(|(organization_id,)| organization_id))
     }
 
     async fn find_listing_pricing_model(

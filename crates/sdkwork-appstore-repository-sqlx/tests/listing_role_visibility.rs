@@ -13,7 +13,8 @@ use sdkwork_appstore_catalog_service::domain::commands::{
 use sdkwork_appstore_catalog_service::ports::repository::CatalogRepositoryPort;
 use sdkwork_appstore_catalog_service::{CatalogOperations, CatalogService};
 use sdkwork_appstore_compliance_service::context::AppstoreRequestContext as ComplianceRequestContext;
-use sdkwork_appstore_compliance_service::ComplianceRepositoryPort;
+use sdkwork_appstore_compliance_service::domain::commands::UpdateComplianceProfileRequest;
+use sdkwork_appstore_compliance_service::{ComplianceOperations, ComplianceRepositoryPort, ComplianceService};
 use sdkwork_appstore_library_service::context::AppstoreRequestContext as LibraryRequestContext;
 use sdkwork_appstore_library_service::{LibraryOperations, LibraryService};
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext as ListingRequestContext;
@@ -33,7 +34,15 @@ use sdkwork_appstore_publisher_service::domain::models::{
 };
 use sdkwork_appstore_publisher_service::PublisherRepositoryPort;
 use sdkwork_appstore_release_service::context::AppstoreRequestContext as ReleaseRequestContext;
-use sdkwork_appstore_release_service::ReleaseRepositoryPort;
+use sdkwork_appstore_release_service::{
+    DownloadGrantFilter, ReleaseListFilter, ReleaseRepositoryPort, ReleaseService,
+};
+use sdkwork_appstore_release_service::domain::commands::{
+    AdminRetireReleaseRequest, AdminUpdateRolloutRequest, ConsumeDownloadGrantRequest,
+    CreateAdminDownloadGrantRequest, ListReleaseArtifactsRequest, RetrieveReleaseRequest,
+    RevokeDownloadGrantRequest, UpdateReleaseRequest,
+};
+use sdkwork_appstore_release_service::ReleaseOperations;
 use sdkwork_appstore_repository_sqlx::pool::AppstoreSqlxDb;
 use sdkwork_appstore_repository_sqlx::repository::catalog_repository::SqlxCatalogRepository;
 use sdkwork_appstore_repository_sqlx::repository::compliance_repository::SqlxComplianceRepository;
@@ -1587,8 +1596,24 @@ async fn publisher_membership_and_publisher_listings_require_the_active_organiza
     };
     let compliance_foreign = ComplianceRequestContext {
         organization_id: Some("other-org".to_string()),
-        ..compliance_owner
+        ..compliance_owner.clone()
     };
+    assert_eq!(
+        compliance_repository
+            .find_publisher_member_role(&compliance_foreign, &publisher_id, "publisher-owner")
+            .await
+            .expect("compliance foreign owner membership")
+            .as_deref(),
+        None
+    );
+    assert_eq!(
+        compliance_repository
+            .find_publisher_member_role(&compliance_owner, &publisher_id, "publisher-owner")
+            .await
+            .expect("compliance owner membership")
+            .as_deref(),
+        Some("owner")
+    );
     assert_eq!(
         compliance_repository
             .find_publisher_member_role(&compliance_foreign, &publisher_id, "publisher-member")
@@ -1619,8 +1644,24 @@ async fn publisher_membership_and_publisher_listings_require_the_active_organiza
     };
     let moderation_foreign = ModerationRequestContext {
         organization_id: Some("other-org".to_string()),
-        ..moderation_owner
+        ..moderation_owner.clone()
     };
+    assert_eq!(
+        moderation_repository
+            .find_publisher_member_role(&moderation_foreign, &publisher_id, "publisher-owner")
+            .await
+            .expect("moderation foreign owner membership")
+            .as_deref(),
+        None
+    );
+    assert_eq!(
+        moderation_repository
+            .find_publisher_member_role(&moderation_owner, &publisher_id, "publisher-owner")
+            .await
+            .expect("moderation owner membership")
+            .as_deref(),
+        Some("owner")
+    );
     assert_eq!(
         moderation_repository
             .find_publisher_member_role(&moderation_foreign, &publisher_id, "publisher-member")
@@ -1649,8 +1690,24 @@ async fn publisher_membership_and_publisher_listings_require_the_active_organiza
     };
     let release_foreign = ReleaseRequestContext {
         organization_id: Some("other-org".to_string()),
-        ..release_owner
+        ..release_owner.clone()
     };
+    assert_eq!(
+        release_repository
+            .find_publisher_member_role(&release_foreign, &publisher_id, "publisher-owner")
+            .await
+            .expect("release foreign owner membership")
+            .as_deref(),
+        None
+    );
+    assert_eq!(
+        release_repository
+            .find_publisher_member_role(&release_owner, &publisher_id, "publisher-owner")
+            .await
+            .expect("release owner membership")
+            .as_deref(),
+        Some("owner")
+    );
     assert_eq!(
         release_repository
             .find_publisher_member_role(&release_foreign, &publisher_id, "publisher-member")
@@ -1667,4 +1724,286 @@ async fn publisher_membership_and_publisher_listings_require_the_active_organiza
             .as_deref(),
         Some("admin")
     );
+    let compliance_service = ComplianceService::new(compliance_repository);
+    let mut foreign_writer = compliance_foreign.clone();
+    foreign_writer.permission_scopes = vec![
+        "appstore.listings.write".to_string(),
+        "appstore.listings.admin".to_string(),
+    ];
+    let denied = compliance_service
+        .update_compliance_profile(
+            &foreign_writer,
+            UpdateComplianceProfileRequest::new("org-listing"),
+        )
+        .await
+        .expect_err("foreign organization admin cannot update compliance");
+    assert!(matches!(
+        denied,
+        sdkwork_appstore_compliance_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    let mut owner_writer = compliance_owner.clone();
+    owner_writer.permission_scopes = vec![
+        "appstore.listings.write".to_string(),
+        "appstore.listings.admin".to_string(),
+    ];
+    let _owned_update = compliance_service
+        .update_compliance_profile(
+            &owner_writer,
+            UpdateComplianceProfileRequest::new("org-listing"),
+        )
+        .await
+        .expect("owning organization admin can update compliance");
+    sqlx::query(
+        r#"INSERT INTO appstore_application_release (
+            id, tenant_id, organization_id, listing_id, release_no, channel_id,
+            version_name, version_code, release_status, created_at, updated_at
+        ) VALUES ('release-org-scope', ?, '0', 'org-listing', 'REL-SCOPE', 'channel-1',
+                  '1.0.0', '100', 'draft', '2025-01-01T00:00:00+00:00',
+                  '2025-01-01T00:00:00+00:00')"#,
+    )
+    .bind(TENANT)
+    .execute(&pool)
+    .await
+    .expect("seed organization release");
+    assert_eq!(
+        release_repository
+            .find_releases_filtered(&release_owner, &ReleaseListFilter::default(), None, 20)
+            .await
+            .expect("owning organization releases")
+            .len(),
+        1
+    );
+    assert!(release_repository
+        .find_releases_filtered(&release_foreign, &ReleaseListFilter::default(), None, 20)
+        .await
+        .expect("foreign organization releases")
+        .is_empty());
+    assert!(release_repository
+        .find_releases_filtered(
+            &release_owner,
+            &ReleaseListFilter::default(),
+            Some("release-org-scope"),
+            20,
+        )
+        .await
+        .expect("owning organization release cursor")
+        .is_empty());
+    sqlx::query(
+        r#"INSERT INTO appstore_download_grant (
+            id, tenant_id, organization_id, grant_no, listing_id, release_id, artifact_id, user_id,
+            grant_status, grant_reason, expires_at, created_at, updated_at
+        ) VALUES ('grant-org-scope', ?, '0', 'GRANT-SCOPE', 'org-listing', 'release-org-scope',
+                  'artifact-1', 'publisher-owner', 'active', 'admin', '2030-01-01T00:00:00+00:00',
+                  '2025-01-01T00:00:00+00:00', '2025-01-01T00:00:00+00:00')"#,
+    )
+    .bind(TENANT)
+    .execute(&pool)
+    .await
+    .expect("seed organization grant");
+    assert_eq!(
+        release_repository
+            .find_download_grants_filtered(&release_owner, &DownloadGrantFilter::default(), None, 20)
+            .await
+            .expect("owning organization grants")
+            .len(),
+        1
+    );
+    assert!(release_repository
+        .find_download_grants_filtered(&release_foreign, &DownloadGrantFilter::default(), None, 20)
+        .await
+        .expect("foreign organization grants")
+        .is_empty());
+    let release_service = ReleaseService::new(release_repository);
+    let mut foreign_release_writer = release_foreign.clone();
+    foreign_release_writer.permission_scopes = vec![
+        "appstore.listings.write".to_string(),
+        "appstore.listings.admin".to_string(),
+    ];
+    let denied = release_service
+        .update_release(
+            &foreign_release_writer,
+            UpdateReleaseRequest::new("release-org-scope"),
+        )
+        .await
+        .expect_err("foreign organization admin cannot update release");
+    assert!(matches!(
+        denied,
+        sdkwork_appstore_release_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    let mut owner_release_writer = release_owner.clone();
+    owner_release_writer.permission_scopes = vec![
+        "appstore.listings.write".to_string(),
+        "appstore.listings.admin".to_string(),
+    ];
+    let _owned_release_update = release_service
+        .update_release(
+            &owner_release_writer,
+            UpdateReleaseRequest::new("release-org-scope"),
+        )
+        .await
+        .expect("owning organization admin can update release");
+    let denied_retire = release_service
+        .admin_retire_release(
+            &foreign_release_writer,
+            AdminRetireReleaseRequest::new("release-org-scope"),
+        )
+        .await
+        .expect_err("foreign organization admin cannot retire release");
+    assert!(matches!(
+        denied_retire,
+        sdkwork_appstore_release_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    let denied_rollout = release_service
+        .admin_update_rollout(
+            &foreign_release_writer,
+            AdminUpdateRolloutRequest::new("release-org-scope", "full", 100),
+        )
+        .await
+        .expect_err("foreign organization admin cannot update release rollout");
+    assert!(matches!(
+        denied_rollout,
+        sdkwork_appstore_release_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    sqlx::query(
+        r#"INSERT INTO appstore_application_release_artifact (
+            id, tenant_id, organization_id, release_id, artifact_no, platform, architecture,
+            package_format, artifact_status, drive_node_id, file_size_bytes, content_type,
+            checksum_sha256, created_at, updated_at
+        ) VALUES ('artifact-org-scope', ?, '0', 'release-org-scope', 'ART-SCOPE', 'windows',
+                  'x86_64', 'msi', 'verified', 'drive-node-scope', '1048576',
+                  'application/octet-stream', 'checksum-scope',
+                  '2025-01-01T00:00:00+00:00', '2025-01-01T00:00:00+00:00')"#,
+    )
+    .bind(TENANT)
+    .execute(&pool)
+    .await
+    .expect("seed verified organization release artifact");
+    let denied_grant = release_service
+        .create_admin_download_grant(
+            &foreign_release_writer,
+            CreateAdminDownloadGrantRequest::new("artifact-org-scope"),
+        )
+        .await
+        .expect_err("foreign organization admin cannot create an administrator download grant");
+    assert!(matches!(
+        denied_grant,
+        sdkwork_appstore_release_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    sqlx::query(
+        r#"INSERT INTO appstore_application_release_artifact (
+            id, tenant_id, organization_id, release_id, artifact_no, platform, architecture,
+            package_format, artifact_status, drive_node_id, file_size_bytes, content_type,
+            checksum_sha256, created_at, updated_at
+        ) VALUES ('artifact-org-unverified', ?, '0', 'release-org-scope', 'ART-UNVERIFIED',
+                  'windows', 'aarch64', 'msi', 'pending', 'drive-node-unverified', '1048576',
+                  'application/octet-stream', 'checksum-unverified',
+                  '2025-01-01T00:00:00+00:00', '2025-01-01T00:00:00+00:00')"#,
+    )
+    .bind(TENANT)
+    .execute(&pool)
+    .await
+    .expect("seed unverified organization release artifact");
+    let denied_unverified = release_service
+        .create_admin_download_grant(
+            &foreign_release_writer,
+            CreateAdminDownloadGrantRequest::new("artifact-org-unverified"),
+        )
+        .await
+        .expect_err("foreign organization must not learn the artifact state");
+    assert!(matches!(
+        denied_unverified,
+        sdkwork_appstore_release_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    let denied_revoke = release_service
+        .revoke_download_grant(
+            &foreign_release_writer,
+            RevokeDownloadGrantRequest::new("grant-org-scope"),
+        )
+        .await
+        .expect_err("foreign organization admin cannot revoke download grant");
+    assert!(matches!(
+        denied_revoke,
+        sdkwork_appstore_release_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    let denied_consume = release_service
+        .consume_download_grant(
+            &foreign_release_writer,
+            ConsumeDownloadGrantRequest::new("grant-org-scope"),
+        )
+        .await
+        .expect_err("foreign organization cannot consume another organization's grant");
+    assert!(matches!(
+        denied_consume,
+        sdkwork_appstore_release_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    let _revoked = release_service
+        .revoke_download_grant(
+            &owner_release_writer,
+            RevokeDownloadGrantRequest::new("grant-org-scope").with_reason(
+                Some("admin".to_string()),
+                Some("organization regression".to_string()),
+            ),
+        )
+        .await
+        .expect("owning organization admin can revoke download grant");
+    sqlx::query(
+        r#"INSERT INTO appstore_download_grant (
+            id, tenant_id, organization_id, grant_no, listing_id, release_id, artifact_id, user_id,
+            grant_status, grant_reason, expires_at, created_at, updated_at
+        ) VALUES ('grant-org-consume', ?, '0', 'GRANT-CONSUME', 'org-listing', 'release-org-scope',
+                  'artifact-1', 'publisher-owner', 'active', 'admin',
+                  '2030-01-01T00:00:00+00:00', '2025-01-01T00:00:00+00:00',
+                  '2025-01-01T00:00:00+00:00')"#,
+    )
+    .bind(TENANT)
+    .execute(&pool)
+    .await
+    .expect("seed consumable organization grant");
+    let consumed = release_service
+        .consume_download_grant(
+            &owner_release_writer,
+            ConsumeDownloadGrantRequest::new("grant-org-consume"),
+        )
+        .await
+        .expect("owning organization member consumes grant");
+    assert_eq!(consumed.grant.grant_status, sdkwork_appstore_release_service::domain::models::GrantStatus::Consumed);
+    let mut foreign_reader = release_foreign.clone();
+    foreign_reader.permission_scopes = vec!["appstore.listings.admin.read".to_string()];
+    let hidden = release_service
+        .retrieve_release_for_admin(
+            &foreign_reader,
+            RetrieveReleaseRequest::new("release-org-scope"),
+        )
+        .await
+        .expect("foreign admin detail query");
+    assert!(hidden.release.is_none());
+    let mut owner_reader = release_owner.clone();
+    owner_reader.permission_scopes = vec!["appstore.listings.admin.read".to_string()];
+    let visible = release_service
+        .retrieve_release_for_admin(
+            &owner_reader,
+            RetrieveReleaseRequest::new("release-org-scope"),
+        )
+        .await
+        .expect("owner admin detail query");
+    assert!(visible.release.is_some());
+    let denied_artifacts = release_service
+        .list_release_artifacts(
+            &foreign_reader,
+            ListReleaseArtifactsRequest::new("release-org-scope"),
+        )
+        .await
+        .expect_err("foreign organization admin cannot list release artifacts");
+    assert!(matches!(
+        denied_artifacts,
+        sdkwork_appstore_release_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    let visible_artifacts = release_service
+        .list_release_artifacts(
+            &owner_reader,
+            ListReleaseArtifactsRequest::new("release-org-scope"),
+        )
+        .await
+        .expect("owner admin artifact list");
+    assert_eq!(visible_artifacts.artifacts.len(), 2);
 }

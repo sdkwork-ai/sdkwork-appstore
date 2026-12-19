@@ -394,6 +394,24 @@ impl sdkwork_appstore_compliance_service::ports::repository::ComplianceRepositor
         Ok(row.map(|(publisher_id,)| publisher_id))
     }
 
+    async fn find_listing_organization_id(
+        &self,
+        context: &AppstoreRequestContext,
+        listing_id: &str,
+    ) -> Result<Option<String>, AppstoreServiceError> {
+        let row: Option<(String,)> = self
+            .db
+            .query_as::<(String,)>(
+                r#"SELECT organization_id FROM appstore_application_listing WHERE tenant_id = ? AND id = ? AND deleted_at IS NULL"#,
+            )
+            .bind(&context.tenant_id)
+            .bind(listing_id)
+            .fetch_optional(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(row.map(|(organization_id,)| organization_id))
+    }
+
     async fn find_listing_visibility(
         &self,
         context: &AppstoreRequestContext,
@@ -426,19 +444,21 @@ impl sdkwork_appstore_compliance_service::ports::repository::ComplianceRepositor
                 SELECT role FROM (
                     SELECT 'owner' AS role
                     FROM appstore_publisher
-                    WHERE tenant_id = ? AND id = ? AND owner_user_id = ? AND deleted_at IS NULL
+                    WHERE tenant_id = ? AND organization_id = ? AND id = ? AND owner_user_id = ? AND deleted_at IS NULL
                     UNION ALL
                     SELECT member_role
                     FROM appstore_publisher_member
-                    WHERE tenant_id = ? AND publisher_id = ? AND user_id = ? AND member_status = 'active'
+                    WHERE tenant_id = ? AND organization_id = ? AND publisher_id = ? AND user_id = ? AND member_status = 'active'
                 ) publisher_roles
                 LIMIT 1
                 "#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(publisher_id)
             .bind(user_id)
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(publisher_id)
             .bind(user_id)
             .fetch_optional(&self.db)

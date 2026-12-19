@@ -15,6 +15,9 @@ use sdkwork_appstore_catalog_service::{CatalogOperations, CatalogService, Collec
 use sdkwork_appstore_market_service::context::AppstoreRequestContext as MarketContext;
 use sdkwork_appstore_market_service::ports::repository::MarketRepositoryPort;
 use sdkwork_appstore_moderation_service::context::AppstoreRequestContext as ModerationContext;
+use sdkwork_appstore_moderation_service::domain::models::{
+    ModerationAppealId, ModerationDecisionId, ModerationReviewId,
+};
 use sdkwork_appstore_moderation_service::ports::repository::ModerationRepositoryPort;
 use sdkwork_appstore_publisher_service::context::AppstoreRequestContext as PublisherContext;
 use sdkwork_appstore_publisher_service::ports::repository::PublisherRepositoryPort;
@@ -387,6 +390,64 @@ async fn moderation_queue_defaults_to_newest_first_with_filtered_keyset() {
         vec!["rev-z", "rev-d"],
         "the moderation queue defaults to newest first"
     );
+    let mut foreign = ctx.clone();
+    foreign.organization_id = Some("org-2".to_string());
+    assert!(repo
+        .list_reviews(&foreign, None, None, 10)
+        .await
+        .unwrap()
+        .is_empty());
+    let review_id = ModerationReviewId::new("rev-b");
+    assert!(repo
+        .find_review_by_id(&ctx, &review_id)
+        .await
+        .unwrap()
+        .is_some());
+    assert!(repo
+        .find_review_by_id(&foreign, &review_id)
+        .await
+        .unwrap()
+        .is_none());
+    assert!(repo
+        .find_review_by_submission(&foreign, "submission-rev-b")
+        .await
+        .unwrap()
+        .is_none());
+    sqlx::query(
+        r#"INSERT INTO appstore_moderation_decision (
+            id, tenant_id, organization_id, review_id, decision_no, decision_type,
+            decision_status, decided_by, decided_at, payload_snapshot_json, created_at
+        ) VALUES ('decision-scope', ?, '0', 'rev-b', 'DEC-SCOPE', 'APPROVE',
+                  'final', 'moderator', '2025-01-01T00:00:00+00:00', '{}',
+                  '2025-01-01T00:00:00+00:00')"#,
+    )
+    .bind(TENANT)
+    .execute(&pool)
+    .await
+    .expect("seed moderation decision");
+    let decision_id = ModerationDecisionId::new("decision-scope");
+    assert!(repo
+        .find_decision_by_id(&ctx, &decision_id)
+        .await
+        .unwrap()
+        .is_some());
+    assert!(repo
+        .find_decision_by_id(&foreign, &decision_id)
+        .await
+        .unwrap()
+        .is_none());
+    assert_eq!(
+        repo.find_decisions_by_review(&ctx, &review_id)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(repo
+        .find_decisions_by_review(&foreign, &review_id)
+        .await
+        .unwrap()
+        .is_empty());
 
     let first = repo
         .list_reviews(&ctx, Some("pending"), None, 2)
@@ -431,6 +492,24 @@ async fn moderation_appeals_default_to_newest_first_with_filtered_keyset() {
         vec!["appeal-z", "appeal-d"],
         "the appeal list defaults to newest created_at first"
     );
+    let mut foreign = ctx.clone();
+    foreign.organization_id = Some("org-2".to_string());
+    assert!(repo
+        .list_appeals(&foreign, None, None, 10)
+        .await
+        .unwrap()
+        .is_empty());
+    let appeal_id = ModerationAppealId::new("appeal-b");
+    assert!(repo
+        .find_appeal_by_id(&ctx, &appeal_id)
+        .await
+        .unwrap()
+        .is_some());
+    assert!(repo
+        .find_appeal_by_id(&foreign, &appeal_id)
+        .await
+        .unwrap()
+        .is_none());
 
     let first = repo
         .list_appeals(&ctx, Some("pending"), None, 2)

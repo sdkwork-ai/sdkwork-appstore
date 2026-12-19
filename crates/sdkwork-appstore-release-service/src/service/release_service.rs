@@ -287,6 +287,20 @@ impl<R> ReleaseService<R>
 where
     R: ReleaseRepositoryPort,
 {
+    fn ensure_release_organization(
+        context: &AppstoreRequestContext,
+        release: &Release,
+    ) -> AppstoreServiceResult<()> {
+        if release.organization_id == context.organization_id.as_deref().unwrap_or("0") {
+            Ok(())
+        } else {
+            Err(AppstoreServiceError::NotFound(format!(
+                "Release not found: {}",
+                release.id.as_str()
+            )))
+        }
+    }
+
     /// Numeric sort key for semver-style version codes (e.g. `1.20.5`).
     /// Segments beyond the first four are ignored; non-numeric segments
     /// fall back to zero so ordering stays total and deterministic.
@@ -419,6 +433,24 @@ where
         listing_id: &str,
     ) -> AppstoreServiceResult<String> {
         if Self::require_scope(context, "appstore.listings.admin").is_ok() {
+            let listing_org = self
+                .repository
+                .find_listing_organization_id(context, listing_id)
+                .await?
+                .ok_or_else(|| {
+                    AppstoreServiceError::NotFound(format!("Listing not found: {}", listing_id))
+                })?;
+            let request_org = context.organization_id.as_deref().ok_or_else(|| {
+                AppstoreServiceError::PermissionDenied(
+                    "An organization-scoped admin is required".to_string(),
+                )
+            })?;
+            if request_org != listing_org {
+                return Err(AppstoreServiceError::NotFound(format!(
+                    "Listing not found: {}",
+                    listing_id
+                )));
+            }
             return Ok(String::new());
         }
         let user_id = Self::require_user_id(context)?;
@@ -646,6 +678,11 @@ where
 
         Ok(match release {
             Some(release) => {
+                if release.organization_id != context.organization_id.as_deref().unwrap_or("0") {
+                    return Ok(RetrieveReleaseResult::not_found(
+                        "appstore.releases.retrieve",
+                    ));
+                }
                 // Delivery controls belong to the operator surface, so the
                 // rollout travels with the operator detail read only.
                 let rollout = self
@@ -678,7 +715,8 @@ where
 
         // A missing release answers not-found rather than an empty artifact
         // list, so an unknown identifier cannot look like a packaging state.
-        self.repository
+        let release = self
+            .repository
             .find_release_by_id(context, &release_id)
             .await?
             .ok_or_else(|| {
@@ -687,6 +725,12 @@ where
                     release_id.as_str()
                 ))
             })?;
+        if release.organization_id != context.organization_id.as_deref().unwrap_or("0") {
+            return Err(AppstoreServiceError::NotFound(format!(
+                "Release not found: {}",
+                release_id.as_str()
+            )));
+        }
 
         let cursor = Self::normalize_filter(request.cursor);
         let limit = Self::normalize_page_size(request.page_size);
@@ -740,12 +784,6 @@ where
                 ))
             })?;
 
-        if artifact.artifact_status != ArtifactStatus::Verified {
-            return Err(AppstoreServiceError::InvalidState(
-                "Artifact is not verified".to_string(),
-            ));
-        }
-
         let release = self
             .repository
             .find_release_by_id(context, &artifact.release_id)
@@ -756,6 +794,14 @@ where
                     artifact.release_id.as_str()
                 ))
             })?;
+
+        Self::ensure_release_organization(context, &release)?;
+
+        if artifact.artifact_status != ArtifactStatus::Verified {
+            return Err(AppstoreServiceError::InvalidState(
+                "Artifact is not verified".to_string(),
+            ));
+        }
 
         // Same rule as the app-api grant path: only a published release can be
         // downloaded. An operator inventory read sees draft packaging, but a
@@ -1172,6 +1218,7 @@ where
             .ok_or_else(|| {
                 AppstoreServiceError::NotFound(format!("Release not found: {}", request.release_id))
             })?;
+        Self::ensure_release_organization(context, &release)?;
 
         // Pausing a rollout is the operator's emergency brake, so it carries a
         // reason. Widening or resuming a rollout is a routine action.
@@ -1280,6 +1327,7 @@ where
             .ok_or_else(|| {
                 AppstoreServiceError::NotFound(format!("Release not found: {}", request.release_id))
             })?;
+        Self::ensure_release_organization(context, &release)?;
 
         // A retried console action must not append a second ledger row.
         if release.is_retired() {
@@ -1409,6 +1457,11 @@ where
             .ok_or_else(|| {
                 AppstoreServiceError::NotFound(format!("Download grant not found: {grant_ref}"))
             })?;
+        if grant.organization_id != context.organization_id.as_deref().unwrap_or("0") {
+            return Err(AppstoreServiceError::NotFound(format!(
+                "Download grant not found: {grant_ref}"
+            )));
+        }
 
         // Revoking twice is an idempotent success, and a consumed or expired grant
         // is already unusable, so neither is an error.

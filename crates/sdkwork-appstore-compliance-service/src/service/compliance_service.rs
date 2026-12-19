@@ -89,6 +89,24 @@ where
         listing_id: &str,
     ) -> AppstoreServiceResult<()> {
         if Self::require_scope(context, "appstore.listings.admin").is_ok() {
+            let listing_org = self
+                .repository
+                .find_listing_organization_id(context, listing_id)
+                .await?
+                .ok_or_else(|| {
+                    AppstoreServiceError::NotFound(format!("Listing not found: {}", listing_id))
+                })?;
+            let request_org = context.organization_id.as_deref().ok_or_else(|| {
+                AppstoreServiceError::PermissionDenied(
+                    "An organization-scoped admin is required".to_string(),
+                )
+            })?;
+            if request_org != listing_org {
+                return Err(AppstoreServiceError::NotFound(format!(
+                    "Listing not found: {}",
+                    listing_id
+                )));
+            }
             return Ok(());
         }
         let user_id = Self::require_user_id(context)?;
