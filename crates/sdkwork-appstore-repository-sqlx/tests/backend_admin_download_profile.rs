@@ -15,7 +15,7 @@ use sqlx::SqlitePool;
 
 use sdkwork_appstore_listing_service::{
     AdminRetrieveAppDownloadProfileRequest, AdminUpdateAppDownloadProfileRequest,
-    AppstoreRequestContext, ListingOperations, ListingService,
+    AppstoreRequestContext, ListingOperations, ListingRepositoryPort, ListingService,
 };
 use sdkwork_appstore_repository_sqlx::pool::AppstoreSqlxDb;
 use sdkwork_appstore_repository_sqlx::repository::listing_repository::SqlxListingRepository;
@@ -295,4 +295,59 @@ async fn profiles_are_tenant_scoped() {
         error,
         sdkwork_appstore_listing_service::AppstoreServiceError::NotFound(_)
     ));
+}
+
+#[tokio::test]
+async fn profiles_are_organization_scoped_even_for_a_same_tenant_app() {
+    let pool = setup_db().await;
+    let service = service(&pool);
+    service
+        .admin_update_app_download_profile(&operator_ctx(), update_request("app-download-1"))
+        .await
+        .expect("owner organization write succeeds");
+
+    let repository = SqlxListingRepository::new(AppstoreSqlxDb::sqlite(pool.clone()));
+    let owner = operator_ctx();
+    let original = repository
+        .find_app_download_profile(&owner, "app-download-1")
+        .await
+        .expect("owner read")
+        .expect("owner profile");
+
+    let mut foreign = operator_ctx();
+    foreign.organization_id = "org-2".to_string();
+    assert!(repository
+        .find_app_download_profile(&foreign, "app-download-1")
+        .await
+        .expect("foreign read remains a query")
+        .is_none());
+    assert!(repository
+        .find_app_distribution(&foreign, "app-download-1")
+        .await
+        .expect("foreign distribution read remains a query")
+        .is_none());
+    assert!(repository
+        .find_app_by_key(&foreign, "app-download-1.key")
+        .await
+        .expect("foreign app-key read remains a query")
+        .is_none());
+
+    let mut overwrite = original.clone();
+    overwrite.mobile_app_qr_url = Some("https://foreign.invalid/replaced".to_string());
+    let error = repository
+        .upsert_app_download_profile(&foreign, &overwrite)
+        .await
+        .expect_err("a foreign organization cannot take over the conflict row");
+    assert!(matches!(
+        error,
+        sdkwork_appstore_listing_service::AppstoreServiceError::PermissionDenied(_)
+    ));
+
+    let after = repository
+        .find_app_download_profile(&owner, "app-download-1")
+        .await
+        .expect("owner reread")
+        .expect("owner profile remains");
+    assert_eq!(after.mobile_app_qr_url, original.mobile_app_qr_url);
+    assert_eq!(after.organization_id, "org-1");
 }

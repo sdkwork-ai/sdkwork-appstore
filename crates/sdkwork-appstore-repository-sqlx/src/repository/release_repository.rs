@@ -1338,19 +1338,21 @@ impl ReleaseRepositoryPort for SqlxReleaseRepository {
                 SELECT role FROM (
                     SELECT 'owner' AS role
                     FROM appstore_publisher
-                    WHERE tenant_id = ? AND id = ? AND owner_user_id = ? AND deleted_at IS NULL
+                    WHERE tenant_id = ? AND organization_id = ? AND id = ? AND owner_user_id = ? AND deleted_at IS NULL
                     UNION ALL
                     SELECT member_role
                     FROM appstore_publisher_member
-                    WHERE tenant_id = ? AND publisher_id = ? AND user_id = ? AND member_status = 'active'
+                    WHERE tenant_id = ? AND organization_id = ? AND publisher_id = ? AND user_id = ? AND member_status = 'active'
                 ) publisher_roles
                 LIMIT 1
                 "#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(publisher_id)
             .bind(user_id)
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(publisher_id)
             .bind(user_id)
             .fetch_optional(&self.db)

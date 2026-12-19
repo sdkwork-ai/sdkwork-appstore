@@ -522,10 +522,31 @@ where
         listing: &Listing,
     ) -> AppstoreServiceResult<()> {
         if Self::require_scope(context, "appstore.listings.admin").is_ok() {
+            if context.organization_id != listing.organization_id {
+                return Err(AppstoreServiceError::NotFound(format!(
+                    "Listing not found: {}",
+                    listing.id.as_str()
+                )));
+            }
             return Ok(());
         }
         self.ensure_publisher_access(context, &listing.publisher_id)
             .await
+    }
+
+    /// The visibility switch is a tenant-wide row (`appstore_listing_visibility_policy`
+    /// has no organization column). A positive organization admin must not mutate or
+    /// interpret it as its own resource policy.
+    fn require_tenant_visibility_policy_scope(
+        context: &AppstoreRequestContext,
+    ) -> AppstoreServiceResult<()> {
+        if context.organization_id == "0" {
+            Ok(())
+        } else {
+            Err(AppstoreServiceError::PermissionDenied(
+                "Listing visibility policy requires the tenant-global scope".to_string(),
+            ))
+        }
     }
 
     /// Listing detail read gate: public listings are readable by everyone;
@@ -1819,6 +1840,7 @@ where
         context: &AppstoreRequestContext,
     ) -> AppstoreServiceResult<ListingVisibilityPolicyResult> {
         Self::require_scope(context, "appstore.listings.admin")?;
+        Self::require_tenant_visibility_policy_scope(context)?;
         let policy = self
             .repository
             .find_listing_visibility_policy(context)
@@ -1835,6 +1857,7 @@ where
         request: UpdateListingVisibilityPolicyRequest,
     ) -> AppstoreServiceResult<ListingVisibilityPolicyResult> {
         Self::require_scope(context, "appstore.listings.admin")?;
+        Self::require_tenant_visibility_policy_scope(context)?;
         if request.expected_version <= 0 {
             return Err(AppstoreServiceError::ValidationFailed(
                 "expectedVersion must be a positive decimal string".to_string(),
@@ -1869,6 +1892,12 @@ where
                 AppstoreServiceError::NotFound(format!("Listing not found: {}", request.listing_id))
             })?;
         if listing.deleted_at.is_some() {
+            return Err(AppstoreServiceError::NotFound(format!(
+                "Listing not found: {}",
+                request.listing_id
+            )));
+        }
+        if listing.organization_id != context.organization_id {
             return Err(AppstoreServiceError::NotFound(format!(
                 "Listing not found: {}",
                 request.listing_id

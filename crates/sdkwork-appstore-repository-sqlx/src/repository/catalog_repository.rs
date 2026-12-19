@@ -1888,10 +1888,11 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .db
             .query_as::<(String,)>(
                 r#"SELECT id FROM appstore_publisher
-               WHERE tenant_id = ? AND owner_user_id = ? AND deleted_at IS NULL
+               WHERE tenant_id = ? AND organization_id = ? AND owner_user_id = ? AND deleted_at IS NULL
                LIMIT 1"#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(owner_user_id)
             .fetch_optional(&self.db)
             .await
@@ -1911,11 +1912,15 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"SELECT p.id FROM appstore_publisher p
                JOIN appstore_publisher_member m
                  ON m.publisher_id = p.id AND m.tenant_id = p.tenant_id
-               WHERE p.tenant_id = ? AND p.deleted_at IS NULL AND m.user_id = ?
+                    AND m.organization_id = p.organization_id
+               WHERE p.tenant_id = ? AND p.organization_id = ? AND p.deleted_at IS NULL
+                 AND m.organization_id = ? AND m.user_id = ?
                  AND m.member_status = 'active'
                LIMIT 1"#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(&context.organization_id)
             .bind(user_id)
             .fetch_optional(&self.db)
             .await

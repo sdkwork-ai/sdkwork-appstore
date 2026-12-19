@@ -240,10 +240,11 @@ impl ListingRepositoryPort for SqlxListingRepository {
             .db
             .query_as::<(String, Option<String>)>(
                 "SELECT platforms::text, access_url FROM appstore_application \
-                 WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL",
+                 WHERE id = ? AND tenant_id = ? AND organization_id = ? AND deleted_at IS NULL",
             )
             .bind(app_id)
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -273,9 +274,10 @@ impl ListingRepositoryPort for SqlxListingRepository {
                           miniprogram_qr_url, miniprogram_platform_code, updated_by,
                           version, created_at, updated_at
                    FROM appstore_application_download_profile
-                   WHERE tenant_id = ? AND app_id = ?"#,
+                   WHERE tenant_id = ? AND organization_id = ? AND app_id = ?"#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(app_id)
             .fetch_optional(&self.db)
             .await
@@ -291,7 +293,7 @@ impl ListingRepositoryPort for SqlxListingRepository {
         context: &AppstoreRequestContext,
         profile: &AppDownloadProfile,
     ) -> Result<(), AppstoreServiceError> {
-        self.db
+        let result = self.db
             .query(&self.db.adapt_sql(
                 r#"
                 INSERT INTO appstore_application_download_profile (
@@ -306,6 +308,7 @@ impl ListingRepositoryPort for SqlxListingRepository {
                     updated_by = EXCLUDED.updated_by,
                     version = EXCLUDED.version,
                     updated_at = EXCLUDED.updated_at
+                WHERE appstore_application_download_profile.organization_id = EXCLUDED.organization_id
                 "#,
             ))
             .bind(&profile.id)
@@ -322,6 +325,11 @@ impl ListingRepositoryPort for SqlxListingRepository {
             .execute_unified(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        if result.rows_affected() == 0 {
+            return Err(AppstoreServiceError::PermissionDenied(
+                "application download profile belongs to another organization".to_string(),
+            ));
+        }
         Ok(())
     }
 
@@ -377,11 +385,12 @@ impl ListingRepositoryPort for SqlxListingRepository {
         app_id: &str,
     ) -> Result<Option<Listing>, AppstoreServiceError> {
         let row = self.db.query_as::< ListingRow>(&format!(
-            r#"SELECT {} FROM appstore_application_listing WHERE tenant_id = ? AND app_id = ? AND deleted_at IS NULL"#,
+          r#"SELECT {} FROM appstore_application_listing WHERE tenant_id = ? AND organization_id = ? AND app_id = ? AND deleted_at IS NULL"#,
             columns_csv(APPSTORE_LISTING_COLUMNS)
         ))
-        .bind(&context.tenant_id)
-        .bind(app_id)
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .bind(app_id)
         .fetch_optional(&self.db)
         .await
         .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -402,11 +411,12 @@ impl ListingRepositoryPort for SqlxListingRepository {
             self.db
                 .query_as::<ListingRow>(&format!(
                     r#"SELECT {} FROM appstore_application_listing
-                WHERE tenant_id = ? AND publisher_id = ? AND deleted_at IS NULL AND id > ?
+                WHERE tenant_id = ? AND organization_id = ? AND publisher_id = ? AND deleted_at IS NULL AND id > ?
                 ORDER BY id ASC LIMIT ?"#,
                     columns_csv(APPSTORE_LISTING_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(publisher_id)
                 .bind(cursor_id)
                 .bind(limit)
@@ -417,11 +427,12 @@ impl ListingRepositoryPort for SqlxListingRepository {
             self.db
                 .query_as::<ListingRow>(&format!(
                     r#"SELECT {} FROM appstore_application_listing
-                WHERE tenant_id = ? AND publisher_id = ? AND deleted_at IS NULL
+                WHERE tenant_id = ? AND organization_id = ? AND publisher_id = ? AND deleted_at IS NULL
                 ORDER BY id ASC LIMIT ?"#,
                     columns_csv(APPSTORE_LISTING_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(publisher_id)
                 .bind(limit)
                 .fetch_all(&self.db)
@@ -1315,10 +1326,11 @@ impl ListingRepositoryPort for SqlxListingRepository {
                 display_name, default_locale, app_type, app_status, distribution_status,
                 review_status, current_listing_id, created_at, updated_at
             FROM appstore_application
-            WHERE tenant_id = ? AND app_key = ? AND deleted_at IS NULL
+            WHERE tenant_id = ? AND organization_id = ? AND app_key = ? AND deleted_at IS NULL
             LIMIT 1"#,
             )
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(app_key)
             .fetch_optional(&self.db)
             .await
@@ -1882,19 +1894,21 @@ impl ListingRepositoryPort for SqlxListingRepository {
                 SELECT role FROM (
                     SELECT 'owner' AS role
                     FROM appstore_publisher
-                    WHERE tenant_id = ? AND id = ? AND owner_user_id = ? AND deleted_at IS NULL
+                    WHERE tenant_id = ? AND organization_id = ? AND id = ? AND owner_user_id = ? AND deleted_at IS NULL
                     UNION ALL
                     SELECT member_role
                     FROM appstore_publisher_member
-                    WHERE tenant_id = ? AND publisher_id = ? AND user_id = ? AND member_status = 'active'
+                    WHERE tenant_id = ? AND organization_id = ? AND publisher_id = ? AND user_id = ? AND member_status = 'active'
                 ) publisher_roles
                 LIMIT 1
                 "#,
             ))
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(publisher_id)
             .bind(user_id)
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(publisher_id)
             .bind(user_id)
             .fetch_optional(&self.db)
@@ -2008,11 +2022,12 @@ impl ListingRepositoryPort for SqlxListingRepository {
             .query(&self.db.adapt_sql(
                 r#"UPDATE appstore_application_listing
                    SET role_restricted = ?, version = version + 1, updated_at = ?
-                   WHERE tenant_id = ? AND id = ? AND version = ? AND deleted_at IS NULL"#,
+                 WHERE tenant_id = ? AND organization_id = ? AND id = ? AND version = ? AND deleted_at IS NULL"#,
             ))
             .bind(role_restricted)
             .bind(now)
             .bind(&context.tenant_id)
+            .bind(&context.organization_id)
             .bind(listing_id.as_str())
             .bind(expected_version)
             .execute_tx(&mut tx)

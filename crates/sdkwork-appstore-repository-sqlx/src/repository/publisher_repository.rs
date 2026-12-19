@@ -40,12 +40,13 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
             SELECT {}
             FROM appstore_publisher
-            WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL
+            WHERE id = ? AND tenant_id = ? AND organization_id = ? AND deleted_at IS NULL
             "#,
                     columns_csv(APPSTORE_PUBLISHER_COLUMNS)
                 ))
                 .bind(publisher_id.as_str())
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .fetch_optional(&self.db)
                 .await
                 .map_err(|e| {
@@ -75,7 +76,9 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
             FROM appstore_publisher p
             JOIN appstore_publisher_member m
               ON m.publisher_id = p.id AND m.tenant_id = p.tenant_id
-            WHERE p.tenant_id = ? AND p.deleted_at IS NULL AND m.user_id = ?
+                 AND m.organization_id = p.organization_id
+            WHERE p.tenant_id = ? AND p.organization_id = ?
+              AND m.organization_id = ? AND p.deleted_at IS NULL AND m.user_id = ?
             ORDER BY p.id ASC
             LIMIT 1
             "#,
@@ -86,6 +89,8 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                         .join(", ")
                 ))
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
+                .bind(&context.organization_id)
                 .bind(user_id)
                 .fetch_optional(&self.db)
                 .await
@@ -115,10 +120,10 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
             SELECT {}
             FROM appstore_publisher
-            WHERE tenant_id = ? AND deleted_at IS NULL
+            WHERE tenant_id = ? AND organization_id = ? AND deleted_at IS NULL
               AND (
-                created_at < (SELECT c.created_at FROM appstore_publisher c WHERE c.id = ? AND c.tenant_id = ?)
-                OR (created_at = (SELECT c.created_at FROM appstore_publisher c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?)
+                created_at < (SELECT c.created_at FROM appstore_publisher c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?)
+                OR (created_at = (SELECT c.created_at FROM appstore_publisher c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) AND id < ?)
               )
             ORDER BY created_at DESC, id DESC
             LIMIT ?
@@ -126,10 +131,13 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     columns_csv(APPSTORE_PUBLISHER_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(cursor_id)
                 .bind(limit)
                 .fetch_all(&self.db)
@@ -145,13 +153,14 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
             SELECT {}
             FROM appstore_publisher
-            WHERE tenant_id = ? AND deleted_at IS NULL
+            WHERE tenant_id = ? AND organization_id = ? AND deleted_at IS NULL
             ORDER BY created_at DESC, id DESC
             LIMIT ?
             "#,
                     columns_csv(APPSTORE_PUBLISHER_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(limit)
                 .fetch_all(&self.db)
                 .await
@@ -182,12 +191,13 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
             SELECT {}
             FROM appstore_publisher
-            WHERE owner_user_id = ? AND tenant_id = ? AND deleted_at IS NULL
+            WHERE owner_user_id = ? AND tenant_id = ? AND organization_id = ? AND deleted_at IS NULL
             "#,
                     columns_csv(APPSTORE_PUBLISHER_COLUMNS)
                 ))
                 .bind(owner_user_id)
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .fetch_optional(&self.db)
                 .await
                 .map_err(|e| {
@@ -215,12 +225,13 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
             SELECT {}
             FROM appstore_publisher
-            WHERE organization_id = ? AND tenant_id = ? AND deleted_at IS NULL
+            WHERE organization_id = ? AND tenant_id = ? AND organization_id = ? AND deleted_at IS NULL
             "#,
                     columns_csv(APPSTORE_PUBLISHER_COLUMNS)
                 ))
                 .bind(organization_id)
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .fetch_optional(&self.db)
                 .await
                 .map_err(|e| {
@@ -368,7 +379,7 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
                 SELECT {}
                 FROM appstore_publisher_member
-                WHERE publisher_id = ? AND tenant_id = ? AND user_id > ?
+                WHERE publisher_id = ? AND tenant_id = ? AND organization_id = ? AND user_id > ?
                 ORDER BY user_id ASC
                 LIMIT ?
                 "#,
@@ -376,6 +387,7 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                 ))
                 .bind(publisher_id.as_str())
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(cursor_user_id)
                 .bind(limit)
                 .fetch_all(&self.db)
@@ -391,7 +403,7 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
                 SELECT {}
                 FROM appstore_publisher_member
-                WHERE publisher_id = ? AND tenant_id = ?
+                WHERE publisher_id = ? AND tenant_id = ? AND organization_id = ?
                 ORDER BY user_id ASC
                 LIMIT ?
                 "#,
@@ -399,6 +411,7 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                 ))
                 .bind(publisher_id.as_str())
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(limit)
                 .fetch_all(&self.db)
                 .await
@@ -432,12 +445,13 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
             SELECT {}
             FROM appstore_publisher_member
-            WHERE publisher_id = ? AND tenant_id = ? AND user_id = ?
+            WHERE publisher_id = ? AND tenant_id = ? AND organization_id = ? AND user_id = ?
             "#,
                     columns_csv(APPSTORE_PUBLISHER_MEMBER_COLUMNS)
                 ))
                 .bind(publisher_id.as_str())
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(user_id)
                 .fetch_optional(&self.db)
                 .await
@@ -540,12 +554,13 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
                     r#"
             SELECT {}
             FROM appstore_publisher_verification
-            WHERE publisher_id = ? AND tenant_id = ? AND verification_type = ?
+            WHERE publisher_id = ? AND tenant_id = ? AND organization_id = ? AND verification_type = ?
             "#,
                     columns_csv(APPSTORE_PUBLISHER_VERIFICATION_COLUMNS)
                 ))
                 .bind(publisher_id.as_str())
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(verification_type.as_str())
                 .fetch_optional(&self.db)
                 .await
@@ -613,12 +628,12 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
         let (_verification_type, verification_status, credential_snapshot_json) =
             map_verification_domain_to_row(verification);
 
-        self.db.query(
+        let result = self.db.query(
             r#"
             UPDATE appstore_publisher_verification
             SET verification_status = ?, credential_snapshot_json = ?, evidence_media_resource_id = ?,
                 reviewed_by = ?, reviewed_at = ?, expires_at = ?, updated_at = ?
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ?
             "#,
         )
         .bind(&verification_status)
@@ -630,6 +645,7 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
         .bind(&verification.updated_at)
         .bind(&verification.id)
         .bind(&context.tenant_id)
+        .bind(&context.organization_id)
         .execute_unified(&self.db)
         .await
         .map_err(|e| {
@@ -639,6 +655,13 @@ impl PublisherRepositoryPort for SqlxPublisherRepository {
             ))
         })?;
 
+        if result.rows_affected() == 0 {
+            return Err(
+                sdkwork_appstore_publisher_service::error::AppstoreServiceError::NotFound(
+                    format!("Publisher verification {} not found", verification.id),
+                ),
+            );
+        }
         Ok(())
     }
 }

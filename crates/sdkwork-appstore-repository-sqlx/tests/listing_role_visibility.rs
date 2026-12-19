@@ -10,7 +10,10 @@ use sdkwork_appstore_catalog_service::domain::commands::{
     EventsListRequest, FeaturedListRequest, HomeRetrieveRequest, ListingsSearchRequest,
     RecentlyUpdatedListRequest, RecommendationsListRequest, SearchSuggestionsListRequest,
 };
+use sdkwork_appstore_catalog_service::ports::repository::CatalogRepositoryPort;
 use sdkwork_appstore_catalog_service::{CatalogOperations, CatalogService};
+use sdkwork_appstore_compliance_service::context::AppstoreRequestContext as ComplianceRequestContext;
+use sdkwork_appstore_compliance_service::ComplianceRepositoryPort;
 use sdkwork_appstore_library_service::context::AppstoreRequestContext as LibraryRequestContext;
 use sdkwork_appstore_library_service::{LibraryOperations, LibraryService};
 use sdkwork_appstore_listing_service::context::AppstoreRequestContext as ListingRequestContext;
@@ -22,10 +25,23 @@ use sdkwork_appstore_listing_service::domain::commands::{
 use sdkwork_appstore_listing_service::domain::models::ListingId;
 use sdkwork_appstore_listing_service::ports::repository::ListingRepositoryPort;
 use sdkwork_appstore_listing_service::{ListingOperations, ListingService};
+use sdkwork_appstore_moderation_service::context::AppstoreRequestContext as ModerationRequestContext;
+use sdkwork_appstore_moderation_service::ModerationRepositoryPort;
+use sdkwork_appstore_publisher_service::context::AppstoreRequestContext as PublisherRequestContext;
+use sdkwork_appstore_publisher_service::domain::models::{
+    PublisherId, PublisherVerification, VerificationStatus, VerificationType,
+};
+use sdkwork_appstore_publisher_service::PublisherRepositoryPort;
+use sdkwork_appstore_release_service::context::AppstoreRequestContext as ReleaseRequestContext;
+use sdkwork_appstore_release_service::ReleaseRepositoryPort;
 use sdkwork_appstore_repository_sqlx::pool::AppstoreSqlxDb;
 use sdkwork_appstore_repository_sqlx::repository::catalog_repository::SqlxCatalogRepository;
+use sdkwork_appstore_repository_sqlx::repository::compliance_repository::SqlxComplianceRepository;
 use sdkwork_appstore_repository_sqlx::repository::library_repository::SqlxLibraryRepository;
 use sdkwork_appstore_repository_sqlx::repository::listing_repository::SqlxListingRepository;
+use sdkwork_appstore_repository_sqlx::repository::moderation_repository::SqlxModerationRepository;
+use sdkwork_appstore_repository_sqlx::repository::publisher_repository::SqlxPublisherRepository;
+use sdkwork_appstore_repository_sqlx::repository::release_repository::SqlxReleaseRepository;
 
 const BASELINE_SQL: &str = include_str!(
     "../../../tests/fixtures/database/sqlite/ddl/baseline/sqlite/0001_appstore_baseline.sql"
@@ -1133,4 +1149,522 @@ async fn install_and_download_gates_use_roles_but_library_history_stays() {
         foreign_install,
         sdkwork_appstore_library_service::error::AppstoreServiceError::NotFound(_)
     ));
+}
+
+#[tokio::test]
+async fn publisher_membership_and_publisher_listings_require_the_active_organization() {
+    let pool = setup_db().await;
+    seed_listing(&pool, TENANT, "org-listing", "org-listing-slug", "active").await;
+    let repository = listing_repo(&pool);
+    let publisher_id = format!("publisher-{TENANT}");
+
+    let mut owner = admin_ctx(TENANT);
+    owner.organization_id = "0".to_string();
+    owner.user_id = "publisher-owner".to_string();
+    owner.permission_scopes.clear();
+    assert_eq!(
+        repository
+            .find_publisher_member_role(&owner, &publisher_id, "publisher-owner")
+            .await
+            .expect("owner membership query")
+            .as_deref(),
+        Some("owner")
+    );
+    assert_eq!(
+        repository
+            .find_listings_by_publisher(&owner, &publisher_id, None, 20)
+            .await
+            .expect("owner listings")
+            .len(),
+        1
+    );
+    assert!(repository
+        .find_listing_by_app_id(&owner, &format!("app-{TENANT}-org-listing"))
+        .await
+        .expect("app id lookup")
+        .is_some());
+
+    let mut foreign = owner.clone();
+    foreign.organization_id = "other-org".to_string();
+    assert!(repository
+        .find_publisher_member_role(&foreign, &publisher_id, "publisher-owner")
+        .await
+        .expect("foreign membership query")
+        .is_none());
+    assert!(repository
+        .find_listings_by_publisher(&foreign, &publisher_id, None, 20)
+        .await
+        .expect("foreign publisher listings")
+        .is_empty());
+    assert!(repository
+        .find_listing_by_app_id(&foreign, &format!("app-{TENANT}-org-listing"))
+        .await
+        .expect("foreign app id lookup")
+        .is_none());
+
+    let listing_service = listing_service(&pool);
+    let owning_admin = admin_ctx(TENANT);
+    let updated = listing_service
+        .update_listing_role_grants(
+            &owning_admin,
+            UpdateListingRoleGrantsRequest::new("org-listing", vec!["org_finance".to_string()], 1),
+        )
+        .await
+        .expect("owning organization admin updates role grants");
+    assert_eq!(updated.listing.version, 2);
+    let mut foreign_admin = admin_ctx(TENANT);
+    foreign_admin.organization_id = "other-org".to_string();
+    let denied = listing_service
+        .update_listing_role_grants(
+            &foreign_admin,
+            UpdateListingRoleGrantsRequest::new("org-listing", vec!["org_admin".to_string()], 2),
+        )
+        .await
+        .expect_err("foreign organization admin cannot replace role grants");
+    assert!(matches!(
+        denied,
+        sdkwork_appstore_listing_service::AppstoreServiceError::NotFound(_)
+    ));
+    let grants = repository
+        .find_listing_role_grants(&owning_admin, &["org-listing".to_string()])
+        .await
+        .expect("read grants after denied foreign write");
+    assert_eq!(
+        grants.get("org-listing").map(Vec::as_slice),
+        Some(["org_finance".to_string()].as_slice())
+    );
+    let policy_read = listing_service
+        .retrieve_visibility_policy(&foreign_admin)
+        .await
+        .expect_err("organization login cannot interpret the tenant-shared visibility policy");
+    assert!(matches!(
+        policy_read,
+        sdkwork_appstore_listing_service::AppstoreServiceError::PermissionDenied(_)
+    ));
+    let policy_write = listing_service
+        .update_visibility_policy(
+            &foreign_admin,
+            UpdateListingVisibilityPolicyRequest::new(false, 1),
+        )
+        .await
+        .expect_err("organization login cannot mutate the tenant-shared visibility policy");
+    assert!(matches!(
+        policy_write,
+        sdkwork_appstore_listing_service::AppstoreServiceError::PermissionDenied(_)
+    ));
+
+    let catalog_repository = SqlxCatalogRepository::new(AppstoreSqlxDb::sqlite(pool.clone()));
+    let catalog_owner = CatalogRequestContext {
+        tenant_id: TENANT.to_string(),
+        organization_id: Some("0".to_string()),
+        user_id: Some("publisher-owner".to_string()),
+        request_id: "publisher-owner-scope".to_string(),
+        permission_scopes: Vec::new(),
+        role_codes: Vec::new(),
+    };
+    assert_eq!(
+        catalog_repository
+            .find_publisher_id_by_owner(&catalog_owner, "publisher-owner")
+            .await
+            .expect("owner publisher lookup")
+            .as_deref(),
+        Some(publisher_id.as_str())
+    );
+    let catalog_foreign = CatalogRequestContext {
+        organization_id: Some("other-org".to_string()),
+        ..catalog_owner
+    };
+    assert!(catalog_repository
+        .find_publisher_id_by_owner(&catalog_foreign, "publisher-owner")
+        .await
+        .expect("foreign owner publisher lookup")
+        .is_none());
+
+    let now = Utc::now().to_rfc3339();
+    sqlx::query(
+        r#"INSERT INTO appstore_publisher_member (
+            id, tenant_id, organization_id, publisher_id, user_id, member_role,
+            member_status, created_at, updated_at
+        ) VALUES ('publisher-member-org', ?, '0', ?, 'publisher-member', 'admin', 'active', ?, ?)"#,
+    )
+    .bind(TENANT)
+    .bind(&publisher_id)
+    .bind(&now)
+    .bind(&now)
+    .execute(&pool)
+    .await
+    .expect("seed active publisher member");
+    let catalog_member = CatalogRequestContext {
+        tenant_id: TENANT.to_string(),
+        organization_id: Some("0".to_string()),
+        user_id: Some("publisher-member".to_string()),
+        request_id: "publisher-member-scope".to_string(),
+        permission_scopes: Vec::new(),
+        role_codes: Vec::new(),
+    };
+    assert_eq!(
+        catalog_repository
+            .find_publisher_id_by_member(&catalog_member, "publisher-member")
+            .await
+            .expect("member publisher lookup")
+            .as_deref(),
+        Some(publisher_id.as_str())
+    );
+    let mut member_listing = owner.clone();
+    member_listing.user_id = "publisher-member".to_string();
+    assert_eq!(
+        repository
+            .find_publisher_member_role(&member_listing, &publisher_id, "publisher-member")
+            .await
+            .expect("member role lookup")
+            .as_deref(),
+        Some("admin")
+    );
+    let catalog_member_foreign = CatalogRequestContext {
+        organization_id: Some("other-org".to_string()),
+        ..catalog_member
+    };
+    assert!(catalog_repository
+        .find_publisher_id_by_member(&catalog_member_foreign, "publisher-member")
+        .await
+        .expect("foreign member publisher lookup")
+        .is_none());
+
+    let publisher_repository =
+        SqlxPublisherRepository::new(AppstoreSqlxDb::sqlite(pool.clone()));
+    let publisher_member_ctx = PublisherRequestContext {
+        tenant_id: TENANT.to_string(),
+        organization_id: "0".to_string(),
+        user_id: "publisher-member".to_string(),
+        request_id: "publisher-member-repository".to_string(),
+        trace_id: None,
+        permission_scopes: Vec::new(),
+        role_codes: Vec::new(),
+    };
+    let publisher_key = PublisherId::new(publisher_id.clone());
+    assert_eq!(
+        publisher_repository
+            .find_publisher_by_id(&publisher_member_ctx, &publisher_key)
+            .await
+            .expect("owning organization publisher by id")
+            .map(|publisher| publisher.id.0),
+        Some(publisher_id.clone())
+    );
+    assert_eq!(
+        publisher_repository
+            .find_publisher_by_owner(&publisher_member_ctx, "publisher-owner")
+            .await
+            .expect("owning organization publisher by owner")
+            .map(|publisher| publisher.id.0),
+        Some(publisher_id.clone())
+    );
+    assert_eq!(
+        publisher_repository
+            .find_publisher_by_organization(&publisher_member_ctx, "0")
+            .await
+            .expect("owning organization publisher by organization")
+            .map(|publisher| publisher.id.0),
+        Some(publisher_id.clone())
+    );
+    assert_eq!(
+        publisher_repository
+            .list_publishers(&publisher_member_ctx, None, 20)
+            .await
+            .expect("owning organization publisher page")
+            .len(),
+        1
+    );
+    assert_eq!(
+        publisher_repository
+            .find_publisher_by_member(&publisher_member_ctx, "publisher-member")
+            .await
+            .expect("owning organization publisher by member")
+            .map(|publisher| publisher.id.0),
+        Some(publisher_id.clone())
+    );
+    assert_eq!(
+        publisher_repository
+            .find_members_by_publisher(&publisher_member_ctx, &publisher_key, None, 20)
+            .await
+            .expect("owning organization members")
+            .len(),
+        1
+    );
+    assert_eq!(
+        publisher_repository
+            .find_members_by_publisher(&publisher_member_ctx, &publisher_key, Some("aaa"), 20)
+            .await
+            .expect("owning organization cursor members")
+            .len(),
+        1
+    );
+    assert!(publisher_repository
+        .find_member_by_user(&publisher_member_ctx, &publisher_key, "publisher-member")
+        .await
+        .expect("owning organization member lookup")
+        .is_some());
+    let now = Utc::now();
+    let verification = PublisherVerification {
+        id: "verification-org".to_string(),
+        tenant_id: TENANT.to_string(),
+        organization_id: "0".to_string(),
+        publisher_id: publisher_key.clone(),
+        verification_type: VerificationType::Identity,
+        verification_status: VerificationStatus::Pending,
+        credential_snapshot: serde_json::json!({"document": "original"}),
+        evidence_media_resource_id: None,
+        reviewed_by: None,
+        reviewed_at: None,
+        expires_at: None,
+        created_at: now,
+        updated_at: now,
+    };
+    publisher_repository
+        .insert_verification(&publisher_member_ctx, &verification)
+        .await
+        .expect("owner inserts verification");
+    assert_eq!(
+        publisher_repository
+            .find_verification(
+                &publisher_member_ctx,
+                &publisher_key,
+                &VerificationType::Identity,
+            )
+            .await
+            .expect("owner verification lookup")
+            .map(|record| record.verification_status),
+        Some(VerificationStatus::Pending)
+    );
+    let mut verified = verification.clone();
+    verified.verification_status = VerificationStatus::Verified;
+    verified.reviewed_by = Some("reviewer".to_string());
+    publisher_repository
+        .update_verification(&publisher_member_ctx, &verified)
+        .await
+        .expect("owner updates verification");
+    let publisher_member_foreign = PublisherRequestContext {
+        organization_id: "other-org".to_string(),
+        ..publisher_member_ctx.clone()
+    };
+    assert!(publisher_repository
+        .find_verification(
+            &publisher_member_foreign,
+            &publisher_key,
+            &VerificationType::Identity,
+        )
+        .await
+        .expect("foreign verification lookup")
+        .is_none());
+    let mut foreign_write = verified.clone();
+    foreign_write.verification_status = VerificationStatus::Rejected;
+    let denied = publisher_repository
+        .update_verification(&publisher_member_foreign, &foreign_write)
+        .await
+        .expect_err("foreign verification update must not succeed");
+    assert!(matches!(
+        denied,
+        sdkwork_appstore_publisher_service::error::AppstoreServiceError::NotFound(_)
+    ));
+    assert_eq!(
+        publisher_repository
+            .find_verification(
+                &publisher_member_ctx,
+                &publisher_key,
+                &VerificationType::Identity,
+            )
+            .await
+            .expect("owner verification after denied foreign write")
+            .map(|record| record.verification_status),
+        Some(VerificationStatus::Verified)
+    );
+    assert!(publisher_repository
+        .find_publisher_by_id(&publisher_member_foreign, &publisher_key)
+        .await
+        .expect("foreign publisher by id")
+        .is_none());
+    assert!(publisher_repository
+        .find_publisher_by_owner(&publisher_member_foreign, "publisher-owner")
+        .await
+        .expect("foreign publisher by owner")
+        .is_none());
+    assert!(publisher_repository
+        .find_publisher_by_organization(&publisher_member_foreign, "0")
+        .await
+        .expect("foreign publisher by organization")
+        .is_none());
+    assert!(publisher_repository
+        .list_publishers(&publisher_member_foreign, None, 20)
+        .await
+        .expect("foreign publisher page")
+        .is_empty());
+    sqlx::query(
+        r#"INSERT INTO appstore_publisher (
+            id, tenant_id, organization_id, publisher_no, publisher_type, display_name,
+            publisher_status, verification_status, contact_snapshot_json,
+            profile_snapshot_json, owner_user_id, version, created_at, updated_at
+        ) VALUES ('publisher-org-next', ?, '0', 'PUB-ORG-NEXT', 'individual', 'Older Publisher',
+                  'active', 'unverified', '{}', '{}', 'publisher-owner-two', 1,
+                  '2020-01-01T00:00:00Z', '2020-01-01T00:00:00Z')"#,
+    )
+    .bind(TENANT)
+    .execute(&pool)
+    .await
+    .expect("seed second owning-organization publisher");
+    let next = publisher_repository
+        .list_publishers(&publisher_member_ctx, Some(&publisher_id), 20)
+        .await
+        .expect("owning organization cursor publisher page");
+    assert_eq!(next.len(), 1);
+    assert_eq!(next[0].id.0, "publisher-org-next");
+    assert!(publisher_repository
+        .list_publishers(&publisher_member_foreign, Some(&publisher_id), 20)
+        .await
+        .expect("foreign cursor publisher page")
+        .is_empty());
+    assert!(publisher_repository
+        .find_publisher_by_member(&publisher_member_foreign, "publisher-member")
+        .await
+        .expect("foreign publisher by member")
+        .is_none());
+    assert!(publisher_repository
+        .find_members_by_publisher(&publisher_member_foreign, &publisher_key, None, 20)
+        .await
+        .expect("foreign members")
+        .is_empty());
+    assert!(publisher_repository
+        .find_members_by_publisher(&publisher_member_foreign, &publisher_key, Some("aaa"), 20)
+        .await
+        .expect("foreign cursor members")
+        .is_empty());
+    assert!(publisher_repository
+        .find_member_by_user(&publisher_member_foreign, &publisher_key, "publisher-member")
+        .await
+        .expect("foreign member lookup")
+        .is_none());
+    let foreign_member_listing = ListingRequestContext {
+        organization_id: "other-org".to_string(),
+        ..member_listing
+    };
+    assert!(repository
+        .find_publisher_member_role(
+            &foreign_member_listing,
+            &publisher_id,
+            "publisher-member",
+        )
+        .await
+        .expect("foreign member role lookup")
+        .is_none());
+
+    seed_listing(
+        &pool,
+        TENANT,
+        "org-listing-2",
+        "org-listing-slug-2",
+        "active",
+    )
+    .await;
+    let owner_next = repository
+        .find_listings_by_publisher(&owner, &publisher_id, Some("org-listing"), 20)
+        .await
+        .expect("owner cursor page");
+    assert_eq!(owner_next.len(), 1);
+    assert_eq!(owner_next[0].id.as_str(), "org-listing-2");
+    assert!(repository
+        .find_listings_by_publisher(&foreign, &publisher_id, Some("org-listing"), 20)
+        .await
+        .expect("foreign cursor page")
+        .is_empty());
+
+    let compliance_repository =
+        SqlxComplianceRepository::new(AppstoreSqlxDb::sqlite(pool.clone()));
+    let compliance_owner = ComplianceRequestContext {
+        tenant_id: TENANT.to_string(),
+        organization_id: Some("0".to_string()),
+        user_id: Some("publisher-owner".to_string()),
+        request_id: "compliance-scope".to_string(),
+        permission_scopes: Vec::new(),
+        role_codes: Vec::new(),
+    };
+    let compliance_foreign = ComplianceRequestContext {
+        organization_id: Some("other-org".to_string()),
+        ..compliance_owner
+    };
+    assert_eq!(
+        compliance_repository
+            .find_publisher_member_role(&compliance_foreign, &publisher_id, "publisher-member")
+            .await
+            .expect("compliance membership")
+            .as_deref(),
+        None
+    );
+    assert_eq!(
+        compliance_repository
+            .find_publisher_member_role(&compliance_owner, &publisher_id, "publisher-member")
+            .await
+            .expect("compliance owner membership")
+            .as_deref(),
+        Some("admin")
+    );
+
+    let moderation_repository =
+        SqlxModerationRepository::new(AppstoreSqlxDb::sqlite(pool.clone()));
+    let moderation_owner = ModerationRequestContext {
+        tenant_id: TENANT.to_string(),
+        organization_id: Some("0".to_string()),
+        user_id: Some("publisher-owner".to_string()),
+        request_id: "moderation-scope".to_string(),
+        trace_id: None,
+        permission_scopes: Vec::new(),
+        role_codes: Vec::new(),
+    };
+    let moderation_foreign = ModerationRequestContext {
+        organization_id: Some("other-org".to_string()),
+        ..moderation_owner
+    };
+    assert_eq!(
+        moderation_repository
+            .find_publisher_member_role(&moderation_foreign, &publisher_id, "publisher-member")
+            .await
+            .expect("moderation membership")
+            .as_deref(),
+        None
+    );
+    assert_eq!(
+        moderation_repository
+            .find_publisher_member_role(&moderation_owner, &publisher_id, "publisher-member")
+            .await
+            .expect("moderation owner membership")
+            .as_deref(),
+        Some("admin")
+    );
+
+    let release_repository = SqlxReleaseRepository::new(AppstoreSqlxDb::sqlite(pool.clone()));
+    let release_owner = ReleaseRequestContext {
+        tenant_id: TENANT.to_string(),
+        organization_id: Some("0".to_string()),
+        user_id: Some("publisher-owner".to_string()),
+        request_id: "release-scope".to_string(),
+        permission_scopes: Vec::new(),
+        role_codes: Vec::new(),
+    };
+    let release_foreign = ReleaseRequestContext {
+        organization_id: Some("other-org".to_string()),
+        ..release_owner
+    };
+    assert_eq!(
+        release_repository
+            .find_publisher_member_role(&release_foreign, &publisher_id, "publisher-member")
+            .await
+            .expect("release membership")
+            .as_deref(),
+        None
+    );
+    assert_eq!(
+        release_repository
+            .find_publisher_member_role(&release_owner, &publisher_id, "publisher-member")
+            .await
+            .expect("release owner membership")
+            .as_deref(),
+        Some("admin")
+    );
 }
