@@ -27,7 +27,7 @@ VALUES
     ('catloc-culture-tourism-en', '100001', 'cat-culture-tourism', 'en-US', 'Culture & Tourism Apps', 'Tourism evaluations covering attraction guides, itinerary planning and multilingual narration, plus museums, city walks, heritage and study tours', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('catloc-healthcare', '100001', 'cat-healthcare', 'zh-CN', '医疗卫生应用', '覆盖临床辅助、公共卫生、健康管理、医药器械与医学教育的医疗测评，安全性维度单列呈现', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('catloc-healthcare-en', '100001', 'cat-healthcare', 'en-US', 'Healthcare Apps', 'Healthcare evaluations covering clinical assistance, public health, health management, pharma and devices, and medical education, with safety as its own dimension', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-ON CONFLICT (tenant_id, category_id, locale) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_id, locale) DO UPDATE SET
     display_name = EXCLUDED.display_name,
     description = EXCLUDED.description,
     updated_at = EXCLUDED.updated_at;

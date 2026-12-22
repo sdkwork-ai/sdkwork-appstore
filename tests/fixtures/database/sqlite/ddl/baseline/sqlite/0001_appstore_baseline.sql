@@ -157,6 +157,7 @@ CREATE TABLE IF NOT EXISTS appstore_application_dependency (
 CREATE TABLE IF NOT EXISTS appstore_category (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL DEFAULT '0',
   category_code TEXT NOT NULL,
   parent_category_id TEXT,
   category_level INTEGER NOT NULL DEFAULT 1,
@@ -165,19 +166,20 @@ CREATE TABLE IF NOT EXISTS appstore_category (
   icon_media_resource_id TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  UNIQUE (tenant_id, category_code)
+  UNIQUE (tenant_id, organization_id, category_code)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_category_localization (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL DEFAULT '0',
   category_id TEXT NOT NULL,
   locale TEXT NOT NULL,
   display_name TEXT NOT NULL,
   description TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  UNIQUE (tenant_id, category_id, locale)
+  UNIQUE (tenant_id, organization_id, category_id, locale)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_tag (

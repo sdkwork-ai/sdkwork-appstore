@@ -509,12 +509,13 @@ async fn the_operator_inventory_projects_name_icon_and_categories() {
     ] {
         sqlx::query(
             r#"INSERT INTO appstore_category (
-                id, tenant_id, category_code, category_level, category_status,
+                id, tenant_id, organization_id, category_code, category_level, category_status,
                 sort_order, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"#,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"#,
         )
         .bind(id)
         .bind(TENANT)
+        .bind("org-1")
         .bind(code)
         .bind(1)
         .bind("active")
@@ -526,11 +527,12 @@ async fn the_operator_inventory_projects_name_icon_and_categories() {
         .unwrap();
         sqlx::query(
             r#"INSERT INTO appstore_category_localization (
-                id, tenant_id, category_id, locale, display_name, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)"#,
+                id, tenant_id, organization_id, category_id, locale, display_name, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"#,
         )
         .bind(format!("{id}-loc"))
         .bind(TENANT)
+        .bind("org-1")
         .bind(id)
         .bind("zh-CN")
         .bind(name)

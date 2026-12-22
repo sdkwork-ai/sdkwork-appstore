@@ -6,7 +6,9 @@ use sdkwork_appstore_publisher_service::domain::models::*;
 use sdkwork_appstore_publisher_service::ports::repository::PublisherRepositoryPort;
 
 use sdkwork_appstore_catalog_service::context::AppstoreRequestContext as CatalogRequestContext;
-use sdkwork_appstore_catalog_service::domain::models::CategoryId;
+use sdkwork_appstore_catalog_service::domain::models::{
+    Category, CategoryId, CategoryLocalization, CategoryStatus,
+};
 use sdkwork_appstore_catalog_service::ports::repository::CatalogRepositoryPort;
 use sdkwork_appstore_release_service::context::AppstoreRequestContext as ReleaseRequestContext;
 use sdkwork_appstore_release_service::domain::models::{
@@ -1142,6 +1144,167 @@ async fn test_categories_follow_sort_order_with_composite_cursor() {
         .await
         .unwrap();
     assert_eq!(row.get::<i64, _>("total"), 5);
+}
+
+#[tokio::test]
+async fn test_category_reads_and_writes_bind_the_exact_organization_scope() {
+    use sqlx::Row;
+
+    let pool = setup_db().await;
+    let repo = SqlxCatalogRepository::new(appstore_db(&pool));
+    let tenant = "100001";
+    let now = Utc::now().to_rfc3339();
+    for (id, organization_id, code, sort_order) in [
+        ("cat-org-zero", "0", "shared-code", 1),
+        ("cat-org-42", "42", "shared-code", 2),
+        ("cat-org-7", "7", "foreign-only", 3),
+    ] {
+        sqlx::query(
+            "INSERT INTO appstore_category \
+             (id, tenant_id, organization_id, category_code, parent_category_id, category_level, \
+              category_status, sort_order, icon_media_resource_id, created_at, updated_at) \
+             VALUES (?, ?, ?, ?, NULL, 1, 'active', ?, NULL, ?, ?)",
+        )
+        .bind(id)
+        .bind(tenant)
+        .bind(organization_id)
+        .bind(code)
+        .bind(sort_order)
+        .bind(&now)
+        .bind(&now)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    let org_context = CatalogRequestContext {
+        tenant_id: tenant.to_string(),
+        organization_id: Some("42".to_string()),
+        user_id: Some("1".to_string()),
+        request_id: "req-org".to_string(),
+        permission_scopes: vec!["appstore.catalog.admin".to_string()],
+        role_codes: Vec::new(),
+    };
+    let tenant_context = CatalogRequestContext::tenant_scoped(tenant, "req-tenant");
+
+    let org_categories = repo.find_categories(&org_context, None, 20).await.unwrap();
+    assert_eq!(
+        org_categories
+            .iter()
+            .map(|category| category.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["cat-org-42"]
+    );
+    let tenant_categories = repo.find_categories(&tenant_context, None, 20).await.unwrap();
+    assert_eq!(
+        tenant_categories
+            .iter()
+            .map(|category| category.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["cat-org-zero"]
+    );
+    assert!(repo
+        .find_category_by_id(&org_context, &CategoryId::new("cat-org-zero"))
+        .await
+        .unwrap()
+        .is_none());
+    assert!(repo
+        .find_category_by_id(&org_context, &CategoryId::new("cat-org-7"))
+        .await
+        .unwrap()
+        .is_none());
+    assert_eq!(
+        repo.find_category_by_code(&org_context, "shared-code")
+            .await
+            .unwrap()
+            .unwrap()
+            .id
+            .as_str(),
+        "cat-org-42"
+    );
+    assert!(repo
+        .find_category_by_code(&org_context, "foreign-only")
+        .await
+        .unwrap()
+        .is_none());
+
+    let created = Category {
+        id: CategoryId::new("cat-org-created"),
+        tenant_id: tenant.to_string(),
+        category_code: "org-created".to_string(),
+        parent_category_id: None,
+        category_level: 1,
+        status: CategoryStatus::Active,
+        sort_order: 5,
+        icon_media_resource_id: None,
+        created_at: Utc::now(),
+        updated_at: Utc::now(),
+    };
+    repo.insert_category(&org_context, &created).await.unwrap();
+    let row = sqlx::query("SELECT organization_id FROM appstore_category WHERE id = ?")
+        .bind(created.id.as_str())
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(row.get::<String, _>("organization_id"), "42");
+    assert!(repo
+        .find_category_by_id(&org_context, &created.id)
+        .await
+        .unwrap()
+        .is_some());
+    assert!(repo
+        .find_category_by_id(&tenant_context, &created.id)
+        .await
+        .unwrap()
+        .is_none());
+
+    let localization = CategoryLocalization {
+        id: "loc-org-42".to_string(),
+        tenant_id: tenant.to_string(),
+        category_id: CategoryId::new("cat-org-42"),
+        locale: "zh-CN".to_string(),
+        display_name: "Org 42".to_string(),
+        description: None,
+        created_at: Utc::now(),
+        updated_at: Utc::now(),
+    };
+    repo.upsert_category_localization(&org_context, &localization)
+        .await
+        .unwrap();
+    assert_eq!(
+        repo.find_category_localizations(&org_context, &CategoryId::new("cat-org-42"))
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(repo
+        .find_category_localizations(&tenant_context, &CategoryId::new("cat-org-42"))
+        .await
+        .unwrap()
+        .is_empty());
+
+    let mut updated = repo
+        .find_category_by_id(&org_context, &CategoryId::new("cat-org-42"))
+        .await
+        .unwrap()
+        .unwrap();
+    updated.category_code = "renamed-org-code".to_string();
+    repo.update_category(&org_context, &updated).await.unwrap();
+    assert_eq!(
+        repo.find_category_by_code(&org_context, "renamed-org-code")
+            .await
+            .unwrap()
+            .unwrap()
+            .id
+            .as_str(),
+        "cat-org-42"
+    );
+    let untouched = repo
+        .find_category_by_id(&org_context, &CategoryId::new("cat-org-zero"))
+        .await
+        .unwrap();
+    assert!(untouched.is_none());
 }
 
 #[tokio::test]

@@ -54,7 +54,7 @@ VALUES
     ('catloc-office-en', '100001', 'cat-office', 'en-US', 'Office Software', 'Document collaboration, meetings, mail, cloud drive, and office productivity', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('catloc-utilities', '100001', 'cat-utilities', 'zh-CN', '实用程序与工具', '效率工具与实用程序', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('catloc-utilities-en', '100001', 'cat-utilities', 'en-US', 'Utilities & Tools', 'Efficiency tools and utilities', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-ON CONFLICT (tenant_id, category_id, locale) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_id, locale) DO UPDATE SET
     display_name = EXCLUDED.display_name,
     description = EXCLUDED.description,
     updated_at = EXCLUDED.updated_at;

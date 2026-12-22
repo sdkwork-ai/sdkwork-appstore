@@ -1235,9 +1235,11 @@ impl ListingRepositoryPort for SqlxListingRepository {
                 ON b.listing_id = l.id AND b.tenant_id = l.tenant_id
             LEFT JOIN appstore_category c
                 ON c.id = b.category_id AND c.tenant_id = b.tenant_id
+               AND c.organization_id = l.organization_id
             LEFT JOIN appstore_category_localization cl
                 ON cl.category_id = c.id
                AND cl.tenant_id = c.tenant_id
+               AND cl.organization_id = c.organization_id
                AND cl.locale = l.default_locale
             WHERE l.tenant_id = ? AND l.id IN ({placeholders})
             ORDER BY l.id ASC, b.is_primary DESC, c.sort_order ASC, c.id ASC

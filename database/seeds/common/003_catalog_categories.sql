@@ -36,7 +36,7 @@ VALUES
     ('appstore-category-education-en', '100001', 'appstore-category-education', 'en-US', 'Education', 'Learning and education apps', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('appstore-category-entertainment-zh', '100001', 'appstore-category-entertainment', 'zh-CN', '娱乐', '影音与娱乐内容', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('appstore-category-entertainment-en', '100001', 'appstore-category-entertainment', 'en-US', 'Entertainment', 'Media and entertainment', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-ON CONFLICT (tenant_id, category_id, locale) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_id, locale) DO UPDATE SET
     display_name = EXCLUDED.display_name,
     description = EXCLUDED.description,
     updated_at = EXCLUDED.updated_at;

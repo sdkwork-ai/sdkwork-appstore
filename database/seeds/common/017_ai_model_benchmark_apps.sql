@@ -26,7 +26,7 @@ INSERT INTO appstore_category_localization
 VALUES
     ('catloc-ai-model-eval', '100001', 'cat-ai-model-eval', 'zh-CN', 'AI模型测评', '多规格 AI 模型与 Agent 能力测评：覆盖通用竞技、中文知识、逻辑陷阱、代码与创作生成、Agent 任务、多模态长文本、安全与事实性，每个规格独立评分与评论', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('catloc-ai-model-eval-en', '100001', 'cat-ai-model-eval', 'en-US', 'AI Model Evaluation', 'Multi-spec AI model and agent evaluations across general arenas, Chinese knowledge, logic traps, coding and creative generation, agent tasks, multimodal and long context, safety and factuality, with per-spec ratings and reviews', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-ON CONFLICT (tenant_id, category_id, locale) DO UPDATE SET
+ON CONFLICT (tenant_id, organization_id, category_id, locale) DO UPDATE SET
     display_name = EXCLUDED.display_name,
     description = EXCLUDED.description,
     updated_at = EXCLUDED.updated_at;

@@ -185,6 +185,20 @@ impl SqlxCatalogRepository {
     }
 }
 
+/// Resolved organization lane for catalog category rows.
+///
+/// Authenticated requests carry the server-verified `organization_scope()`
+/// (`0` for a TENANT login, the positive organization id for an ORGANIZATION
+/// login). Public/unauthenticated storefront reads fall back to the
+/// tenant-global `0` lane only; they never read another organization's rows.
+fn category_organization_scope(context: &AppstoreRequestContext) -> &str {
+    context
+        .organization_id
+        .as_deref()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or("0")
+}
+
 #[async_trait::async_trait]
 impl CatalogRepositoryPort for SqlxCatalogRepository {
     async fn find_categories(
@@ -205,7 +219,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     r#"
                 SELECT {}
                 FROM appstore_category
-                WHERE tenant_id = ? AND category_status != 'deleted'
+                WHERE tenant_id = ? AND organization_id = ? AND category_status != 'deleted'
                   AND (sort_order > ? OR (sort_order = ? AND id > ?))
                 ORDER BY sort_order ASC, id ASC
                 LIMIT ?
@@ -213,6 +227,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     columns_csv(APPSTORE_CATEGORY_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(category_organization_scope(context))
                 .bind(cursor_sort_order)
                 .bind(cursor_sort_order)
                 .bind(cursor_id)
@@ -226,13 +241,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     r#"
                 SELECT {}
                 FROM appstore_category
-                WHERE tenant_id = ? AND category_status != 'deleted'
+                WHERE tenant_id = ? AND organization_id = ? AND category_status != 'deleted'
                 ORDER BY sort_order ASC, id ASC
                 LIMIT ?
                 "#,
                     columns_csv(APPSTORE_CATEGORY_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(category_organization_scope(context))
                 .bind(limit)
                 .fetch_all(&self.db)
                 .await
@@ -269,7 +285,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
                 SELECT {}
                 FROM appstore_category
-                WHERE tenant_id = ? AND category_status != 'deleted' AND {scope}
+                WHERE tenant_id = ? AND organization_id = ? AND category_status != 'deleted' AND {scope}
                   AND (sort_order > ? OR (sort_order = ? AND id > ?))
                 ORDER BY sort_order ASC, id ASC
                 LIMIT ?
@@ -277,6 +293,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 columns_csv(APPSTORE_CATEGORY_COLUMNS)
             ));
             query = query.bind(&context.tenant_id);
+            query = query.bind(category_organization_scope(context));
             if let Some(parent_id) = parent_id {
                 if !root_only {
                     query = query.bind(parent_id);
@@ -295,13 +312,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
                 SELECT {}
                 FROM appstore_category
-                WHERE tenant_id = ? AND category_status != 'deleted' AND {scope}
+                WHERE tenant_id = ? AND organization_id = ? AND category_status != 'deleted' AND {scope}
                 ORDER BY sort_order ASC, id ASC
                 LIMIT ?
                 "#,
                 columns_csv(APPSTORE_CATEGORY_COLUMNS)
             ));
             query = query.bind(&context.tenant_id);
+            query = query.bind(category_organization_scope(context));
             if let Some(parent_id) = parent_id {
                 if !root_only {
                     query = query.bind(parent_id);
@@ -335,7 +353,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     r#"
                 SELECT {}
                 FROM appstore_category
-                WHERE tenant_id = ? AND category_status = 'active'
+                WHERE tenant_id = ? AND organization_id = ? AND category_status = 'active'
                   AND (sort_order > ? OR (sort_order = ? AND id > ?))
                 ORDER BY sort_order ASC, id ASC
                 LIMIT ?
@@ -343,6 +361,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     columns_csv(APPSTORE_CATEGORY_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(category_organization_scope(context))
                 .bind(cursor_sort_order)
                 .bind(cursor_sort_order)
                 .bind(cursor_id)
@@ -356,13 +375,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     r#"
                 SELECT {}
                 FROM appstore_category
-                WHERE tenant_id = ? AND category_status = 'active'
+                WHERE tenant_id = ? AND organization_id = ? AND category_status = 'active'
                 ORDER BY sort_order ASC, id ASC
                 LIMIT ?
                 "#,
                     columns_csv(APPSTORE_CATEGORY_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(category_organization_scope(context))
                 .bind(limit)
                 .fetch_all(&self.db)
                 .await
@@ -386,12 +406,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_category
-            WHERE id = ? AND tenant_id = ? AND category_status != 'deleted'
+            WHERE id = ? AND tenant_id = ? AND organization_id = ? AND category_status != 'deleted'
             "#,
                 columns_csv(APPSTORE_CATEGORY_COLUMNS)
             ))
             .bind(category_id.as_str())
             .bind(&context.tenant_id)
+            .bind(category_organization_scope(context))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -412,12 +433,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_category
-            WHERE category_code = ? AND tenant_id = ?
+            WHERE category_code = ? AND tenant_id = ? AND organization_id = ?
             "#,
                 columns_csv(APPSTORE_CATEGORY_COLUMNS)
             ))
             .bind(category_code)
             .bind(&context.tenant_id)
+            .bind(category_organization_scope(context))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -438,12 +460,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_category_localization
-            WHERE category_id = ? AND tenant_id = ?
+            WHERE category_id = ? AND tenant_id = ? AND organization_id = ?
             "#,
                 columns_csv(APPSTORE_CATEGORY_LOCALIZATION_COLUMNS)
             ))
             .bind(category_id.as_str())
             .bind(&context.tenant_id)
+            .bind(category_organization_scope(context))
             .fetch_all(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -472,12 +495,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_category_localization
-            WHERE tenant_id = ? AND category_id IN ({placeholders})
+            WHERE tenant_id = ? AND organization_id = ? AND category_id IN ({placeholders})
             ORDER BY category_id ASC, locale ASC
             "#,
                 columns_csv(APPSTORE_CATEGORY_LOCALIZATION_COLUMNS)
             ))
-            .bind(&context.tenant_id);
+            .bind(&context.tenant_id)
+            .bind(category_organization_scope(context));
         for category_id in category_ids {
             query = query.bind(category_id.as_str());
         }
@@ -510,13 +534,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .query(
                 r#"
             INSERT INTO appstore_category (
-                id, tenant_id, category_code, parent_category_id, category_level,
+                id, tenant_id, organization_id, category_code, parent_category_id, category_level,
                 category_status, sort_order, icon_media_resource_id, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             "#,
             )
             .bind(category.id.as_str())
             .bind(&context.tenant_id)
+            .bind(category_organization_scope(context))
             .bind(&category.category_code)
             .bind(&category.parent_category_id)
             .bind(category.category_level)
@@ -545,7 +570,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             UPDATE appstore_category
             SET category_code = ?, parent_category_id = ?, category_level = ?,
                 category_status = ?, sort_order = ?, icon_media_resource_id = ?, updated_at = ?
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ?
             "#,
             )
             .bind(&category.category_code)
@@ -557,6 +582,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .bind(category.updated_at)
             .bind(category.id.as_str())
             .bind(&context.tenant_id)
+            .bind(category_organization_scope(context))
             .execute_unified(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -584,13 +610,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     r#"
                 UPDATE appstore_category
                 SET category_level = ?, updated_at = ?
-                WHERE id = ? AND tenant_id = ? AND category_status != 'deleted'
+                WHERE id = ? AND tenant_id = ? AND organization_id = ? AND category_status != 'deleted'
                 "#,
                 )
                 .bind(level)
                 .bind(now)
                 .bind(category_id)
                 .bind(&context.tenant_id)
+                .bind(category_organization_scope(context))
                 .execute_tx(&mut tx)
                 .await
                 .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -609,9 +636,9 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         self.db.query(
             r#"
             INSERT INTO appstore_category_localization (
-                id, tenant_id, category_id, locale, display_name, description, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (tenant_id, category_id, locale) DO UPDATE SET
+                id, tenant_id, organization_id, category_id, locale, display_name, description, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (tenant_id, organization_id, category_id, locale) DO UPDATE SET
                 display_name = excluded.display_name,
                 description = excluded.description,
                 updated_at = excluded.updated_at
@@ -619,6 +646,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         )
         .bind(&localization.id)
         .bind(&context.tenant_id)
+        .bind(category_organization_scope(context))
         .bind(localization.category_id.as_str())
         .bind(&localization.locale)
         .bind(&localization.display_name)
