@@ -164,7 +164,7 @@ WHERE tenant_id = '100001'
 
 UPDATE appstore_category
 SET icon_media_resource_id = 'mr-' || id || '-icon'
-WHERE tenant_id = '100001'
+WHERE tenant_id = '100001' AND organization_id = '0'
   AND (icon_media_resource_id IS NULL OR icon_media_resource_id = '');
 
 UPDATE appstore_catalog_collection
