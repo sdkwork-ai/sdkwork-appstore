@@ -2062,7 +2062,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             // Newest first on (created_at, id), matching the other admin list
             // keysets: resolve the cursor listing's ordering tuple in SQL.
             sql.push_str(
-                " AND (l.created_at < (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ?) OR (l.created_at = (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ?) AND l.id < ?))\n",
+                " AND (l.created_at < (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) OR (l.created_at = (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) AND l.id < ?))\n",
             );
         }
         sql.push_str(
@@ -2087,8 +2087,10 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             q = q
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(cursor_id);
         }
         q = q.bind(limit);

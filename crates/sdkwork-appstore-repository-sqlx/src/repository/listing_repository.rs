@@ -1102,7 +1102,7 @@ impl ListingRepositoryPort for SqlxListingRepository {
             // resolves the cursor row's own ordering tuple in SQL so paging
             // stays stable when rows are inserted between requests.
             sql.push_str(
-                " AND (created_at < (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?))",
+                " AND (created_at < (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) OR (created_at = (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) AND id < ?))",
             );
         }
         sql.push_str(" ORDER BY created_at DESC, id DESC LIMIT ?");
@@ -1127,8 +1127,10 @@ impl ListingRepositoryPort for SqlxListingRepository {
             query = query
                 .bind(c)
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(c)
                 .bind(&context.tenant_id)
+                .bind(&context.organization_id)
                 .bind(c);
         }
         query = query.bind(limit);
