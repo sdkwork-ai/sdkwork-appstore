@@ -149,6 +149,33 @@ pub fn to_publisher_context(
     )
 }
 
+/// Operator-facing publisher administration is not organization-bound: the
+/// dual-token permission scope gates access, and a tenant-scope operator uses
+/// the tenant-default bucket "0". Consumer publisher self-service keeps
+/// [`to_publisher_context`]'s positive organization requirement.
+pub fn to_publisher_admin_context(
+    ext: Option<&Extension<WebRequestContext>>,
+) -> Result<sdkwork_appstore_publisher_service::context::AppstoreRequestContext, Response> {
+    let base = authenticated_base(ext)?;
+    let user_id = require_user_id(&base)?;
+    let organization_id = operator_organization_id(&base);
+    Ok(
+        sdkwork_appstore_publisher_service::context::AppstoreRequestContext {
+            tenant_id: base.tenant_id,
+            organization_id,
+            user_id,
+            request_id: base.request_id,
+            trace_id: trace_id(web_context(ext)),
+            permission_scopes: permission_scopes(web_context(ext)),
+            role_codes: role_codes(web_context(ext)),
+        },
+    )
+}
+
+fn operator_organization_id(base: &AppstoreRequestContext) -> String {
+    organization_id_or_default(base)
+}
+
 pub fn to_release_context(
     ext: Option<&Extension<WebRequestContext>>,
 ) -> Result<sdkwork_appstore_release_service::context::AppstoreRequestContext, Response> {
@@ -522,5 +549,12 @@ mod tests {
         assert_eq!(organization_id_or_default(&context(None)), "0");
         assert_eq!(organization_id_or_default(&context(Some("0"))), "0");
         assert_eq!(organization_id_or_default(&context(Some("17"))), "17");
+    }
+
+    #[test]
+    fn operator_publisher_context_uses_the_tenant_default_organization() {
+        assert_eq!(operator_organization_id(&context(None)), "0");
+        assert_eq!(operator_organization_id(&context(Some("0"))), "0");
+        assert_eq!(operator_organization_id(&context(Some("17"))), "17");
     }
 }

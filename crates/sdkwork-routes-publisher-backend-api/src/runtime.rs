@@ -6,7 +6,7 @@ use axum::Router;
 use sdkwork_web_core::WebRequestContext;
 
 use sdkwork_appstore_routes_common::http_support::{
-    map_publisher_error, ok_item, ok_page, to_publisher_context,
+    map_publisher_error, ok_item, ok_page, to_publisher_admin_context,
 };
 use sdkwork_appstore_routes_common::AppState;
 
@@ -39,7 +39,7 @@ async fn admin_list_publishers(
     context: Option<Extension<WebRequestContext>>,
     Query(query): Query<AdminListPublishersQuery>,
 ) -> Response {
-    let ctx = match to_publisher_context(context.as_ref()) {
+    let ctx = match to_publisher_admin_context(context.as_ref()) {
         Ok(ctx) => ctx,
         Err(resp) => return resp,
     };
@@ -67,7 +67,7 @@ async fn admin_verify_publisher(
     context: Option<Extension<WebRequestContext>>,
     Json(body): Json<AdminVerifyPublisherBody>,
 ) -> Response {
-    let ctx = match to_publisher_context(context.as_ref()) {
+    let ctx = match to_publisher_admin_context(context.as_ref()) {
         Ok(ctx) => ctx,
         Err(resp) => return resp,
     };
