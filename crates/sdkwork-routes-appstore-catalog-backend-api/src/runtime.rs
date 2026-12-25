@@ -1,11 +1,14 @@
 use crate::handlers::{
     catalog_admin_categories_list, catalog_admin_collections_list, catalog_admin_featured_list,
-    catalog_categories_create, catalog_categories_update, catalog_collections_create,
-    catalog_collections_items_upsert, catalog_collections_update, catalog_featured_upsert,
+    catalog_admin_public_categories_list, catalog_admin_public_collections_list,
+    catalog_admin_public_featured_list, catalog_categories_create,
+    catalog_categories_public_import, catalog_categories_update, catalog_collections_create,
+    catalog_collections_items_upsert, catalog_collections_public_import,
+    catalog_collections_update, catalog_featured_public_import, catalog_featured_upsert,
 };
 use axum::extract::{Extension, Json, Path, Query, State};
 use axum::response::Response;
-use axum::routing::{get, patch, put};
+use axum::routing::{get, patch, post, put};
 use axum::Router;
 use sdkwork_appstore_catalog_service::domain::commands::{
     CategoryLocalizationInput, CollectionItemInput, CollectionLocalizationInput,
@@ -86,6 +89,7 @@ struct CategoryUpdateBody {
 struct AdminListQuery {
     cursor: Option<String>,
     page_size: Option<i32>,
+    q: Option<String>,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -94,6 +98,7 @@ struct AdminCategoriesListQuery {
     page_size: Option<i32>,
     parent_category_id: Option<String>,
     root_only: Option<bool>,
+    q: Option<String>,
 }
 
 pub fn routes() -> Router<AppState> {
@@ -101,6 +106,30 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/backend/v3/api/appstore/catalog/categories",
             get(admin_categories_list).post(categories_create),
+        )
+        .route(
+            "/backend/v3/api/appstore/catalog/categories/public",
+            get(admin_public_categories_list),
+        )
+        .route(
+            "/backend/v3/api/appstore/catalog/categories/public/{categoryCode}/import",
+            post(categories_public_import),
+        )
+        .route(
+            "/backend/v3/api/appstore/catalog/collections/public",
+            get(admin_public_collections_list),
+        )
+        .route(
+            "/backend/v3/api/appstore/catalog/collections/public/{collectionCode}/import",
+            post(collections_public_import),
+        )
+        .route(
+            "/backend/v3/api/appstore/catalog/featured/public",
+            get(admin_public_featured_list),
+        )
+        .route(
+            "/backend/v3/api/appstore/catalog/featured/public/{slotCode}/import",
+            post(featured_public_import),
         )
         .route(
             "/backend/v3/api/appstore/catalog/collections",
@@ -194,6 +223,136 @@ async fn admin_featured_list(
     };
     match catalog_admin_featured_list(&state.catalog_service, &ctx).await {
         Ok(result) => ok_page(context.as_ref(), result.slots, None, false),
+        Err(error) => map_catalog_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_public_categories_list(
+    State(state): State<AppState>,
+    context: Option<Extension<WebRequestContext>>,
+    Query(query): Query<AdminCategoriesListQuery>,
+) -> Response {
+    let ctx = match to_catalog_context_auth(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match catalog_admin_public_categories_list(
+        &state.catalog_service,
+        &ctx,
+        query.cursor,
+        query.page_size,
+        query.parent_category_id,
+        query.root_only,
+        query.q,
+    )
+    .await
+    {
+        Ok(result) => ok_page(
+            context.as_ref(),
+            result.categories,
+            result.next_cursor,
+            result.has_more,
+        ),
+        Err(error) => map_catalog_error(context.as_ref(), error),
+    }
+}
+
+async fn categories_public_import(
+    State(state): State<AppState>,
+    Path(category_code): Path<String>,
+    context: Option<Extension<WebRequestContext>>,
+) -> Response {
+    let ctx = match to_catalog_context_auth(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match catalog_categories_public_import(&state.catalog_service, &ctx, category_code).await {
+        Ok(result) => ok_item(
+            context.as_ref(),
+            serde_json::json!({
+                "category": result.category,
+                "localizations": result.localizations,
+            }),
+        ),
+        Err(error) => map_catalog_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_public_collections_list(
+    State(state): State<AppState>,
+    context: Option<Extension<WebRequestContext>>,
+    Query(query): Query<AdminListQuery>,
+) -> Response {
+    let ctx = match to_catalog_context_auth(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match catalog_admin_public_collections_list(
+        &state.catalog_service,
+        &ctx,
+        query.cursor,
+        query.page_size,
+        query.q,
+    )
+    .await
+    {
+        Ok(result) => ok_page(
+            context.as_ref(),
+            result.collections,
+            result.next_cursor,
+            result.has_more,
+        ),
+        Err(error) => map_catalog_error(context.as_ref(), error),
+    }
+}
+
+async fn collections_public_import(
+    State(state): State<AppState>,
+    Path(collection_code): Path<String>,
+    context: Option<Extension<WebRequestContext>>,
+) -> Response {
+    let ctx = match to_catalog_context_auth(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match catalog_collections_public_import(&state.catalog_service, &ctx, collection_code).await {
+        Ok(result) => ok_item(
+            context.as_ref(),
+            serde_json::json!({
+                "collection": result.collection,
+                "localizations": result.localizations,
+            }),
+        ),
+        Err(error) => map_catalog_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_public_featured_list(
+    State(state): State<AppState>,
+    context: Option<Extension<WebRequestContext>>,
+    Query(query): Query<AdminListQuery>,
+) -> Response {
+    let ctx = match to_catalog_context_auth(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match catalog_admin_public_featured_list(&state.catalog_service, &ctx, query.q).await {
+        Ok(result) => ok_page(context.as_ref(), result.slots, None, false),
+        Err(error) => map_catalog_error(context.as_ref(), error),
+    }
+}
+
+async fn featured_public_import(
+    State(state): State<AppState>,
+    Path(slot_code): Path<String>,
+    context: Option<Extension<WebRequestContext>>,
+) -> Response {
+    let ctx = match to_catalog_context_auth(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match catalog_featured_public_import(&state.catalog_service, &ctx, slot_code).await {
+        Ok(result) => ok_item(context.as_ref(), result.slot),
         Err(error) => map_catalog_error(context.as_ref(), error),
     }
 }

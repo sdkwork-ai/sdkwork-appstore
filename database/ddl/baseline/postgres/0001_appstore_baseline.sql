@@ -161,9 +161,9 @@ CREATE TABLE IF NOT EXISTS appstore_app (
   deleted_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  UNIQUE (tenant_id, app_no),
-  UNIQUE (tenant_id, app_key),
-  UNIQUE (tenant_id, app_slug)
+  CONSTRAINT appstore_application_tenant_org_app_no_key UNIQUE (tenant_id, organization_id, app_no),
+  CONSTRAINT appstore_application_tenant_org_app_key_key UNIQUE (tenant_id, organization_id, app_key),
+  CONSTRAINT appstore_application_tenant_org_app_slug_key UNIQUE (tenant_id, organization_id, app_slug)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_app_dependency (
@@ -269,9 +269,9 @@ CREATE TABLE IF NOT EXISTS appstore_listing (
   deleted_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  UNIQUE (tenant_id, listing_no),
-  UNIQUE (tenant_id, app_id),
-  UNIQUE (tenant_id, listing_slug)
+  CONSTRAINT appstore_application_listing_tenant_org_listing_no_key UNIQUE (tenant_id, organization_id, listing_no),
+  CONSTRAINT appstore_application_listing_tenant_org_app_id_key UNIQUE (tenant_id, organization_id, app_id),
+  CONSTRAINT appstore_application_listing_tenant_org_listing_slug_key UNIQUE (tenant_id, organization_id, listing_slug)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_listing_localization (
@@ -405,8 +405,8 @@ CREATE TABLE IF NOT EXISTS appstore_release (
   version INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  UNIQUE (tenant_id, release_no),
-  UNIQUE (tenant_id, listing_id, channel_id, version_code)
+  CONSTRAINT appstore_application_release_tenant_org_release_no_key UNIQUE (tenant_id, organization_id, release_no),
+  CONSTRAINT appstore_application_release_tenant_org_listing_channel_version_key UNIQUE (tenant_id, organization_id, listing_id, channel_id, version_code)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_release_note_localization (
@@ -442,8 +442,8 @@ CREATE TABLE IF NOT EXISTS appstore_release_artifact (
   min_os_version TEXT,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  UNIQUE (tenant_id, artifact_no),
-  UNIQUE (tenant_id, release_id, platform, architecture, package_format)
+  CONSTRAINT appstore_application_release_artifact_tenant_org_artifact_no_key UNIQUE (tenant_id, organization_id, artifact_no),
+  CONSTRAINT appstore_application_release_artifact_tenant_org_release_platform_key UNIQUE (tenant_id, organization_id, release_id, platform, architecture, package_format)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_release_rollout (
@@ -568,6 +568,7 @@ CREATE TABLE IF NOT EXISTS appstore_moderation_decision (
 CREATE TABLE IF NOT EXISTS appstore_catalog_collection (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL DEFAULT '0',
   collection_code TEXT NOT NULL,
   collection_type TEXT NOT NULL,
   collection_status TEXT NOT NULL,
@@ -578,24 +579,26 @@ CREATE TABLE IF NOT EXISTS appstore_catalog_collection (
   ends_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  UNIQUE (tenant_id, collection_code)
+  CONSTRAINT appstore_catalog_collection_tenant_org_code_key UNIQUE (tenant_id, organization_id, collection_code)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_catalog_collection_localization (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL DEFAULT '0',
   collection_id TEXT NOT NULL,
   locale TEXT NOT NULL,
   display_name TEXT NOT NULL,
   description TEXT,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  UNIQUE (tenant_id, collection_id, locale)
+  CONSTRAINT appstore_catalog_collection_localization_tenant_org_collection_locale_key UNIQUE (tenant_id, organization_id, collection_id, locale)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_catalog_collection_item (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL DEFAULT '0',
   collection_id TEXT NOT NULL,
   listing_id TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
@@ -603,12 +606,13 @@ CREATE TABLE IF NOT EXISTS appstore_catalog_collection_item (
   starts_at TIMESTAMPTZ,
   ends_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL,
-  UNIQUE (tenant_id, collection_id, listing_id)
+  CONSTRAINT appstore_catalog_collection_item_tenant_org_collection_listing_key UNIQUE (tenant_id, organization_id, collection_id, listing_id)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_catalog_featured_slot (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL DEFAULT '0',
   slot_code TEXT NOT NULL,
   listing_id TEXT NOT NULL,
   slot_status TEXT NOT NULL,
@@ -619,7 +623,7 @@ CREATE TABLE IF NOT EXISTS appstore_catalog_featured_slot (
   ends_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  UNIQUE (tenant_id, slot_code, starts_at)
+  CONSTRAINT appstore_catalog_featured_slot_tenant_org_slot_starts_key UNIQUE (tenant_id, organization_id, slot_code, starts_at)
 );
 
 CREATE TABLE IF NOT EXISTS appstore_catalog_chart_snapshot (

@@ -14,7 +14,8 @@ pub use domain::commands::{
     CollectionRetrieveRequest, CollectionUpdateRequest, CollectionsListRequest,
     EventRetrieveRequest, EventsListRequest, ExpertRetrieveRequest, ExpertsListRequest,
     FeaturedListRequest, FeaturedUpsertRequest, HomeRetrieveRequest, ListingsSearchRequest,
-    MetricsRetrieveRequest, PublicFeaturedListRequest, RecentlyUpdatedListRequest,
+    MetricsRetrieveRequest, PublicCategoryImportRequest, PublicCollectionImportRequest,
+    PublicFeaturedListRequest, PublicFeaturedSlotImportRequest, RecentlyUpdatedListRequest,
     RecommendationsListRequest, SearchHistoryClearRequest, SearchHistoryListRequest,
     SearchHistoryUpsertRequest, SearchSuggestionsListRequest, SearchTrendingListRequest,
 };

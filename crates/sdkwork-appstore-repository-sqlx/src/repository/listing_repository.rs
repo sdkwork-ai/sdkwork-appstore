@@ -1146,6 +1146,122 @@ impl ListingRepositoryPort for SqlxListingRepository {
             .map_err(AppstoreServiceError::Internal)
     }
 
+    async fn list_public_listings(
+        &self,
+        context: &AppstoreRequestContext,
+        q: Option<&str>,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> Result<Vec<Listing>, AppstoreServiceError> {
+        let mut sql = format!(
+            r#"SELECT {} FROM appstore_application_listing
+               WHERE tenant_id = ? AND organization_id = '0'
+                 AND deleted_at IS NULL
+                 AND listing_status IN ('active', 'published')"#,
+            columns_csv(APPSTORE_LISTING_COLUMNS)
+        );
+        let like_pattern = q.map(|value| format!("%{}%", escape_like(&value.to_lowercase())));
+        if like_pattern.is_some() {
+            sql.push_str(
+                " AND (LOWER(listing_slug) LIKE ? ESCAPE '\\' OR LOWER(listing_no) LIKE ? ESCAPE '\\' OR LOWER(app_key) LIKE ? ESCAPE '\\')",
+            );
+        }
+        if cursor.is_some() {
+            sql.push_str(
+                " AND (created_at < (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = '0') OR (created_at = (SELECT c.created_at FROM appstore_application_listing c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = '0') AND id < ?))",
+            );
+        }
+        sql.push_str(" ORDER BY created_at DESC, id DESC LIMIT ?");
+
+        let mut query = self.db.query_as::<ListingRow>(&self.db.adapt_sql(&sql));
+        query = query.bind(&context.tenant_id);
+        if let Some(pattern) = &like_pattern {
+            query = query.bind(pattern).bind(pattern).bind(pattern);
+        }
+        if let Some(cursor_id) = cursor {
+            query = query
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id);
+        }
+        query = query.bind(limit);
+        let rows = query
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        rows.into_iter()
+            .map(map_listing_row_to_domain)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn import_public_listing(
+        &self,
+        context: &AppstoreRequestContext,
+        public_listing_id: &str,
+    ) -> Result<Listing, AppstoreServiceError> {
+        if public_listing_id.trim().is_empty() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "listingId is required".to_string(),
+            ));
+        }
+        let mut tx = self
+            .db
+            .begin()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        let cloned = crate::repository::public_market::clone_public_listing_for_org(
+            &self.db,
+            &mut tx,
+            &context.tenant_id,
+            &context.organization_id,
+            public_listing_id.trim(),
+        )
+        .await
+        .map_err(crate::repository::public_market::map_to_listing_error);
+        let new_listing_id = match cloned {
+            Ok(listing_id) => listing_id,
+            Err(error) => {
+                let _ = tx.rollback().await;
+                return Err(error);
+            }
+        };
+        let sql = format!(
+            "SELECT {} FROM appstore_application_listing \
+             WHERE id = ? AND tenant_id = ? AND organization_id = ? AND deleted_at IS NULL",
+            columns_csv(APPSTORE_LISTING_COLUMNS)
+        );
+        let row = self
+            .db
+            .query_as::<ListingRow>(&self.db.adapt_sql(&sql))
+            .bind(&new_listing_id)
+            .bind(&context.tenant_id)
+            .bind(&context.organization_id)
+            .fetch_optional_tx(&mut tx)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")));
+        match row {
+            Ok(Some(row)) => {
+                tx.commit()
+                    .await
+                    .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+                map_listing_row_to_domain(row).map_err(AppstoreServiceError::Internal)
+            }
+            Ok(None) => {
+                let _ = tx.rollback().await;
+                Err(AppstoreServiceError::Internal(
+                    "Imported listing row was not persisted".to_string(),
+                ))
+            }
+            Err(error) => {
+                let _ = tx.rollback().await;
+                Err(error)
+            }
+        }
+    }
+
     async fn admin_listing_summary(
         &self,
         context: &AppstoreRequestContext,

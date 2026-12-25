@@ -14,6 +14,8 @@ pub enum AppstoreServiceErrorKind {
     InvalidState(String),
     ValidationFailed(String),
     PermissionDenied(String),
+    /// The operation requires a positive organization login scope (`40304`).
+    OrganizationScopeRequired(String),
     Conflict(String),
     Internal(String),
     /// A dependency the read needs is not configured or not reachable, so the
@@ -31,6 +33,7 @@ impl AppstoreServiceErrorKind {
             | Self::InvalidState(message)
             | Self::ValidationFailed(message)
             | Self::PermissionDenied(message)
+            | Self::OrganizationScopeRequired(message)
             | Self::Conflict(message)
             | Self::Internal(message) => message,
             Self::ServiceUnavailable(message) => message,
@@ -89,6 +92,10 @@ pub fn map_appstore_service_error(
         AppstoreServiceErrorKind::PermissionDenied(_) => {
             (StatusCode::FORBIDDEN, SdkWorkResultCode::PermissionRequired)
         }
+        AppstoreServiceErrorKind::OrganizationScopeRequired(_) => (
+            StatusCode::FORBIDDEN,
+            SdkWorkResultCode::OrganizationAccessDenied,
+        ),
         AppstoreServiceErrorKind::Conflict(_) => {
             (StatusCode::CONFLICT, SdkWorkResultCode::Conflict)
         }

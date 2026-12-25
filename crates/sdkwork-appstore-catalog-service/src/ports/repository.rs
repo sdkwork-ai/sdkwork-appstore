@@ -85,6 +85,18 @@ pub trait CatalogRepositoryPort: Send + Sync {
         limit: i32,
     ) -> AppstoreServiceResult<Vec<Category>>;
 
+    /// One page of the public-market category tree (`organization_id = 0`,
+    /// active rows only) scoped to a parent.
+    async fn find_public_category_children(
+        &self,
+        context: &AppstoreRequestContext,
+        parent_id: Option<&str>,
+        root_only: bool,
+        keyword: Option<&str>,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> AppstoreServiceResult<Vec<Category>>;
+
     async fn find_category_by_id(
         &self,
         context: &AppstoreRequestContext,
@@ -148,6 +160,16 @@ pub trait CatalogRepositoryPort: Send + Sync {
     async fn find_collections(
         &self,
         context: &AppstoreRequestContext,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> AppstoreServiceResult<Vec<CatalogCollection>>;
+
+    /// Public-market editorial collections (`organization_id = 0`,
+    /// non-archived) with optional keyword search.
+    async fn find_public_collections(
+        &self,
+        context: &AppstoreRequestContext,
+        keyword: Option<&str>,
         cursor: Option<&str>,
         limit: i32,
     ) -> AppstoreServiceResult<Vec<CatalogCollection>>;
@@ -218,6 +240,14 @@ pub trait CatalogRepositoryPort: Send + Sync {
     async fn find_featured_slots(
         &self,
         context: &AppstoreRequestContext,
+    ) -> AppstoreServiceResult<Vec<CatalogFeaturedSlot>>;
+
+    /// Public-market featured slots (`organization_id = 0`, active) with
+    /// optional keyword search.
+    async fn find_public_featured_slots(
+        &self,
+        context: &AppstoreRequestContext,
+        keyword: Option<&str>,
     ) -> AppstoreServiceResult<Vec<CatalogFeaturedSlot>>;
 
     async fn find_featured_slot_by_code(
@@ -410,6 +440,22 @@ pub trait CatalogRepositoryPort: Send + Sync {
         context: &AppstoreRequestContext,
         expert_ref: &str,
     ) -> AppstoreServiceResult<Option<ExpertCatalogEntry>>;
+
+    /// Whether the organization already owns a featured slot with `slot_code`.
+    async fn featured_slot_code_exists(
+        &self,
+        context: &AppstoreRequestContext,
+        slot_code: &str,
+    ) -> AppstoreServiceResult<bool>;
+
+    /// Resolve the organization-owned listing mirroring a public listing
+    /// (same slug), cloning the public listing into the organization when it
+    /// is missing.
+    async fn resolve_or_clone_org_listing(
+        &self,
+        context: &AppstoreRequestContext,
+        public_listing_id: &str,
+    ) -> AppstoreServiceResult<String>;
 
     /// Whether the tenant has switched on listing role restriction. Consumer
     /// list queries append the role predicate only when this is true.

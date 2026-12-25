@@ -21,4 +21,34 @@ impl AppstoreRequestContext {
             role_codes: Vec::new(),
         }
     }
+
+    /// The resolved organization scope (`0` is the tenant-global bucket).
+    pub fn organization_scope(&self) -> &str {
+        self.organization_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or("0")
+    }
+
+    /// Clone of this context bound to another organization scope lane.
+    pub fn with_organization_scope(&self, scope: &str) -> Self {
+        let mut next = self.clone();
+        next.organization_id = Some(scope.to_string());
+        next
+    }
+
+    /// Positive organization login scope required by organization-bound
+    /// import operations; a TENANT login (scope `0`) is rejected.
+    pub fn require_organization_scope(&self) -> Result<String, crate::error::AppstoreServiceError> {
+        let scope = self.organization_scope();
+        if scope == "0" {
+            return Err(
+                crate::error::AppstoreServiceError::OrganizationScopeRequired(
+                    "this operation requires an ORGANIZATION login".to_string(),
+                ),
+            );
+        }
+        Ok(scope.to_string())
+    }
 }

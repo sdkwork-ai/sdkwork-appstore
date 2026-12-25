@@ -348,6 +348,7 @@ pub fn map_catalog_error(
         AppstoreServiceError::InvalidState(m) => AppstoreServiceErrorKind::InvalidState(m),
         AppstoreServiceError::ValidationFailed(m) => AppstoreServiceErrorKind::ValidationFailed(m),
         AppstoreServiceError::PermissionDenied(m) => AppstoreServiceErrorKind::PermissionDenied(m),
+        AppstoreServiceError::OrganizationScopeRequired(m) => AppstoreServiceErrorKind::OrganizationScopeRequired(m),
         AppstoreServiceError::Conflict(m) => AppstoreServiceErrorKind::Conflict(m),
         AppstoreServiceError::Internal(m) => AppstoreServiceErrorKind::Internal(m),
     )
@@ -364,6 +365,7 @@ pub fn map_listing_error(
         AppstoreServiceError::InvalidState(m) => AppstoreServiceErrorKind::InvalidState(m),
         AppstoreServiceError::ValidationFailed(m) => AppstoreServiceErrorKind::ValidationFailed(m),
         AppstoreServiceError::PermissionDenied(m) => AppstoreServiceErrorKind::PermissionDenied(m),
+        AppstoreServiceError::OrganizationScopeRequired(m) => AppstoreServiceErrorKind::OrganizationScopeRequired(m),
         AppstoreServiceError::Conflict(m) => AppstoreServiceErrorKind::Conflict(m),
         AppstoreServiceError::Internal(m) => AppstoreServiceErrorKind::Internal(m),
     )

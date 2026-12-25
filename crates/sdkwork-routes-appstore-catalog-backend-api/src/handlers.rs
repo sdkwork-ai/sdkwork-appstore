@@ -9,7 +9,10 @@ use sdkwork_appstore_catalog_service::domain::results::{
     FeaturedUpsertResult,
 };
 use sdkwork_appstore_catalog_service::error::AppstoreServiceError;
-use sdkwork_appstore_catalog_service::CatalogOperations;
+use sdkwork_appstore_catalog_service::{
+    CatalogOperations, PublicCategoryImportRequest, PublicCollectionImportRequest,
+    PublicFeaturedSlotImportRequest,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RouteHandlerPlan {
@@ -63,6 +66,36 @@ pub const ROUTE_HANDLER_PLANS: &[RouteHandlerPlan] = &[
         operation_id: "appstore.catalog.categories.update",
         handler_name: "catalog_categories_update",
         service_method: "update_category",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.catalog.admin.categories.public.list",
+        handler_name: "catalog_admin_public_categories_list",
+        service_method: "admin_public_categories_list",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.catalog.categories.public.import",
+        handler_name: "catalog_categories_public_import",
+        service_method: "import_public_category",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.catalog.admin.collections.public.list",
+        handler_name: "catalog_admin_public_collections_list",
+        service_method: "admin_public_collections_list",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.catalog.collections.public.import",
+        handler_name: "catalog_collections_public_import",
+        service_method: "import_public_collection",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.catalog.admin.featured.public.list",
+        handler_name: "catalog_admin_public_featured_list",
+        service_method: "admin_public_featured_list",
+    },
+    RouteHandlerPlan {
+        operation_id: "appstore.catalog.featured.public.import",
+        handler_name: "catalog_featured_public_import",
+        service_method: "import_public_featured_slot",
     },
 ];
 
@@ -232,4 +265,73 @@ pub async fn catalog_admin_featured_list<S: CatalogOperations>(
 ) -> Result<FeaturedListResult, AppstoreServiceError> {
     let cmd = mapper::request::map_admin_featured_list();
     service.admin_featured_list(context, cmd).await
+}
+
+pub async fn catalog_admin_public_categories_list<S: CatalogOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    cursor: Option<String>,
+    page_size: Option<i32>,
+    parent_category_id: Option<String>,
+    root_only: Option<bool>,
+    q: Option<String>,
+) -> Result<CategoriesListResult, AppstoreServiceError> {
+    let cmd = mapper::request::map_public_categories_list(
+        cursor,
+        page_size,
+        parent_category_id,
+        root_only,
+        q,
+    );
+    service.admin_public_categories_list(context, cmd).await
+}
+
+pub async fn catalog_categories_public_import<S: CatalogOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    category_code: String,
+) -> Result<CategoryCreateResult, AppstoreServiceError> {
+    service
+        .import_public_category(context, PublicCategoryImportRequest::new(category_code))
+        .await
+}
+
+pub async fn catalog_admin_public_collections_list<S: CatalogOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    cursor: Option<String>,
+    page_size: Option<i32>,
+    q: Option<String>,
+) -> Result<CollectionsListResult, AppstoreServiceError> {
+    let cmd = mapper::request::map_public_collections_list(cursor, page_size, q);
+    service.admin_public_collections_list(context, cmd).await
+}
+
+pub async fn catalog_collections_public_import<S: CatalogOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    collection_code: String,
+) -> Result<CollectionCreateResult, AppstoreServiceError> {
+    service
+        .import_public_collection(context, PublicCollectionImportRequest::new(collection_code))
+        .await
+}
+
+pub async fn catalog_admin_public_featured_list<S: CatalogOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    q: Option<String>,
+) -> Result<FeaturedListResult, AppstoreServiceError> {
+    let cmd = mapper::request::map_public_featured_list(q);
+    service.admin_public_featured_list(context, cmd).await
+}
+
+pub async fn catalog_featured_public_import<S: CatalogOperations>(
+    service: &S,
+    context: &AppstoreRequestContext,
+    slot_code: String,
+) -> Result<FeaturedUpsertResult, AppstoreServiceError> {
+    service
+        .import_public_featured_slot(context, PublicFeaturedSlotImportRequest::new(slot_code))
+        .await
 }

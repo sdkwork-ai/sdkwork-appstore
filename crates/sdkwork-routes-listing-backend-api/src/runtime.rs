@@ -1,7 +1,8 @@
 use crate::handlers::{
     applications_download_profile_retrieve, applications_download_profile_update,
     catalog_visibility_policy_retrieve, catalog_visibility_policy_update, listings_admin_list,
-    listings_admin_retrieve, listings_admin_role_grants_update, listings_admin_status_update,
+    listings_admin_public_import, listings_admin_public_list, listings_admin_retrieve,
+    listings_admin_role_grants_update, listings_admin_status_update,
     listings_admin_summary_retrieve, listings_admin_visibility_update,
 };
 use crate::mapper::response::{
@@ -9,7 +10,7 @@ use crate::mapper::response::{
 };
 use axum::extract::{Extension, Json, Path, Query, State};
 use axum::response::Response;
-use axum::routing::{get, patch, put};
+use axum::routing::{get, patch, post, put};
 use axum::Router;
 use sdkwork_web_core::WebRequestContext;
 
@@ -81,6 +82,14 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/backend/v3/api/listings", get(admin_listings_list))
         .route(
+            "/backend/v3/api/listings/public",
+            get(admin_public_listings_list),
+        )
+        .route(
+            "/backend/v3/api/listings/public/{listingId}/import",
+            post(admin_public_listing_import),
+        )
+        .route(
             "/backend/v3/api/listings/summary",
             get(admin_listings_summary_retrieve),
         )
@@ -135,6 +144,50 @@ async fn admin_listings_list(
             let items = map_admin_listing_items(result.listings);
             ok_page(context.as_ref(), items, result.next_cursor, result.has_more)
         }
+        Err(error) => map_listing_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_public_listings_list(
+    State(state): State<AppState>,
+    context: Option<Extension<WebRequestContext>>,
+    Query(query): Query<AdminListingsQuery>,
+) -> Response {
+    let ctx = match to_listing_context(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match listings_admin_public_list(
+        &state.listing_service,
+        &ctx,
+        query.q,
+        query.cursor,
+        query.page_size,
+    )
+    .await
+    {
+        Ok(result) => {
+            let items = map_admin_listing_items(result.listings);
+            ok_page(context.as_ref(), items, result.next_cursor, result.has_more)
+        }
+        Err(error) => map_listing_error(context.as_ref(), error),
+    }
+}
+
+async fn admin_public_listing_import(
+    State(state): State<AppState>,
+    Path(listing_id): Path<String>,
+    context: Option<Extension<WebRequestContext>>,
+) -> Response {
+    let ctx = match to_listing_context(context.as_ref()) {
+        Ok(ctx) => ctx,
+        Err(resp) => return resp,
+    };
+    match listings_admin_public_import(&state.listing_service, &ctx, listing_id).await {
+        Ok(result) => ok_item(
+            context.as_ref(),
+            result.listing.map(AdminListingResponse::from),
+        ),
         Err(error) => map_listing_error(context.as_ref(), error),
     }
 }

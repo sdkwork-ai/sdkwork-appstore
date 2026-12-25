@@ -57,6 +57,42 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "appstore",
         "appstore.catalog.categories.update",
     ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/appstore/catalog/categories/public",
+        "appstore",
+        "appstore.catalog.admin.categories.public.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/appstore/catalog/categories/public/{categoryCode}/import",
+        "appstore",
+        "appstore.catalog.categories.public.import",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/appstore/catalog/collections/public",
+        "appstore",
+        "appstore.catalog.admin.collections.public.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/appstore/catalog/collections/public/{collectionCode}/import",
+        "appstore",
+        "appstore.catalog.collections.public.import",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/appstore/catalog/featured/public",
+        "appstore",
+        "appstore.catalog.admin.featured.public.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/appstore/catalog/featured/public/{slotCode}/import",
+        "appstore",
+        "appstore.catalog.featured.public.import",
+    ),
 ];
 
 pub fn backend_route_manifest() -> HttpRouteManifest {

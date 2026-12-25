@@ -83,6 +83,36 @@ export class ListingsAppstoreListingsAdminSummaryApi {
   }
 }
 
+export interface ListingsAppstoreListingsAdminPublicListParams {
+  q?: string;
+  cursor?: string;
+  pageSize?: number;
+}
+
+export class ListingsAppstoreListingsAdminPublicApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List tenant-global public-market listings for operators */
+  async list(params?: ListingsAppstoreListingsAdminPublicListParams, requestOptions?: ApiRequestOptions): Promise<{ items: AdminListing[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: AdminListing[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/listings/public`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** Import a public-market listing into the caller organization */
+  async import(listingId: string, requestOptions?: ApiRequestOptions): Promise<AdminListing> {
+    return this.client.request<AdminListing>(backendApiPath(`/listings/public/${serializePathParameter(listingId, { name: 'listingId', style: 'simple', explode: false })}/import`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
 export interface ListingsAppstoreListingsAdminListParams {
   q?: string;
   statusFilter?: string;
@@ -94,6 +124,7 @@ export interface ListingsAppstoreListingsAdminListParams {
 
 export class ListingsAppstoreListingsAdminApi {
   private client: HttpClient;
+  public readonly public: ListingsAppstoreListingsAdminPublicApi;
   public readonly summary: ListingsAppstoreListingsAdminSummaryApi;
   public readonly visibility: ListingsAppstoreListingsAdminVisibilityApi;
   public readonly status: ListingsAppstoreListingsAdminStatusApi;
@@ -101,6 +132,7 @@ export class ListingsAppstoreListingsAdminApi {
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.public = new ListingsAppstoreListingsAdminPublicApi(client);
     this.summary = new ListingsAppstoreListingsAdminSummaryApi(client);
     this.visibility = new ListingsAppstoreListingsAdminVisibilityApi(client);
     this.status = new ListingsAppstoreListingsAdminStatusApi(client);

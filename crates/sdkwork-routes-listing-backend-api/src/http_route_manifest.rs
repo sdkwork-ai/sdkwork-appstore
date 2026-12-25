@@ -53,6 +53,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,
+        "/backend/v3/api/listings/public",
+        "backend",
+        "appstore.listings.admin.public.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/listings/public/{listingId}/import",
+        "backend",
+        "appstore.listings.admin.public.import",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
         "/backend/v3/api/appstore/catalog/visibility_policy",
         "backend",
         "appstore.catalog.visibilityPolicy.retrieve",

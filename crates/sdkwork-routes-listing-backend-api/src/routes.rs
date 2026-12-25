@@ -70,6 +70,22 @@ pub const ROUTES: &[RouteDefinition] = &[
     },
     RouteDefinition {
         method: "GET",
+        path: "/backend/v3/api/listings/public",
+        operation_id: "appstore.listings.admin.public.list",
+        auth: RouteAuth::DualToken,
+        handler: "listings_admin_public_list",
+        service_method: "admin_public_list_listings",
+    },
+    RouteDefinition {
+        method: "POST",
+        path: "/backend/v3/api/listings/public/{listingId}/import",
+        operation_id: "appstore.listings.admin.public.import",
+        auth: RouteAuth::DualToken,
+        handler: "listings_admin_public_import",
+        service_method: "admin_import_public_listing",
+    },
+    RouteDefinition {
+        method: "GET",
         path: "/backend/v3/api/appstore/catalog/visibility_policy",
         operation_id: "appstore.catalog.visibilityPolicy.retrieve",
         auth: RouteAuth::DualToken,

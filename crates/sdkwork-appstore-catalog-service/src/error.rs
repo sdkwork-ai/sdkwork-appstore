@@ -11,6 +11,9 @@ pub enum AppstoreServiceError {
     InvalidState(String),
     ValidationFailed(String),
     PermissionDenied(String),
+    /// The operation is bound to one non-zero organization; a TENANT login
+    /// (organization scope `0`) is rejected with `40304`.
+    OrganizationScopeRequired(String),
     Conflict(String),
     Internal(String),
 }
@@ -23,6 +26,9 @@ impl Display for AppstoreServiceError {
             Self::InvalidState(message) => write!(formatter, "Invalid state: {}", message),
             Self::ValidationFailed(message) => write!(formatter, "Validation failed: {}", message),
             Self::PermissionDenied(message) => write!(formatter, "Permission denied: {}", message),
+            Self::OrganizationScopeRequired(message) => {
+                write!(formatter, "Organization scope required: {}", message)
+            }
             Self::Conflict(message) => write!(formatter, "Conflict: {}", message),
             Self::Internal(message) => write!(formatter, "Internal error: {}", message),
         }

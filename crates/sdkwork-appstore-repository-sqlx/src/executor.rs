@@ -340,6 +340,62 @@ impl<O> AppstoreQueryAs<O> {
             }
         }
     }
+
+    /// Execute a `SELECT` inside an open transaction (same dialect bridge as
+    /// the non-transactional fetch methods).
+    pub async fn fetch_optional_tx(
+        self,
+        tx: &mut AppstoreTransaction<'_>,
+    ) -> sqlx::Result<Option<O>>
+    where
+        O: for<'r> FromRow<'r, sqlx::sqlite::SqliteRow>
+            + for<'r> FromRow<'r, sqlx::postgres::PgRow>
+            + Send
+            + Unpin,
+    {
+        let sql = self._db.adapted_sql(&self.sql);
+        match (tx, &self._db.pool) {
+            (AppstoreTransaction::Sqlite(tx), AppstoreDbPool::Sqlite(_)) => {
+                let query =
+                    self.apply_binds_sqlite(sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())));
+                query.fetch_optional(&mut **tx).await
+            }
+            (AppstoreTransaction::Postgres(tx), AppstoreDbPool::Postgres(_)) => {
+                let query =
+                    self.apply_binds_postgres(sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())));
+                query.fetch_optional(&mut **tx).await
+            }
+            _ => Err(sqlx::Error::Configuration(
+                "AppstoreQuery transaction engine mismatch".into(),
+            )),
+        }
+    }
+
+    /// Execute a `SELECT` returning every row inside an open transaction.
+    pub async fn fetch_all_tx(self, tx: &mut AppstoreTransaction<'_>) -> sqlx::Result<Vec<O>>
+    where
+        O: for<'r> FromRow<'r, sqlx::sqlite::SqliteRow>
+            + for<'r> FromRow<'r, sqlx::postgres::PgRow>
+            + Send
+            + Unpin,
+    {
+        let sql = self._db.adapted_sql(&self.sql);
+        match (tx, &self._db.pool) {
+            (AppstoreTransaction::Sqlite(tx), AppstoreDbPool::Sqlite(_)) => {
+                let query =
+                    self.apply_binds_sqlite(sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())));
+                query.fetch_all(&mut **tx).await
+            }
+            (AppstoreTransaction::Postgres(tx), AppstoreDbPool::Postgres(_)) => {
+                let query =
+                    self.apply_binds_postgres(sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())));
+                query.fetch_all(&mut **tx).await
+            }
+            _ => Err(sqlx::Error::Configuration(
+                "AppstoreQuery transaction engine mismatch".into(),
+            )),
+        }
+    }
 }
 
 pub trait BindValue {

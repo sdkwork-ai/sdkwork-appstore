@@ -23,11 +23,27 @@ export class CatalogAppstoreCatalogVisibilityPolicyApi {
   }
 }
 
-export class CatalogAppstoreCatalogCategoriesApi {
+export class CatalogAppstoreCatalogCategoriesPublicApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
     this.client = client;
+  }
+
+
+/** Import a public-market category into the caller organization */
+  async import(categoryCode: string, requestOptions?: ApiRequestOptions): Promise<Record<string, unknown>> {
+    return this.client.request<Record<string, unknown>>(backendApiPath(`/appstore/catalog/categories/public/${serializePathParameter(categoryCode, { name: 'categoryCode', style: 'simple', explode: false })}/import`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export class CatalogAppstoreCatalogCategoriesApi {
+  private client: HttpClient;
+  public readonly public: CatalogAppstoreCatalogCategoriesPublicApi;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+    this.public = new CatalogAppstoreCatalogCategoriesPublicApi(client);
   }
 
 
@@ -42,7 +58,7 @@ export class CatalogAppstoreCatalogCategoriesApi {
   }
 }
 
-export class CatalogAppstoreCatalogFeaturedApi {
+export class CatalogAppstoreCatalogFeaturedPublicApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -50,9 +66,39 @@ export class CatalogAppstoreCatalogFeaturedApi {
   }
 
 
+/** Import a public-market featured slot into the caller organization */
+  async import(slotCode: string, requestOptions?: ApiRequestOptions): Promise<Record<string, unknown>> {
+    return this.client.request<Record<string, unknown>>(backendApiPath(`/appstore/catalog/featured/public/${serializePathParameter(slotCode, { name: 'slotCode', style: 'simple', explode: false })}/import`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export class CatalogAppstoreCatalogFeaturedApi {
+  private client: HttpClient;
+  public readonly public: CatalogAppstoreCatalogFeaturedPublicApi;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+    this.public = new CatalogAppstoreCatalogFeaturedPublicApi(client);
+  }
+
+
 /** Upsert featured slot */
   async update(slotCode: string, body: FeaturedSlotUpsertRequest, requestOptions?: ApiRequestOptions): Promise<Record<string, unknown>> {
     return this.client.request<Record<string, unknown>>(backendApiPath(`/appstore/catalog/featured/${serializePathParameter(slotCode, { name: 'slotCode', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PUT' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export class CatalogAppstoreCatalogCollectionsPublicApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Import a public-market collection into the caller organization */
+  async import(collectionCode: string, requestOptions?: ApiRequestOptions): Promise<Record<string, unknown>> {
+    return this.client.request<Record<string, unknown>>(backendApiPath(`/appstore/catalog/collections/public/${serializePathParameter(collectionCode, { name: 'collectionCode', style: 'simple', explode: false })}/import`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
   }
 }
 
@@ -73,10 +119,12 @@ export class CatalogAppstoreCatalogCollectionsItemsApi {
 export class CatalogAppstoreCatalogCollectionsApi {
   private client: HttpClient;
   public readonly items: CatalogAppstoreCatalogCollectionsItemsApi;
+  public readonly public: CatalogAppstoreCatalogCollectionsPublicApi;
 
   constructor(client: HttpClient) {
     this.client = client;
     this.items = new CatalogAppstoreCatalogCollectionsItemsApi(client);
+    this.public = new CatalogAppstoreCatalogCollectionsPublicApi(client);
   }
 
 
@@ -91,6 +139,35 @@ export class CatalogAppstoreCatalogCollectionsApi {
   }
 }
 
+export interface CatalogAppstoreCatalogAdminCategoriesPublicListParams {
+  q?: string;
+  cursor?: string;
+  pageSize?: number;
+  parentCategoryId?: string;
+  rootOnly?: boolean;
+}
+
+export class CatalogAppstoreCatalogAdminCategoriesPublicApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List tenant-global public-market categories for operators */
+  async list(params?: CatalogAppstoreCatalogAdminCategoriesPublicListParams, requestOptions?: ApiRequestOptions): Promise<SdkWorkPageData> {
+    const query = buildQueryString([
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+      { name: 'parent_category_id', value: params?.parentCategoryId, style: 'form', explode: true, allowReserved: false },
+      { name: 'root_only', value: params?.rootOnly, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<SdkWorkPageData>(appendQueryString(backendApiPath(`/appstore/catalog/categories/public`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+}
+
 export interface CatalogAppstoreCatalogAdminCategoriesListParams {
   cursor?: string;
   pageSize?: number;
@@ -100,9 +177,11 @@ export interface CatalogAppstoreCatalogAdminCategoriesListParams {
 
 export class CatalogAppstoreCatalogAdminCategoriesApi {
   private client: HttpClient;
+  public readonly public: CatalogAppstoreCatalogAdminCategoriesPublicApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.public = new CatalogAppstoreCatalogAdminCategoriesPublicApi(client);
   }
 
 
@@ -118,7 +197,11 @@ export class CatalogAppstoreCatalogAdminCategoriesApi {
   }
 }
 
-export class CatalogAppstoreCatalogAdminFeaturedApi {
+export interface CatalogAppstoreCatalogAdminFeaturedPublicListParams {
+  q?: string;
+}
+
+export class CatalogAppstoreCatalogAdminFeaturedPublicApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -126,9 +209,53 @@ export class CatalogAppstoreCatalogAdminFeaturedApi {
   }
 
 
+/** List tenant-global public-market featured slots for operators */
+  async list(params?: CatalogAppstoreCatalogAdminFeaturedPublicListParams, requestOptions?: ApiRequestOptions): Promise<SdkWorkPageData> {
+    const query = buildQueryString([
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<SdkWorkPageData>(appendQueryString(backendApiPath(`/appstore/catalog/featured/public`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+}
+
+export class CatalogAppstoreCatalogAdminFeaturedApi {
+  private client: HttpClient;
+  public readonly public: CatalogAppstoreCatalogAdminFeaturedPublicApi;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+    this.public = new CatalogAppstoreCatalogAdminFeaturedPublicApi(client);
+  }
+
+
 /** List featured slots for operators (every slot regardless of window) */
   async list(requestOptions?: ApiRequestOptions): Promise<SdkWorkPageData> {
     return this.client.request<SdkWorkPageData>(backendApiPath(`/appstore/catalog/featured`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+}
+
+export interface CatalogAppstoreCatalogAdminCollectionsPublicListParams {
+  q?: string;
+  cursor?: string;
+  pageSize?: number;
+}
+
+export class CatalogAppstoreCatalogAdminCollectionsPublicApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List tenant-global public-market collections for operators */
+  async list(params?: CatalogAppstoreCatalogAdminCollectionsPublicListParams, requestOptions?: ApiRequestOptions): Promise<SdkWorkPageData> {
+    const query = buildQueryString([
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'cursor', value: params?.cursor, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<SdkWorkPageData>(appendQueryString(backendApiPath(`/appstore/catalog/collections/public`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }
 }
 
@@ -139,9 +266,11 @@ export interface CatalogAppstoreCatalogAdminCollectionsListParams {
 
 export class CatalogAppstoreCatalogAdminCollectionsApi {
   private client: HttpClient;
+  public readonly public: CatalogAppstoreCatalogAdminCollectionsPublicApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.public = new CatalogAppstoreCatalogAdminCollectionsPublicApi(client);
   }
 
 

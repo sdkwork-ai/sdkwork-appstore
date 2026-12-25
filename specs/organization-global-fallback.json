@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.organization-global-fallback",
+  "authority": {
+    "spec": "../sdkwork-specs/API_SPEC.md",
+    "section": "10.4.2"
+  },
+  "declarations": [
+    {
+      "domain": "base-data",
+      "readOnly": true,
+      "operations": [
+        "sqlx.appstore.listings.public.list",
+        "sqlx.appstore.listings.public.import_source_read",
+        "sqlx.appstore.catalog.categories.public.list",
+        "sqlx.appstore.catalog.collections.public.list",
+        "sqlx.appstore.catalog.featured.public.list",
+        "sqlx.appstore.catalog.categories.public.import_source_read",
+        "sqlx.appstore.catalog.collections.public.import_source_read",
+        "sqlx.appstore.catalog.featured.public.import_source_read"
+      ],
+      "resources": [
+        "appstore_application",
+        "appstore_application_listing",
+        "appstore_application_listing_localization",
+        "appstore_application_listing_media",
+        "appstore_application_listing_category_binding",
+        "appstore_application_release",
+        "appstore_application_release_localization",
+        "appstore_application_release_artifact",
+        "appstore_category",
+        "appstore_category_localization",
+        "appstore_catalog_collection",
+        "appstore_catalog_collection_localization",
+        "appstore_catalog_collection_item",
+        "appstore_catalog_featured_slot"
+      ],
+      "sources": [
+        "crates/sdkwork-appstore-repository-sqlx/src/repository/catalog_repository.rs",
+        "crates/sdkwork-appstore-repository-sqlx/src/repository/listing_repository.rs",
+        "crates/sdkwork-appstore-repository-sqlx/src/repository/public_market.rs"
+      ],
+      "fallbackRule": "Read-only public-market catalog fallback for appstore.listings.admin.public.list, appstore.listings.admin.public.import, appstore.catalog.admin.categories.public.list, appstore.catalog.admin.collections.public.list, appstore.catalog.admin.featured.public.list and the public source reads of the four public import operations. The public market is the verified tenant's tenant-global bucket (tenant_id bound to the verified tenant, organization_id = 0): active public listings, active categories, non-archived collections, and active featured slots of that bucket. The caller's own organization rows are never part of these reads. Import is rejected with 40304 for a TENANT login and writes bind the caller's resolved organization exactly: the cloned application, listing, localizations, media, category bindings (including the public category ancestor chain), releases, release-note localizations and artifacts are new organization-owned rows; collections and featured slots reuse or clone their member public listings into the caller's organization. No import statement updates or deletes a tenant-global row."
+    }
+  ]
+}

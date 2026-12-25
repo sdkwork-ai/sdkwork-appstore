@@ -228,6 +228,24 @@ pub trait ListingRepositoryPort: Send + Sync {
         limit: i32,
     ) -> AppstoreServiceResult<Vec<Listing>>;
 
+    /// Tenant-global public-market listing page (`organization_id = 0`, active,
+    /// non-deleted) with optional keyword search.
+    async fn list_public_listings(
+        &self,
+        context: &AppstoreRequestContext,
+        q: Option<&str>,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> AppstoreServiceResult<Vec<Listing>>;
+
+    /// Clone one tenant-global public listing (and its release/artifact/media/
+    /// category bindings) into the caller's organization.
+    async fn import_public_listing(
+        &self,
+        context: &AppstoreRequestContext,
+        public_listing_id: &str,
+    ) -> AppstoreServiceResult<Listing>;
+
     /// Counters over every listing in the caller's resolved tenant/organization
     /// scope that matches the same filters as [`Self::admin_list_listings`].
     async fn admin_listing_summary(

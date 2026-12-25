@@ -197,3 +197,46 @@ pub fn map_admin_collections_list(
 pub fn map_admin_featured_list() -> FeaturedListRequest {
     FeaturedListRequest::new()
 }
+
+pub fn map_public_categories_list(
+    cursor: Option<String>,
+    page_size: Option<i32>,
+    parent_category_id: Option<String>,
+    root_only: Option<bool>,
+    q: Option<String>,
+) -> CategoriesListRequest {
+    let mut req = map_admin_categories_list(cursor, page_size, parent_category_id, root_only);
+    if let Some(keyword) = q
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+    {
+        req = req.with_q(keyword);
+    }
+    req
+}
+
+pub fn map_public_collections_list(
+    cursor: Option<String>,
+    page_size: Option<i32>,
+    q: Option<String>,
+) -> CollectionsListRequest {
+    let mut req = map_admin_collections_list(cursor, page_size);
+    if let Some(keyword) = q
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+    {
+        req = req.with_q(keyword);
+    }
+    req
+}
+
+pub fn map_public_featured_list(q: Option<String>) -> FeaturedListRequest {
+    let mut req = FeaturedListRequest::new();
+    if let Some(keyword) = q
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+    {
+        req = req.with_q(keyword);
+    }
+    req
+}

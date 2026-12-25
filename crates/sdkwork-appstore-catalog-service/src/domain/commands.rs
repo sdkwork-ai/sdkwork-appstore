@@ -54,6 +54,8 @@ pub struct CategoriesListRequest {
     pub locale: Option<String>,
     pub cursor: Option<String>,
     pub page_size: Option<i32>,
+    /// Case-insensitive keyword over category code and localized display name.
+    pub q: Option<String>,
     /// Operator-only filter: list the direct children of this category.
     pub parent_category_id: Option<String>,
     /// Operator-only filter: list only root categories.
@@ -66,9 +68,15 @@ impl CategoriesListRequest {
             locale: None,
             cursor: None,
             page_size: None,
+            q: None,
             parent_category_id: None,
             root_only: false,
         }
+    }
+
+    pub fn with_q(mut self, q: impl Into<String>) -> Self {
+        self.q = Some(q.into());
+        self
     }
 
     pub fn with_locale(mut self, locale: impl Into<String>) -> Self {
@@ -98,6 +106,51 @@ impl CategoriesListRequest {
             self.parent_category_id = None;
         }
         self
+    }
+}
+
+/// Public-market import of one category by its public category code.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicCategoryImportRequest {
+    pub category_code: String,
+}
+
+impl PublicCategoryImportRequest {
+    pub fn new(category_code: impl Into<String>) -> Self {
+        Self {
+            category_code: category_code.into(),
+        }
+    }
+}
+
+/// Public-market import of one editorial collection by its public code.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicCollectionImportRequest {
+    pub collection_code: String,
+}
+
+impl PublicCollectionImportRequest {
+    pub fn new(collection_code: impl Into<String>) -> Self {
+        Self {
+            collection_code: collection_code.into(),
+        }
+    }
+}
+
+/// Public-market import of one featured slot by its public slot code.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicFeaturedSlotImportRequest {
+    pub slot_code: String,
+}
+
+impl PublicFeaturedSlotImportRequest {
+    pub fn new(slot_code: impl Into<String>) -> Self {
+        Self {
+            slot_code: slot_code.into(),
+        }
     }
 }
 
@@ -255,6 +308,8 @@ pub struct CollectionsListRequest {
     pub cursor: Option<String>,
     pub page_size: Option<i32>,
     pub audience_scope: Option<String>,
+    /// Case-insensitive keyword over collection code and localized display name.
+    pub q: Option<String>,
 }
 
 impl CollectionsListRequest {
@@ -263,7 +318,13 @@ impl CollectionsListRequest {
             cursor: None,
             page_size: None,
             audience_scope: None,
+            q: None,
         }
+    }
+
+    pub fn with_q(mut self, q: impl Into<String>) -> Self {
+        self.q = Some(q.into());
+        self
     }
 
     pub fn with_cursor(mut self, cursor: impl Into<String>) -> Self {
@@ -471,6 +532,8 @@ impl CollectionItemsUpsertRequest {
 pub struct FeaturedListRequest {
     pub audience_scope: Option<String>,
     pub platform_scope: Option<String>,
+    /// Case-insensitive keyword over slot code and promoted listing id.
+    pub q: Option<String>,
 }
 
 impl FeaturedListRequest {
@@ -478,7 +541,13 @@ impl FeaturedListRequest {
         Self {
             audience_scope: None,
             platform_scope: None,
+            q: None,
         }
+    }
+
+    pub fn with_q(mut self, q: impl Into<String>) -> Self {
+        self.q = Some(q.into());
+        self
     }
 
     pub fn with_audience_scope(mut self, scope: impl Into<String>) -> Self {

@@ -435,6 +435,259 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SdkWorkResourceResponse'
+  /backend/v3/api/appstore/catalog/categories/public:
+    get:
+      tags:
+      - catalog
+      operationId: appstore.catalog.admin.categories.public.list
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: List tenant-global public-market categories for operators
+      description: Read-only public-market category page from the verified tenant's
+        tenant-global tier (`organization_id = 0`). Active categories only; an ORGANIZATION
+        login reads the same tier through the declared base-data fallback.
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/PageSize'
+      - name: parent_category_id
+        in: query
+        schema:
+          type: string
+      - name: root_only
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SdkWorkListResponse'
+  /backend/v3/api/appstore/catalog/categories/public/{categoryCode}/import:
+    post:
+      tags:
+      - catalog
+      operationId: appstore.catalog.categories.public.import
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Import a public-market category into the caller organization
+      description: Clones the tenant-global public category (and its public ancestor
+        chain) into the caller's resolved organization; a code already owned by the
+        organization conflicts with 409. A TENANT login is rejected with 40304.
+      parameters:
+      - name: categoryCode
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Imported category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SdkWorkResourceResponse'
+        '403':
+          description: Organization login scope required
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Category code already exists in the organization
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /backend/v3/api/appstore/catalog/collections/public:
+    get:
+      tags:
+      - catalog
+      operationId: appstore.catalog.admin.collections.public.list
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: List tenant-global public-market collections for operators
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SdkWorkListResponse'
+  /backend/v3/api/appstore/catalog/collections/public/{collectionCode}/import:
+    post:
+      tags:
+      - catalog
+      operationId: appstore.catalog.collections.public.import
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Import a public-market collection into the caller organization
+      description: Clones the tenant-global public collection into the caller's resolved
+        organization, reusing existing organization listings or cloning missing public
+        member listings. A collection code already owned by the organization conflicts
+        with 409. A TENANT login is rejected with 40304.
+      parameters:
+      - name: collectionCode
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Imported collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SdkWorkResourceResponse'
+        '403':
+          description: Organization login scope required
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Collection code already exists in the organization
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /backend/v3/api/appstore/catalog/featured/public:
+    get:
+      tags:
+      - catalog
+      operationId: appstore.catalog.admin.featured.public.list
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: List tenant-global public-market featured slots for operators
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SdkWorkListResponse'
+  /backend/v3/api/appstore/catalog/featured/public/{slotCode}/import:
+    post:
+      tags:
+      - catalog
+      operationId: appstore.catalog.featured.public.import
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Import a public-market featured slot into the caller organization
+      description: Clones the tenant-global public featured slot into the caller's
+        resolved organization, resolving or cloning its promoted listing. A slot code
+        already owned by the organization conflicts with 409. A TENANT login is rejected
+        with 40304.
+      parameters:
+      - name: slotCode
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Imported featured slot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SdkWorkResourceResponse'
+        '403':
+          description: Organization login scope required
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Featured slot code already exists in the organization
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /backend/v3/api/listings/public:
+    get:
+      tags:
+      - listings
+      operationId: appstore.listings.admin.public.list
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: List tenant-global public-market listings for operators
+      description: Read-only public-market listing page from the verified tenant's
+        tenant-global tier (`organization_id = 0`), containing active non-deleted
+        listings.
+      parameters:
+      - name: q
+        in: query
+        description: Case-insensitive keyword matched against listing slug, listing
+          number, and app key.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminListingListResponse'
+  /backend/v3/api/listings/public/{listingId}/import:
+    post:
+      tags:
+      - listings
+      operationId: appstore.listings.admin.public.import
+      security:
+      - AuthToken: []
+        AccessToken: []
+      summary: Import a public-market listing into the caller organization
+      description: Clones the tenant-global public listing (application, releases,
+        artifacts, media, category bindings and localizations) into the caller's resolved
+        organization. A duplicate listing key conflicts with 409. A TENANT login is
+        rejected with 40304.
+      parameters:
+      - $ref: '#/components/parameters/ListingId'
+      responses:
+        '200':
+          description: Imported listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminListingResponse'
+        '403':
+          description: Organization login scope required
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Listing already exists in the organization
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
   /backend/v3/api/listings:
     get:
       tags:
@@ -620,8 +873,8 @@ paths:
         AccessToken: []
       summary: Retrieve the operator download profile of an application
       description: "Returns the two operator-owned scan targets of the application\
-        \ download detail page (`/app/{appId}`) 闂佺牄udca5\uDC94 the mobile-app code\
-        \ and the mini-program code 闂佺牄udca5\uDC94 plus the mini-program platform\
+        \ download detail page (`/app/{appId}`) 闂傚倷鑳堕悧鍓坉ca5\uDC94 the mobile-app code\
+        \ and the mini-program code 闂傚倷鑳堕悧鍓坉ca5\uDC94 plus the mini-program platform\
         \ token. An application that has no stored profile returns an empty profile\
         \ (`version` 0, no targets) instead of a null item."
       parameters:
@@ -2288,7 +2541,7 @@ components:
       format: int32
       minimum: 40001
       maximum: 79999
-      description: Platform or domain error code per API_SPEC.md §15.3.
+      description: Platform or domain error code per API_SPEC.md 搂15.3.
     ProblemDetail:
       type: object
       additionalProperties: true

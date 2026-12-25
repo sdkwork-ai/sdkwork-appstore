@@ -15,7 +15,8 @@ use crate::domain::commands::{
     CollectionRetrieveRequest, CollectionUpdateRequest, CollectionsListRequest,
     EventRetrieveRequest, EventsListRequest, ExpertRetrieveRequest, ExpertsListRequest,
     FeaturedListRequest, FeaturedUpsertRequest, FeedbackCreateRequest, HomeRetrieveRequest,
-    ListingsSearchRequest, MetricsRetrieveRequest, PublicFeaturedListRequest,
+    ListingsSearchRequest, MetricsRetrieveRequest, PublicCategoryImportRequest,
+    PublicCollectionImportRequest, PublicFeaturedListRequest, PublicFeaturedSlotImportRequest,
     RecentlyUpdatedListRequest, RecommendationsListRequest, SearchHistoryClearRequest,
     SearchHistoryListRequest, SearchHistoryUpsertRequest, SearchSuggestionsListRequest,
     SearchTrendingListRequest,
@@ -271,6 +272,51 @@ pub trait CatalogOperations {
         context: &AppstoreRequestContext,
         request: FeaturedListRequest,
     ) -> AppstoreServiceResult<FeaturedListResult>;
+
+    /// Public-market category page (tenant-global tier, active categories).
+    async fn admin_public_categories_list(
+        &self,
+        context: &AppstoreRequestContext,
+        request: CategoriesListRequest,
+    ) -> AppstoreServiceResult<CategoriesListResult>;
+
+    /// Clone one tenant-global public category (with its public ancestor chain)
+    /// into the caller's organization.
+    async fn import_public_category(
+        &self,
+        context: &AppstoreRequestContext,
+        request: PublicCategoryImportRequest,
+    ) -> AppstoreServiceResult<CategoryCreateResult>;
+
+    /// Public-market editorial collection page (tenant-global tier).
+    async fn admin_public_collections_list(
+        &self,
+        context: &AppstoreRequestContext,
+        request: CollectionsListRequest,
+    ) -> AppstoreServiceResult<CollectionsListResult>;
+
+    /// Clone one tenant-global public collection into the caller's
+    /// organization, resolving or cloning its member listings.
+    async fn import_public_collection(
+        &self,
+        context: &AppstoreRequestContext,
+        request: PublicCollectionImportRequest,
+    ) -> AppstoreServiceResult<CollectionCreateResult>;
+
+    /// Public-market featured slot page (tenant-global tier).
+    async fn admin_public_featured_list(
+        &self,
+        context: &AppstoreRequestContext,
+        request: FeaturedListRequest,
+    ) -> AppstoreServiceResult<FeaturedListResult>;
+
+    /// Clone one tenant-global public featured slot into the caller's
+    /// organization, resolving or cloning its promoted listing.
+    async fn import_public_featured_slot(
+        &self,
+        context: &AppstoreRequestContext,
+        request: PublicFeaturedSlotImportRequest,
+    ) -> AppstoreServiceResult<FeaturedUpsertResult>;
 }
 
 #[derive(Clone)]
@@ -1451,6 +1497,414 @@ where
         Ok(FeaturedListResult::new(
             "appstore.catalog.admin.featured.list",
             slots,
+        ))
+    }
+
+    async fn admin_public_categories_list(
+        &self,
+        context: &AppstoreRequestContext,
+        request: CategoriesListRequest,
+    ) -> AppstoreServiceResult<CategoriesListResult> {
+        require_scope(context, "appstore.catalog.admin")?;
+        let limit = request.page_size.unwrap_or(20).clamp(1, 200);
+        let public_ctx = context.with_organization_scope("0");
+        let keyword = request
+            .q
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let categories = self
+            .repository
+            .find_public_category_children(
+                &public_ctx,
+                request.parent_category_id.as_deref(),
+                request.root_only,
+                keyword,
+                request.cursor.as_deref(),
+                limit + 1,
+            )
+            .await?;
+        let has_more = categories.len() > limit as usize;
+        let categories: Vec<Category> = categories.into_iter().take(limit as usize).collect();
+        let next_cursor = if has_more {
+            categories
+                .last()
+                .map(|category| format!("{}:{}", category.sort_order, category.id.as_str()))
+        } else {
+            None
+        };
+        let category_ids: Vec<CategoryId> = categories
+            .iter()
+            .map(|category| category.id.clone())
+            .collect();
+        let mut localizations_by_id = self
+            .repository
+            .find_category_localizations_for_ids(&public_ctx, &category_ids)
+            .await?;
+        let result_categories = categories
+            .into_iter()
+            .map(|category| {
+                let localizations = localizations_by_id.remove(&category.id).unwrap_or_default();
+                CategoryWithLocalizations {
+                    category,
+                    localizations,
+                }
+            })
+            .collect();
+        Ok(CategoriesListResult::new(
+            "appstore.catalog.admin.categories.public.list",
+            result_categories,
+            next_cursor,
+            has_more,
+        ))
+    }
+
+    async fn import_public_category(
+        &self,
+        context: &AppstoreRequestContext,
+        request: PublicCategoryImportRequest,
+    ) -> AppstoreServiceResult<CategoryCreateResult> {
+        require_scope(context, "appstore.catalog.admin")?;
+        context.require_organization_scope()?;
+        let category_code = request.category_code.trim();
+        if category_code.is_empty() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "categoryCode is required".to_string(),
+            ));
+        }
+        let public_ctx = context.with_organization_scope("0");
+        let target = self
+            .repository
+            .find_category_by_code(&public_ctx, category_code)
+            .await?
+            .filter(|category| category.status == CategoryStatus::Active)
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!(
+                    "public category not found: {category_code}"
+                ))
+            })?;
+        let mut chain: Vec<Category> = vec![target];
+        let mut cursor = chain[0].clone();
+        let mut guard = 0usize;
+        while let Some(parent_id) = cursor.parent_category_id.as_deref() {
+            guard += 1;
+            if guard > 16 {
+                return Err(AppstoreServiceError::InvalidState(
+                    "public category ancestor chain is cyclic or too deep".to_string(),
+                ));
+            }
+            let parent = self
+                .repository
+                .find_category_by_id(&public_ctx, &CategoryId::new(parent_id))
+                .await?
+                .filter(|category| category.status != CategoryStatus::Deleted)
+                .ok_or_else(|| {
+                    AppstoreServiceError::InvalidState(
+                        "public category parent is missing from the public market".to_string(),
+                    )
+                })?;
+            chain.push(parent.clone());
+            cursor = parent;
+        }
+        chain.reverse();
+        let now = Utc::now();
+        let mut mapped_parent_id: Option<String> = None;
+        let mut created_category: Option<Category> = None;
+        let mut created_localizations: Vec<CategoryLocalization> = Vec::new();
+        for source in chain {
+            if self
+                .repository
+                .find_category_by_code(context, &source.category_code)
+                .await?
+                .is_some()
+            {
+                return Err(AppstoreServiceError::AlreadyExists(format!(
+                    "category code already exists in this organization: {}",
+                    source.category_code
+                )));
+            }
+            let clone = Category {
+                id: CategoryId::new(Uuid::new_v4().to_string()),
+                tenant_id: context.tenant_id.clone(),
+                category_code: source.category_code.clone(),
+                parent_category_id: mapped_parent_id.clone(),
+                category_level: source.category_level,
+                status: source.status,
+                sort_order: source.sort_order,
+                icon_media_resource_id: source.icon_media_resource_id.clone(),
+                created_at: now,
+                updated_at: now,
+            };
+            self.repository.insert_category(context, &clone).await?;
+            let source_localizations = self
+                .repository
+                .find_category_localizations(&public_ctx, &source.id)
+                .await?;
+            let mut clone_localizations = Vec::new();
+            for source_loc in source_localizations {
+                let loc = CategoryLocalization {
+                    id: Uuid::new_v4().to_string(),
+                    tenant_id: context.tenant_id.clone(),
+                    category_id: clone.id.clone(),
+                    locale: source_loc.locale,
+                    display_name: source_loc.display_name,
+                    description: source_loc.description,
+                    created_at: now,
+                    updated_at: now,
+                };
+                self.repository
+                    .upsert_category_localization(context, &loc)
+                    .await?;
+                clone_localizations.push(loc);
+            }
+            mapped_parent_id = Some(clone.id.0.clone());
+            created_category = Some(clone);
+            created_localizations = clone_localizations;
+        }
+        let category = created_category.ok_or_else(|| {
+            AppstoreServiceError::NotFound(format!("public category not found: {category_code}"))
+        })?;
+        Ok(CategoryCreateResult::created(
+            "appstore.catalog.categories.public.import",
+            category,
+            created_localizations,
+        ))
+    }
+
+    async fn admin_public_collections_list(
+        &self,
+        context: &AppstoreRequestContext,
+        request: CollectionsListRequest,
+    ) -> AppstoreServiceResult<CollectionsListResult> {
+        require_scope(context, "appstore.catalog.admin")?;
+        let limit = request.page_size.unwrap_or(20).clamp(1, 200);
+        let keyword = request
+            .q
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let public_ctx = context.with_organization_scope("0");
+        let collections = self
+            .repository
+            .find_public_collections(&public_ctx, keyword, request.cursor.as_deref(), limit + 1)
+            .await?;
+        let has_more = collections.len() > limit as usize;
+        let collections: Vec<CatalogCollection> =
+            collections.into_iter().take(limit as usize).collect();
+        let next_cursor = if has_more {
+            collections.last().map(|c| c.id.as_str().to_string())
+        } else {
+            None
+        };
+        let mut result_collections = Vec::new();
+        for collection in collections {
+            let localizations = self
+                .repository
+                .find_collection_localizations(&public_ctx, &collection.id)
+                .await?;
+            let items = self
+                .repository
+                .find_collection_items(&public_ctx, &collection.id)
+                .await?;
+            result_collections.push(CollectionWithItems {
+                collection,
+                localizations,
+                items,
+            });
+        }
+        Ok(CollectionsListResult::new(
+            "appstore.catalog.admin.collections.public.list",
+            result_collections,
+            next_cursor,
+            has_more,
+        ))
+    }
+
+    async fn import_public_collection(
+        &self,
+        context: &AppstoreRequestContext,
+        request: PublicCollectionImportRequest,
+    ) -> AppstoreServiceResult<CollectionCreateResult> {
+        require_scope(context, "appstore.catalog.admin")?;
+        context.require_organization_scope()?;
+        let collection_code = request.collection_code.trim();
+        if collection_code.is_empty() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "collectionCode is required".to_string(),
+            ));
+        }
+        let public_ctx = context.with_organization_scope("0");
+        let source = self
+            .repository
+            .find_collection_by_code(&public_ctx, collection_code)
+            .await?
+            .filter(|collection| collection.status != CollectionStatus::Archived)
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!(
+                    "public collection not found: {collection_code}"
+                ))
+            })?;
+        if self
+            .repository
+            .find_collection_by_code(context, collection_code)
+            .await?
+            .is_some()
+        {
+            return Err(AppstoreServiceError::AlreadyExists(format!(
+                "collection code already exists in this organization: {collection_code}"
+            )));
+        }
+        let now = Utc::now();
+        let new_id = CollectionId::new(Uuid::new_v4().to_string());
+        let clone = CatalogCollection {
+            id: new_id.clone(),
+            tenant_id: context.tenant_id.clone(),
+            collection_code: source.collection_code.clone(),
+            collection_type: source.collection_type.clone(),
+            status: source.status.clone(),
+            audience_scope: source.audience_scope.clone(),
+            sort_order: source.sort_order,
+            cover_media_resource_id: source.cover_media_resource_id.clone(),
+            starts_at: source.starts_at,
+            ends_at: source.ends_at,
+            created_at: now,
+            updated_at: now,
+        };
+        self.repository.insert_collection(context, &clone).await?;
+        let source_localizations = self
+            .repository
+            .find_collection_localizations(&public_ctx, &source.id)
+            .await?;
+        let mut localizations = Vec::new();
+        for source_loc in source_localizations {
+            let loc = CatalogCollectionLocalization {
+                id: Uuid::new_v4().to_string(),
+                tenant_id: context.tenant_id.clone(),
+                collection_id: new_id.clone(),
+                locale: source_loc.locale,
+                display_name: source_loc.display_name,
+                description: source_loc.description,
+                created_at: now,
+                updated_at: now,
+            };
+            self.repository
+                .upsert_collection_localization(context, &loc)
+                .await?;
+            localizations.push(loc);
+        }
+        let source_items = self
+            .repository
+            .find_collection_items(&public_ctx, &source.id)
+            .await?;
+        let mut items = Vec::new();
+        for source_item in source_items {
+            let listing_id = self
+                .repository
+                .resolve_or_clone_org_listing(context, &source_item.listing_id)
+                .await?;
+            items.push(CatalogCollectionItem {
+                id: Uuid::new_v4().to_string(),
+                tenant_id: context.tenant_id.clone(),
+                collection_id: new_id.clone(),
+                listing_id,
+                sort_order: source_item.sort_order,
+                highlight: source_item.highlight,
+                starts_at: source_item.starts_at,
+                ends_at: source_item.ends_at,
+                created_at: now,
+            });
+        }
+        if !items.is_empty() {
+            self.repository
+                .replace_collection_items(context, &new_id, &items)
+                .await?;
+        }
+        Ok(CollectionCreateResult::created(
+            "appstore.catalog.collections.public.import",
+            clone,
+            localizations,
+        ))
+    }
+
+    async fn admin_public_featured_list(
+        &self,
+        context: &AppstoreRequestContext,
+        request: FeaturedListRequest,
+    ) -> AppstoreServiceResult<FeaturedListResult> {
+        require_scope(context, "appstore.catalog.admin")?;
+        let keyword = request
+            .q
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let public_ctx = context.with_organization_scope("0");
+        let slots = self
+            .repository
+            .find_public_featured_slots(&public_ctx, keyword)
+            .await?;
+        Ok(FeaturedListResult::new(
+            "appstore.catalog.admin.featured.public.list",
+            slots,
+        ))
+    }
+
+    async fn import_public_featured_slot(
+        &self,
+        context: &AppstoreRequestContext,
+        request: PublicFeaturedSlotImportRequest,
+    ) -> AppstoreServiceResult<FeaturedUpsertResult> {
+        require_scope(context, "appstore.catalog.admin")?;
+        context.require_organization_scope()?;
+        let slot_code = request.slot_code.trim();
+        if slot_code.is_empty() {
+            return Err(AppstoreServiceError::ValidationFailed(
+                "slotCode is required".to_string(),
+            ));
+        }
+        let public_ctx = context.with_organization_scope("0");
+        let source = self
+            .repository
+            .find_featured_slot_by_code(&public_ctx, slot_code)
+            .await?
+            .ok_or_else(|| {
+                AppstoreServiceError::NotFound(format!(
+                    "public featured slot not found: {slot_code}"
+                ))
+            })?;
+        if self
+            .repository
+            .featured_slot_code_exists(context, slot_code)
+            .await?
+        {
+            return Err(AppstoreServiceError::AlreadyExists(format!(
+                "featured slot code already exists in this organization: {slot_code}"
+            )));
+        }
+        let listing_id = self
+            .repository
+            .resolve_or_clone_org_listing(context, &source.listing_id)
+            .await?;
+        let now = Utc::now();
+        let clone = CatalogFeaturedSlot {
+            id: FeaturedSlotId::new(Uuid::new_v4().to_string()),
+            tenant_id: context.tenant_id.clone(),
+            slot_code: source.slot_code.clone(),
+            listing_id,
+            status: source.status.clone(),
+            audience_scope: source.audience_scope.clone(),
+            platform_scope: source.platform_scope.clone(),
+            region_scope: source.region_scope.clone(),
+            starts_at: source.starts_at,
+            ends_at: source.ends_at,
+            created_at: now,
+            updated_at: now,
+        };
+        self.repository
+            .upsert_featured_slot(context, &clone)
+            .await?;
+        Ok(FeaturedUpsertResult::upserted(
+            "appstore.catalog.featured.public.import",
+            clone,
         ))
     }
 

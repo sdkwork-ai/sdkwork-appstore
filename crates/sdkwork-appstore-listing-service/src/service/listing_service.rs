@@ -243,6 +243,20 @@ pub trait ListingOperations {
         request: AdminRetrieveListingRequest,
     ) -> AppstoreServiceResult<AdminRetrieveListingResult>;
 
+    /// Public-market listing page (tenant-global tier, active listings).
+    async fn admin_public_list_listings(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminListListingsRequest,
+    ) -> AppstoreServiceResult<AdminListListingsResult>;
+
+    /// Clone one public-market listing into the caller's organization.
+    async fn admin_import_public_listing(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminRetrieveListingRequest,
+    ) -> AppstoreServiceResult<AdminRetrieveListingResult>;
+
     async fn admin_update_visibility(
         &self,
         context: &AppstoreRequestContext,
@@ -1738,9 +1752,7 @@ where
             .await?;
 
         let listing = match listing {
-            Some(listing) if context.organization_id == listing.organization_id => {
-                Some(listing)
-            }
+            Some(listing) if context.organization_id == listing.organization_id => Some(listing),
             _ => None,
         };
         match listing {
@@ -1779,6 +1791,117 @@ where
                 "appstore.listings.admin.retrieve",
             )),
         }
+    }
+
+    async fn admin_public_list_listings(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminListListingsRequest,
+    ) -> AppstoreServiceResult<AdminListListingsResult> {
+        Self::require_scope(context, "appstore.listings.admin")?;
+        let limit = request.page_size.unwrap_or(20).clamp(1, 200);
+        let keyword = request
+            .q
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let listings = self
+            .repository
+            .list_public_listings(context, keyword, request.cursor.as_deref(), limit + 1)
+            .await?;
+        let has_more = listings.len() > limit as usize;
+        let listings: Vec<Listing> = listings.into_iter().take(limit as usize).collect();
+        let next_cursor = if has_more {
+            listings.last().map(|l| l.id.0.clone())
+        } else {
+            None
+        };
+        let public_context = context.with_organization_id("0");
+        let listing_ids: Vec<String> = listings
+            .iter()
+            .map(|listing| listing.id.0.clone())
+            .collect();
+        let mut grants_by_listing = self
+            .repository
+            .find_listing_role_grants(&public_context, &listing_ids)
+            .await?;
+        let enrichments = self
+            .repository
+            .admin_listing_enrichments(&public_context, &listing_ids)
+            .await?;
+        let mut by_listing: HashMap<String, _> = enrichments
+            .into_iter()
+            .map(|enrichment| (enrichment.listing_id.clone(), enrichment))
+            .collect();
+        let records: Vec<AdminListingRecord> = listings
+            .into_iter()
+            .map(|listing| {
+                let enrichment = by_listing.remove(&listing.id.0);
+                let allowed_role_codes = grants_by_listing
+                    .remove(listing.id.as_str())
+                    .unwrap_or_default();
+                AdminListingRecord {
+                    display_name: enrichment
+                        .as_ref()
+                        .map(|value| value.display_name.clone())
+                        .unwrap_or_else(|| listing.app_key.clone()),
+                    icon_media_resource_id: enrichment
+                        .as_ref()
+                        .and_then(|value| value.icon_media_resource_id.clone()),
+                    categories: enrichment.map(|value| value.categories).unwrap_or_default(),
+                    allowed_role_codes,
+                    listing,
+                }
+            })
+            .collect();
+        Ok(AdminListListingsResult::new(
+            "appstore.listings.admin.public.list",
+            records,
+            next_cursor,
+            has_more,
+        ))
+    }
+
+    async fn admin_import_public_listing(
+        &self,
+        context: &AppstoreRequestContext,
+        request: AdminRetrieveListingRequest,
+    ) -> AppstoreServiceResult<AdminRetrieveListingResult> {
+        Self::require_scope(context, "appstore.listings.admin")?;
+        context.require_organization_scope()?;
+        let listing = self
+            .repository
+            .import_public_listing(context, request.listing_id.trim())
+            .await?;
+        let listing_id = listing.id.0.clone();
+        let allowed_role_codes = self
+            .repository
+            .find_listing_role_grants(context, std::slice::from_ref(&listing_id))
+            .await?
+            .remove(&listing_id)
+            .unwrap_or_default();
+        let enrichment = self
+            .repository
+            .admin_listing_enrichments(context, std::slice::from_ref(&listing_id))
+            .await?
+            .into_iter()
+            .next();
+        let record = AdminListingRecord {
+            display_name: enrichment
+                .as_ref()
+                .map(|value| value.display_name.clone())
+                .unwrap_or_else(|| listing.app_key.clone()),
+            icon_media_resource_id: enrichment
+                .as_ref()
+                .and_then(|value| value.icon_media_resource_id.clone()),
+            categories: enrichment.map(|value| value.categories).unwrap_or_default(),
+            allowed_role_codes,
+            listing,
+        };
+        Ok(AdminRetrieveListingResult::found(
+            "appstore.listings.admin.public.import",
+            record,
+        ))
     }
 
     async fn admin_update_visibility(

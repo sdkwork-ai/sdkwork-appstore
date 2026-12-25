@@ -195,8 +195,14 @@ fn category_organization_scope(context: &AppstoreRequestContext) -> &str {
     context
         .organization_id
         .as_deref()
-        .filter(|value| !value.trim().is_empty())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
         .unwrap_or("0")
+}
+
+/// Resolved organization lane for catalog collection and featured-slot rows.
+fn editorial_organization_scope(context: &AppstoreRequestContext) -> &str {
+    category_organization_scope(context)
 }
 
 #[async_trait::async_trait]
@@ -672,10 +678,10 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     r#"
                 SELECT {}
                 FROM appstore_catalog_collection
-                WHERE tenant_id = ? AND collection_status != 'archived'
+                WHERE tenant_id = ? AND organization_id = ? AND collection_status != 'archived'
                   AND (
-                    created_at < (SELECT c.created_at FROM appstore_catalog_collection c WHERE c.id = ? AND c.tenant_id = ?)
-                    OR (created_at = (SELECT c.created_at FROM appstore_catalog_collection c WHERE c.id = ? AND c.tenant_id = ?) AND id < ?)
+                    created_at < (SELECT c.created_at FROM appstore_catalog_collection c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?)
+                    OR (created_at = (SELECT c.created_at FROM appstore_catalog_collection c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = ?) AND id < ?)
                   )
                 ORDER BY created_at DESC, id DESC
                 LIMIT ?
@@ -683,10 +689,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     columns_csv(APPSTORE_CATALOG_COLLECTION_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(editorial_organization_scope(context))
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(editorial_organization_scope(context))
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(editorial_organization_scope(context))
                 .bind(cursor_id)
                 .bind(limit)
                 .fetch_all(&self.db)
@@ -698,13 +707,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                     r#"
                 SELECT {}
                 FROM appstore_catalog_collection
-                WHERE tenant_id = ? AND collection_status != 'archived'
+                WHERE tenant_id = ? AND organization_id = ? AND collection_status != 'archived'
                 ORDER BY created_at DESC, id DESC
                 LIMIT ?
                 "#,
                     columns_csv(APPSTORE_CATALOG_COLLECTION_COLUMNS)
                 ))
                 .bind(&context.tenant_id)
+                .bind(editorial_organization_scope(context))
                 .bind(limit)
                 .fetch_all(&self.db)
                 .await
@@ -728,12 +738,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_catalog_collection
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ?
             "#,
                 columns_csv(APPSTORE_CATALOG_COLLECTION_COLUMNS)
             ))
             .bind(collection_id.as_str())
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -754,12 +765,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_catalog_collection
-            WHERE collection_code = ? AND tenant_id = ?
+            WHERE collection_code = ? AND tenant_id = ? AND organization_id = ?
             "#,
                 columns_csv(APPSTORE_CATALOG_COLLECTION_COLUMNS)
             ))
             .bind(collection_code)
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -780,12 +792,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_catalog_collection_localization
-            WHERE collection_id = ? AND tenant_id = ?
+            WHERE collection_id = ? AND tenant_id = ? AND organization_id = ?
             "#,
                 columns_csv(APPSTORE_CATALOG_COLLECTION_LOCALIZATION_COLUMNS)
             ))
             .bind(collection_id.as_str())
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .fetch_all(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -807,13 +820,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_catalog_collection_item
-            WHERE collection_id = ? AND tenant_id = ?
+            WHERE collection_id = ? AND tenant_id = ? AND organization_id = ?
             ORDER BY sort_order ASC
             "#,
                 columns_csv(APPSTORE_CATALOG_COLLECTION_ITEM_COLUMNS)
             ))
             .bind(collection_id.as_str())
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .fetch_all(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -836,14 +850,15 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .query(
                 r#"
             INSERT INTO appstore_catalog_collection (
-                id, tenant_id, collection_code, collection_type, collection_status,
+                id, tenant_id, organization_id, collection_code, collection_type, collection_status,
                 audience_scope, sort_order, cover_media_resource_id, starts_at, ends_at,
                 created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             "#,
             )
             .bind(collection.id.as_str())
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .bind(&collection.collection_code)
             .bind(&collection_type)
             .bind(&collection_status)
@@ -876,7 +891,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             SET collection_code = ?, collection_type = ?, collection_status = ?,
                 audience_scope = ?, sort_order = ?, cover_media_resource_id = ?,
                 starts_at = ?, ends_at = ?, updated_at = ?
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND organization_id = ?
             "#,
             )
             .bind(&collection.collection_code)
@@ -890,6 +905,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .bind(collection.updated_at)
             .bind(collection.id.as_str())
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .execute_unified(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -905,9 +921,9 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         self.db.query(
             r#"
             INSERT INTO appstore_catalog_collection_localization (
-                id, tenant_id, collection_id, locale, display_name, description, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (tenant_id, collection_id, locale) DO UPDATE SET
+                id, tenant_id, organization_id, collection_id, locale, display_name, description, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (tenant_id, organization_id, collection_id, locale) DO UPDATE SET
                 display_name = excluded.display_name,
                 description = excluded.description,
                 updated_at = excluded.updated_at
@@ -915,6 +931,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         )
         .bind(&localization.id)
         .bind(&context.tenant_id)
+        .bind(editorial_organization_scope(context))
         .bind(localization.collection_id.as_str())
         .bind(&localization.locale)
         .bind(&localization.display_name)
@@ -937,11 +954,12 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .query(
                 r#"
             DELETE FROM appstore_catalog_collection_item
-            WHERE collection_id = ? AND tenant_id = ?
+            WHERE collection_id = ? AND tenant_id = ? AND organization_id = ?
             "#,
             )
             .bind(collection_id.as_str())
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .execute_unified(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -965,11 +983,12 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .query(
                 r#"
             DELETE FROM appstore_catalog_collection_item
-            WHERE collection_id = ? AND tenant_id = ?
+            WHERE collection_id = ? AND tenant_id = ? AND organization_id = ?
             "#,
             )
             .bind(collection_id.as_str())
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .execute_tx(&mut tx)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -980,13 +999,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 .query(
                     r#"
                 INSERT INTO appstore_catalog_collection_item (
-                    id, tenant_id, collection_id, listing_id, sort_order,
+                    id, tenant_id, organization_id, collection_id, listing_id, sort_order,
                     highlight_json, starts_at, ends_at, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 "#,
                 )
                 .bind(&item.id)
                 .bind(&context.tenant_id)
+                .bind(editorial_organization_scope(context))
                 .bind(item.collection_id.as_str())
                 .bind(&item.listing_id)
                 .bind(item.sort_order)
@@ -1017,13 +1037,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .query(
                 r#"
             INSERT INTO appstore_catalog_collection_item (
-                id, tenant_id, collection_id, listing_id, sort_order,
+                id, tenant_id, organization_id, collection_id, listing_id, sort_order,
                 highlight_json, starts_at, ends_at, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             "#,
             )
             .bind(&item.id)
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .bind(item.collection_id.as_str())
             .bind(&item.listing_id)
             .bind(item.sort_order)
@@ -1048,12 +1069,13 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_catalog_featured_slot
-            WHERE tenant_id = ? AND slot_status = 'active'
+            WHERE tenant_id = ? AND organization_id = ? AND slot_status = 'active'
             ORDER BY starts_at DESC, id DESC
             "#,
                 columns_csv(APPSTORE_CATALOG_FEATURED_SLOT_COLUMNS)
             ))
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .fetch_all(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -1075,7 +1097,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 r#"
             SELECT {}
             FROM appstore_catalog_featured_slot
-            WHERE slot_code = ? AND tenant_id = ? AND slot_status = 'active'
+            WHERE slot_code = ? AND tenant_id = ? AND organization_id = ? AND slot_status = 'active'
             ORDER BY starts_at DESC
             LIMIT 1
             "#,
@@ -1083,6 +1105,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             ))
             .bind(slot_code)
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .fetch_optional(&self.db)
             .await
             .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
@@ -1104,10 +1127,10 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             .query(
                 r#"
             INSERT INTO appstore_catalog_featured_slot (
-                id, tenant_id, slot_code, listing_id, slot_status, audience_scope,
+                id, tenant_id, organization_id, slot_code, listing_id, slot_status, audience_scope,
                 platform_scope, region_scope_json, starts_at, ends_at, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (tenant_id, slot_code, starts_at) DO UPDATE SET
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (tenant_id, organization_id, slot_code, starts_at) DO UPDATE SET
                 listing_id = excluded.listing_id,
                 slot_status = excluded.slot_status,
                 audience_scope = excluded.audience_scope,
@@ -1119,6 +1142,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             )
             .bind(slot.id.as_str())
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .bind(&slot.slot_code)
             .bind(&slot.listing_id)
             .bind(&slot_status)
@@ -1582,7 +1606,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             r#"
             SELECT {}
             FROM appstore_catalog_collection
-            WHERE tenant_id = ?
+            WHERE tenant_id = ? AND organization_id = ?
               AND collection_status = 'published'
               AND starts_at IS NOT NULL
               AND ends_at IS NOT NULL
@@ -1602,9 +1626,9 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             sql.push_str(
                 r#"
               AND (
-                starts_at < (SELECT starts_at FROM appstore_catalog_collection WHERE id = ? AND tenant_id = ?)
+                starts_at < (SELECT starts_at FROM appstore_catalog_collection WHERE id = ? AND tenant_id = ? AND organization_id = ?)
                 OR (
-                  starts_at = (SELECT starts_at FROM appstore_catalog_collection WHERE id = ? AND tenant_id = ?)
+                  starts_at = (SELECT starts_at FROM appstore_catalog_collection WHERE id = ? AND tenant_id = ? AND organization_id = ?)
                   AND id < ?
                 )
               )
@@ -1616,7 +1640,8 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         let mut query = self
             .db
             .query_as::<CatalogCollectionRow>(&self.db.adapt_sql(&sql))
-            .bind(&context.tenant_id);
+            .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context));
         if let Some(status_filter) = status {
             match status_filter {
                 "upcoming" => query = query.bind(now),
@@ -1629,8 +1654,10 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             query = query
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(editorial_organization_scope(context))
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
+                .bind(editorial_organization_scope(context))
                 .bind(cursor_id);
         }
         query = query.bind(limit);
@@ -2048,7 +2075,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
               ON ll.listing_id = l.id AND ll.locale = l.default_locale AND ll.tenant_id = l.tenant_id
             LEFT JOIN appstore_application_listing_metric_snapshot m
               ON m.listing_id = l.id AND m.tenant_id = l.tenant_id
-            WHERE l.tenant_id = ? AND l.publisher_id = ? AND l.deleted_at IS NULL
+            WHERE l.tenant_id = ? AND l.organization_id = ? AND l.publisher_id = ? AND l.deleted_at IS NULL
             "#,
         );
 
@@ -2075,6 +2102,7 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
                 &self.db.adapt_sql(&sql),
             )
             .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
             .bind(publisher_id);
 
         if let Some(from) = date_from {
@@ -2084,13 +2112,14 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
             q = q.bind(to);
         }
         if let Some(cursor_id) = cursor {
+            let organization_id = editorial_organization_scope(context);
             q = q
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
-                .bind(&context.organization_id)
+                .bind(organization_id)
                 .bind(cursor_id)
                 .bind(&context.tenant_id)
-                .bind(&context.organization_id)
+                .bind(organization_id)
                 .bind(cursor_id);
         }
         q = q.bind(limit);
@@ -2396,6 +2425,271 @@ impl CatalogRepositoryPort for SqlxCatalogRepository {
         listing_role_restriction_enabled(&self.db, &context.tenant_id)
             .await
             .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn find_public_category_children(
+        &self,
+        context: &AppstoreRequestContext,
+        parent_id: Option<&str>,
+        root_only: bool,
+        keyword: Option<&str>,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> Result<Vec<Category>, AppstoreServiceError> {
+        let scope = if root_only {
+            "parent_category_id IS NULL"
+        } else if parent_id.is_some() {
+            "parent_category_id = ?"
+        } else {
+            "1 = 1"
+        };
+        let like_pattern = keyword
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| format!("%{}%", escape_like(&value.to_lowercase())));
+        let keyword_sql = if like_pattern.is_some() {
+            " AND (LOWER(category_code) LIKE ? ESCAPE '\\' OR EXISTS (\
+               SELECT 1 FROM appstore_category_localization cl \
+               WHERE cl.tenant_id = appstore_category.tenant_id \
+                 AND cl.organization_id = '0' \
+                 AND cl.category_id = appstore_category.id \
+                 AND LOWER(cl.display_name) LIKE ? ESCAPE '\\'))"
+        } else {
+            ""
+        };
+        let rows = if let Some(cursor_value) = cursor {
+            let (cursor_sort_order, cursor_id) = parse_category_cursor(cursor_value);
+            let mut query = self.db.query_as::<CategoryRow>(&format!(
+                r#"
+                SELECT {}
+                FROM appstore_category
+                WHERE tenant_id = ? AND organization_id = '0'
+                  AND category_status = 'active' AND {scope}{keyword_sql}
+                  AND (sort_order > ? OR (sort_order = ? AND id > ?))
+                ORDER BY sort_order ASC, id ASC
+                LIMIT ?
+                "#,
+                columns_csv(APPSTORE_CATEGORY_COLUMNS)
+            ));
+            query = query.bind(&context.tenant_id);
+            if let Some(parent_id) = parent_id {
+                if !root_only {
+                    query = query.bind(parent_id);
+                }
+            }
+            if let Some(pattern) = &like_pattern {
+                query = query.bind(pattern).bind(pattern);
+            }
+            query
+                .bind(cursor_sort_order)
+                .bind(cursor_sort_order)
+                .bind(cursor_id)
+                .bind(limit)
+                .fetch_all(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?
+        } else {
+            let mut query = self.db.query_as::<CategoryRow>(&format!(
+                r#"
+                SELECT {}
+                FROM appstore_category
+                WHERE tenant_id = ? AND organization_id = '0'
+                  AND category_status = 'active' AND {scope}{keyword_sql}
+                ORDER BY sort_order ASC, id ASC
+                LIMIT ?
+                "#,
+                columns_csv(APPSTORE_CATEGORY_COLUMNS)
+            ));
+            query = query.bind(&context.tenant_id);
+            if let Some(parent_id) = parent_id {
+                if !root_only {
+                    query = query.bind(parent_id);
+                }
+            }
+            if let Some(pattern) = &like_pattern {
+                query = query.bind(pattern).bind(pattern);
+            }
+            query
+                .bind(limit)
+                .fetch_all(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?
+        };
+        rows.into_iter()
+            .map(map_category_row_to_domain)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn find_public_collections(
+        &self,
+        context: &AppstoreRequestContext,
+        keyword: Option<&str>,
+        cursor: Option<&str>,
+        limit: i32,
+    ) -> Result<Vec<CatalogCollection>, AppstoreServiceError> {
+        let like_pattern = keyword
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| format!("%{}%", escape_like(&value.to_lowercase())));
+        let keyword_sql = if like_pattern.is_some() {
+            " AND (LOWER(collection_code) LIKE ? ESCAPE '\\' OR EXISTS (\
+               SELECT 1 FROM appstore_catalog_collection_localization cl \
+               WHERE cl.tenant_id = appstore_catalog_collection.tenant_id \
+                 AND cl.organization_id = '0' \
+                 AND cl.collection_id = appstore_catalog_collection.id \
+                 AND LOWER(cl.display_name) LIKE ? ESCAPE '\\'))"
+        } else {
+            ""
+        };
+        let rows = if let Some(cursor_id) = cursor {
+            let mut query = self.db.query_as::<CatalogCollectionRow>(&format!(
+                r#"
+                SELECT {}
+                FROM appstore_catalog_collection
+                WHERE tenant_id = ? AND organization_id = '0' AND collection_status != 'archived'
+                  {keyword_sql}
+                  AND (
+                    created_at < (SELECT c.created_at FROM appstore_catalog_collection c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = '0')
+                    OR (created_at = (SELECT c.created_at FROM appstore_catalog_collection c WHERE c.id = ? AND c.tenant_id = ? AND c.organization_id = '0') AND id < ?)
+                  )
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?
+                "#,
+                columns_csv(APPSTORE_CATALOG_COLLECTION_COLUMNS)
+            ));
+            query = query.bind(&context.tenant_id);
+            if let Some(pattern) = &like_pattern {
+                query = query.bind(pattern).bind(pattern);
+            }
+            query
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(&context.tenant_id)
+                .bind(cursor_id)
+                .bind(limit)
+                .fetch_all(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?
+        } else {
+            let mut query = self.db.query_as::<CatalogCollectionRow>(&format!(
+                r#"
+                SELECT {}
+                FROM appstore_catalog_collection
+                WHERE tenant_id = ? AND organization_id = '0' AND collection_status != 'archived'
+                  {keyword_sql}
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?
+                "#,
+                columns_csv(APPSTORE_CATALOG_COLLECTION_COLUMNS)
+            ));
+            query = query.bind(&context.tenant_id);
+            if let Some(pattern) = &like_pattern {
+                query = query.bind(pattern).bind(pattern);
+            }
+            query
+                .bind(limit)
+                .fetch_all(&self.db)
+                .await
+                .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?
+        };
+        rows.into_iter()
+            .map(map_collection_row_to_domain)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn find_public_featured_slots(
+        &self,
+        context: &AppstoreRequestContext,
+        keyword: Option<&str>,
+    ) -> Result<Vec<CatalogFeaturedSlot>, AppstoreServiceError> {
+        let like_pattern = keyword
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| format!("%{}%", escape_like(&value.to_lowercase())));
+        let keyword_sql = if like_pattern.is_some() {
+            " AND (LOWER(slot_code) LIKE ? ESCAPE '\\' OR LOWER(listing_id) LIKE ? ESCAPE '\\')"
+        } else {
+            ""
+        };
+        let sql = format!(
+            "SELECT {} FROM appstore_catalog_featured_slot \
+             WHERE tenant_id = ? AND organization_id = '0' AND slot_status = 'active'{} \
+             ORDER BY starts_at DESC, id DESC",
+            columns_csv(APPSTORE_CATALOG_FEATURED_SLOT_COLUMNS),
+            keyword_sql
+        );
+        let mut query = self
+            .db
+            .query_as::<CatalogFeaturedSlotRow>(&self.db.adapt_sql(&sql))
+            .bind(&context.tenant_id);
+        if let Some(pattern) = &like_pattern {
+            query = query.bind(pattern).bind(pattern);
+        }
+        let rows = query
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        rows.into_iter()
+            .map(map_featured_slot_row_to_domain)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppstoreServiceError::Internal)
+    }
+
+    async fn featured_slot_code_exists(
+        &self,
+        context: &AppstoreRequestContext,
+        slot_code: &str,
+    ) -> Result<bool, AppstoreServiceError> {
+        let row: Option<(i64,)> = self
+            .db
+            .query_as::<(i64,)>(
+                "SELECT COUNT(*) FROM appstore_catalog_featured_slot \
+                 WHERE tenant_id = ? AND organization_id = ? AND slot_code = ?",
+            )
+            .bind(&context.tenant_id)
+            .bind(editorial_organization_scope(context))
+            .bind(slot_code)
+            .fetch_optional(&self.db)
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {e}")))?;
+        Ok(row.map(|(count,)| count > 0).unwrap_or(false))
+    }
+
+    async fn resolve_or_clone_org_listing(
+        &self,
+        context: &AppstoreRequestContext,
+        public_listing_id: &str,
+    ) -> Result<String, AppstoreServiceError> {
+        let organization_id = context.organization_id.as_deref().unwrap_or("0");
+        let mut tx = self
+            .db
+            .begin()
+            .await
+            .map_err(|e| AppstoreServiceError::Internal(format!("Database error: {}", e)))?;
+        let result = crate::repository::public_market::resolve_or_clone_public_listing_for_org(
+            &self.db,
+            &mut tx,
+            &context.tenant_id,
+            organization_id,
+            public_listing_id,
+        )
+        .await
+        .map_err(crate::repository::public_market::map_to_catalog_error);
+        match result {
+            Ok(listing_id) => {
+                tx.commit().await.map_err(|e| {
+                    AppstoreServiceError::Internal(format!("Database error: {}", e))
+                })?;
+                Ok(listing_id)
+            }
+            Err(error) => {
+                let _ = tx.rollback().await;
+                Err(error)
+            }
+        }
     }
 }
 
