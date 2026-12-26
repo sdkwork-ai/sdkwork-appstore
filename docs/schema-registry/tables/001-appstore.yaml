@@ -27,48 +27,6 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_app_template
-  domain: appstore
-  profile: appstore_entity
-  compliance_level: L2
-  system_of_record: true
-  generated_by_this_project: true
-  write_owner: appstore-platform
-  common_columns: tenant_entity
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  columns:
-    id: int64
-- table: appstore_app_template_usage
-  domain: appstore
-  profile: appstore_entity
-  compliance_level: L2
-  system_of_record: true
-  generated_by_this_project: true
-  write_owner: appstore-platform
-  common_columns: tenant_entity
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  columns:
-    id: int64
-- table: appstore_app_template_version
-  domain: appstore
-  profile: appstore_entity
-  compliance_level: L2
-  system_of_record: true
-  generated_by_this_project: true
-  write_owner: appstore-platform
-  common_columns: tenant_entity
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  columns:
-    id: int64
 - table: appstore_catalog_chart_snapshot
   domain: appstore
   profile: appstore_entity
