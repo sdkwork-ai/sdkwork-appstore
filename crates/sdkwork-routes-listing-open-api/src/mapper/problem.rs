@@ -7,6 +7,7 @@ pub fn map_service_error(error: AppstoreServiceError) -> (u16, String) {
         AppstoreServiceError::InvalidState(msg) => (422, msg),
         AppstoreServiceError::ValidationFailed(msg) => (400, msg),
         AppstoreServiceError::PermissionDenied(msg) => (403, msg),
+        AppstoreServiceError::OrganizationScopeRequired(msg) => (403, msg),
         AppstoreServiceError::Conflict(msg) => (409, msg),
         AppstoreServiceError::Internal(msg) => (500, msg),
     }
