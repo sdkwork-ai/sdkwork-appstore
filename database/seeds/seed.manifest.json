@@ -50,7 +50,8 @@
         "common/011_platform_dictionary.sql"
       ],
       "locales": {
-        "zh-CN": []
+        "zh-CN": [],
+        "en-US": []
       }
     },
     "standard": {
@@ -91,6 +92,18 @@
           "locales/en-US/005_ai_model_benchmark_apps_en.sql"
         ]
       }
+    }
+  },
+  "oems": {
+    "birdcoder": {
+      "version": "1.0.0",
+      "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": []
+    },
+    "aidaxuesheng": {
+      "version": "1.0.0",
+      "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": []
     }
   }
 }

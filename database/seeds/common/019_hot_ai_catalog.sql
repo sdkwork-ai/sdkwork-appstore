@@ -346,7 +346,7 @@ ON CONFLICT (id) DO NOTHING;
 -- Step 5: 分发矩阵。web 为直接打开，桌面三平台出安装包，移动端出扫码位，
 -- 小程序仅在确有官方小程序时声明。access_url 是该产品对外入口。
 UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://claude.com/product/claude-code' WHERE id = 'app-claude-code';
-UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://www.birdcoder.com' WHERE id = 'app-birdcoder';
+UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://sdkwork.com/apps/sdkwork-birdcoder' WHERE id = 'app-birdcoder';
 UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://openai.com/codex' WHERE id = 'app-codex';
 UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://antigravity.google' WHERE id = 'app-antigravity';
 UPDATE appstore_application SET platforms = '["web","windows","macos","linux"]'::jsonb, access_url = 'https://opencode.ai' WHERE id = 'app-opencode';

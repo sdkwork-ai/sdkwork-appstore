@@ -75,24 +75,24 @@
   },
   "surfaces": {
     "sdkwork-appstore-flutter-mobile": {
-      "deployApplicationId": "390908399044268032",
-      "deployApplicationUuid": "7cd7f7f0-a0a2-41a9-a194-a4e80ced67b8"
+      "deployApplicationId": "396337196493180928",
+      "deployApplicationUuid": "ff67710f-ffa3-4d75-9d62-77066893d88e"
     },
     "sdkwork-appstore-mini-program": {
-      "deployApplicationId": "390908402445848576",
-      "deployApplicationUuid": "77f1e8a4-8921-40a6-adcd-fcfea265bfa1"
+      "deployApplicationId": "396337670319509504",
+      "deployApplicationUuid": "56da29f0-3996-4e4f-9682-05eee6bee12e"
     },
     "sdkwork-appstore-h5": {
-      "deployApplicationId": "390908400738766848",
-      "deployApplicationUuid": "de870654-a930-4dd2-9502-4b345232484e"
+      "deployApplicationId": "396337401770807296",
+      "deployApplicationUuid": "665da54e-fe8b-4f89-9255-ff124bcc04a6"
     },
     "sdkwork-appstore-pc": {
-      "deployApplicationId": "390908402504568832",
-      "deployApplicationUuid": "82d07a08-4b2f-4891-bc4b-94e1e7022fc6"
+      "deployApplicationId": "396337666053902336",
+      "deployApplicationUuid": "1c49bd66-bed0-49ad-b675-f81ea42a4f7d"
     },
     "sdkwork-appstore-harmony-mobile": {
-      "deployApplicationId": "390908400772321280",
-      "deployApplicationUuid": "430ba70e-ba24-4cea-8f53-5c82d87299cf"
+      "deployApplicationId": "396337611460841472",
+      "deployApplicationUuid": "55939a2e-5e53-463a-9474-92d41c4e0521"
     }
   },
   "tokens": {
@@ -102,7 +102,7 @@
     "ownershipScope": "TENANT"
   },
   "repository": {
-    "deployApplicationId": "390908399061045248",
-    "deployApplicationUuid": "9221486d-0fc0-4328-a507-11787d40548f"
+    "deployApplicationId": "396337196350574593",
+    "deployApplicationUuid": "2903349b-a5e3-4a95-a47c-078cc7643337"
   }
 }
