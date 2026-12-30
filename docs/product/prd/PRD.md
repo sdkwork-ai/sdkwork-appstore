@@ -880,14 +880,14 @@ Backend Admin
 | 域 | 核心表 | 说明 |
 | --- | --- | --- |
 | Publisher | `appstore_publisher`、`appstore_publisher_member`、`appstore_publisher_verification` | 开发者主体与认证 |
-| Listing | `appstore_listing`、`appstore_listing_localization`、`appstore_listing_media` | 上架信息与媒体 |
-| Release | `appstore_release`、`appstore_release_artifact`、`appstore_release_rollout` | 版本、制品、灰度 |
+| Listing | `appstore_application_listing`、`appstore_application_listing_localization`、`appstore_application_listing_media` | 上架信息与媒体 |
+| Release | `appstore_application_release`、`appstore_application_release_artifact`、`appstore_application_release_rollout` | 版本、制品、灰度 |
 | Catalog | `appstore_catalog_collection`、`appstore_catalog_featured_slot`、`appstore_catalog_chart_snapshot` | 发现与运营 |
 | Library | `appstore_user_library_item`、`appstore_download_grant`、`appstore_install_event` | 用户资产 |
 | Moderation | `appstore_moderation_review`、`appstore_moderation_decision`、`appstore_moderation_appeal` | 审核与申诉 |
 | Compliance | `appstore_compliance_profile`、`appstore_compliance_permission_disclosure` | 隐私与合规 |
 | Search | `appstore_catalog_search_history`、`appstore_catalog_trending_term` | 搜索历史与热词 |
-| Analytics | `appstore_listing_metric_snapshot` | 指标快照 |
+| Analytics | `appstore_application_listing_metric_snapshot` | 指标快照 |
 
 ---
 

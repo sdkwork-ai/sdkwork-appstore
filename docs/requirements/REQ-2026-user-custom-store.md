@@ -113,7 +113,7 @@ CREATE INDEX idx_user_store_share_owner ON appstore_user_store_share (tenant_id,
 erDiagram
     appstore_user_category ||--o{ appstore_user_category_item : contains
     appstore_user_store_share }o--|| appstore_user_category : "scope=selected 时引用"
-    appstore_user_category_item }o--|| appstore_listing : "listing_id 引用(仅id,经port取卡片)"
+    appstore_user_category_item }o--|| appstore_application_listing : "listing_id 引用(仅id,经port取卡片)"
 
     appstore_user_category {
         text id PK

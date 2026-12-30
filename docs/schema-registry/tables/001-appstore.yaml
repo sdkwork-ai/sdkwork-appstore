@@ -1,5 +1,5 @@
 tables:
-- table: appstore_app
+- table: appstore_application
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -13,7 +13,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_app_dependency
+- table: appstore_application_dependency
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -209,7 +209,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_listing
+- table: appstore_application_listing
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -223,7 +223,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_listing_category_binding
+- table: appstore_application_listing_category_binding
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -237,7 +237,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_listing_localization
+- table: appstore_application_listing_localization
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -251,7 +251,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_listing_media
+- table: appstore_application_listing_media
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -265,7 +265,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_listing_metric_snapshot
+- table: appstore_application_listing_metric_snapshot
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -279,7 +279,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_listing_submission
+- table: appstore_application_listing_submission
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -293,7 +293,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_listing_tag_binding
+- table: appstore_application_listing_tag_binding
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -419,7 +419,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_release
+- table: appstore_application_release
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -433,7 +433,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_release_artifact
+- table: appstore_application_release_artifact
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -447,7 +447,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_release_channel
+- table: appstore_application_release_channel
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -461,7 +461,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_release_note_localization
+- table: appstore_application_release_note_localization
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -475,7 +475,7 @@ tables:
   - worker
   columns:
     id: int64
-- table: appstore_release_rollout
+- table: appstore_application_release_rollout
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -532,6 +532,538 @@ tables:
   columns:
     id: int64
 - table: appstore_user_wishlist_item
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_operator_action
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_catalog_search_history
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_catalog_trending_term
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_moderation_appeal
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_feedback
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_platform_dictionary
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_signing_credential
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_rating_distribution_snapshot
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_promo_code_batch
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_promo_code
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_catalog_search_doc
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_analytics_metric_daily
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_user_category
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_user_category_item
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_user_store_share
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_web_rate_limit_bucket
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_web_idempotency_entry
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_listing_iap_item
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_release_beta_invite
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_listing_rating
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_platform
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_download_profile
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_platform_release
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_listing_review
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_listing_review_vote
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_listing_review_report
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_listing_price
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_release_tester_group
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_release_tester_group_member
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_sku
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_sku_attribute
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_sku_model
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_sku_contributor
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_deployment_binding
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_application_version
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_expert_catalog
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_listing_visibility_policy
+  domain: appstore
+  profile: appstore_entity
+  compliance_level: L2
+  system_of_record: true
+  generated_by_this_project: true
+  write_owner: appstore-platform
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    id: int64
+- table: appstore_listing_visibility_grant
   domain: appstore
   profile: appstore_entity
   compliance_level: L2

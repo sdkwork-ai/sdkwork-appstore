@@ -103,8 +103,8 @@ SDKWork needs a first-class application marketplace comparable to Apple App Stor
 | Requirement | Database | API tag | SDK namespace |
 | --- | --- | --- | --- |
 | Publisher | `appstore_publisher*` | `publishers` | `store.publishers` |
-| Listing | `appstore_listing*` | `listings` | `store.listings` |
-| Release | `appstore_release*` | `releases` | `store.releases` |
+| Listing | `appstore_application_listing*` | `listings` | `store.listings` |
+| Release | `appstore_application_release*` | `releases` | `store.releases` |
 | Catalog | `appstore_catalog*` | `catalog` | `store.catalog` |
 | Library | `appstore_user_*` | `library` | `store.library` |
 | Moderation | `appstore_moderation*` | `moderation` | `store.moderation` |

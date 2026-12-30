@@ -50,8 +50,8 @@ External SDKs: IAM, Drive, Platform, Comments, Notifications, Commerce checkout 
 | Domain | Service crate | Primary tables |
 | --- | --- | --- |
 | Publisher | publisher-service | `appstore_publisher*` |
-| Listing | listing-service | `appstore_listing*` |
-| Release | release-service | `appstore_release*` |
+| Listing | listing-service | `appstore_application_listing*` |
+| Release | release-service | `appstore_application_release*` |
 | Catalog | catalog-service | `appstore_catalog*` |
 | Library | library-service | `appstore_user_*`, `appstore_download_grant` |
 | Moderation | moderation-service | `appstore_moderation*` |
