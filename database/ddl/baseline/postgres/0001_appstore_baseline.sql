@@ -895,7 +895,7 @@ CREATE INDEX IF NOT EXISTS idx_appstore_app_template_usage_template ON appstore_
 CREATE INDEX IF NOT EXISTS idx_appstore_app_template_usage_target ON appstore_app_template_usage (tenant_id, organization_id, target_app_id, created_at, id);
 CREATE INDEX IF NOT EXISTS idx_appstore_app_template_usage_user ON appstore_app_template_usage (tenant_id, organization_id, user_id, created_at, id);
 
--- folded migration: migrations/postgres/0002_appstore_extensions.up.sql
+-- baseline legacy block: migrations/postgres/0002_appstore_extensions.up.sql
 -- SDKWork App Store extension schema
 -- Domain: appstore | Prefix: appstore_ | Compliance: L2 (selected L3 tables noted)
 -- Extends 0001_appstore_foundation.sql with search, appeals, IAP, beta, and template tables
@@ -1011,7 +1011,7 @@ CREATE INDEX IF NOT EXISTS idx_appstore_app_template_usage_template
 CREATE INDEX IF NOT EXISTS idx_appstore_app_template_version_template
   ON appstore_app_template_version (tenant_id, template_id, status);
 
--- folded migration: migrations/postgres/0003_appstore_rating_feedback.up.sql
+-- baseline legacy block: migrations/postgres/0003_appstore_rating_feedback.up.sql
 -- 0003_appstore_rating_feedback.up.sql
 -- Listing ratings (storefront star ratings + review title) and user feedback.
 
@@ -1049,7 +1049,7 @@ CREATE TABLE IF NOT EXISTS appstore_feedback (
 CREATE INDEX IF NOT EXISTS idx_appstore_feedback_tenant
   ON appstore_feedback (tenant_id, status, created_at DESC);
 
--- folded migration: migrations/postgres/0004_appstore_timestamps_timestamptz.up.sql
+-- baseline legacy block: migrations/postgres/0004_appstore_timestamps_timestamptz.up.sql
 -- 0004_appstore_timestamps_timestamptz.up.sql
 -- Convert module timestamp columns from TEXT to TIMESTAMPTZ.
 -- Appstore tables historically stored ISO-8601 timestamps as TEXT; row structs
