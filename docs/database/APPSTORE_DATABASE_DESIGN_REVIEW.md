@@ -1,5 +1,8 @@
 # APPSTORE 数据库设计评审：对齐行业最专业的应用市场能力
 
+> Historical record: table names and DDL below describe the pre-restructure snapshot. Current canonical tables are defined by `docs/schema-registry/tables/001-appstore.yaml`, `database/contract/schema.yaml`, and the baseline plus ordered migrations.
+
+
 - 版本：1.0（2026-09-06）
 - 范围：`database/` 全部表——评审时点 49 张基线；现已折叠为 66 张权威基线（0001 含 0002/0005 演化），加 0003 user-store（+3）与 0004 SKU（+5），运行时合计 74 张
 - 基线：`database/ddl/baseline/postgres/0001_appstore_baseline.sql`

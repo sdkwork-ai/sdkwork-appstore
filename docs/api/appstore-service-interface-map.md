@@ -42,6 +42,12 @@ This document maps each route operation to its generated handler and service met
 | `appstore.analytics.publisher.listings.retrieve` | `sdkwork-routes-metrics-backend-api` | `analytics_publisher_listings_retrieve` | `sdkwork-appstore-catalog-service` | `analytics_publisher_listings_retrieve` | Implemented |
 | `appstore.analytics.operator.dashboard.retrieve` | `sdkwork-routes-metrics-backend-api` | `analytics_operator_dashboard_retrieve` | `sdkwork-appstore-catalog-service` | `analytics_operator_dashboard_retrieve` | Implemented |
 | `appstore.analytics.operator.search.retrieve` | `sdkwork-routes-metrics-backend-api` | `analytics_operator_search_retrieve` | `sdkwork-appstore-catalog-service` | `analytics_operator_search_retrieve` | Implemented |
+| `appstore.catalog.admin.categories.public.list` | `sdkwork-routes-appstore-catalog-backend-api` | `catalog_admin_public_categories_list` | `sdkwork-appstore-catalog-service` | `admin_public_categories_list` | Implemented |
+| `appstore.catalog.categories.public.import` | `sdkwork-routes-appstore-catalog-backend-api` | `catalog_categories_public_import` | `sdkwork-appstore-catalog-service` | `import_public_category` | Implemented |
+| `appstore.catalog.admin.collections.public.list` | `sdkwork-routes-appstore-catalog-backend-api` | `catalog_admin_public_collections_list` | `sdkwork-appstore-catalog-service` | `admin_public_collections_list` | Implemented |
+| `appstore.catalog.collections.public.import` | `sdkwork-routes-appstore-catalog-backend-api` | `catalog_collections_public_import` | `sdkwork-appstore-catalog-service` | `import_public_collection` | Implemented |
+| `appstore.catalog.admin.featured.public.list` | `sdkwork-routes-appstore-catalog-backend-api` | `catalog_admin_public_featured_list` | `sdkwork-appstore-catalog-service` | `admin_public_featured_list` | Implemented |
+| `appstore.catalog.featured.public.import` | `sdkwork-routes-appstore-catalog-backend-api` | `catalog_featured_public_import` | `sdkwork-appstore-catalog-service` | `import_public_featured_slot` | Implemented |
 
 ## sdkwork-appstore-compliance-service
 
@@ -117,6 +123,11 @@ This document maps each route operation to its generated handler and service met
 | `appstore.listings.similar.list` | `sdkwork-routes-listing-app-api` | `listings_similar_list` | `sdkwork-appstore-listing-service` | `listings_similar_list` | Implemented |
 | `appstore.listings.developerOther.list` | `sdkwork-routes-listing-app-api` | `listings_developer_other_list` | `sdkwork-appstore-listing-service` | `listings_developer_other_list` | Implemented |
 | `appstore.listings.editorial.retrieve` | `sdkwork-routes-listing-app-api` | `listings_editorial_retrieve` | `sdkwork-appstore-listing-service` | `listings_editorial_retrieve` | Implemented |
+| `appstore.listings.admin.public.list` | `sdkwork-routes-listing-backend-api` | `listings_admin_public_list` | `sdkwork-appstore-listing-service` | `admin_public_list_listings` | Implemented |
+| `appstore.listings.admin.public.import` | `sdkwork-routes-listing-backend-api` | `listings_admin_public_import` | `sdkwork-appstore-listing-service` | `admin_import_public_listing` | Implemented |
+| `appstore.listings.admin.roleGrants.update` | `sdkwork-routes-listing-backend-api` | `listings_admin_role_grants_update` | `sdkwork-appstore-listing-service` | `update_listing_role_grants` | Implemented |
+| `appstore.catalog.visibilityPolicy.retrieve` | `sdkwork-routes-listing-backend-api` | `catalog_visibility_policy_retrieve` | `sdkwork-appstore-listing-service` | `retrieve_visibility_policy` | Implemented |
+| `appstore.catalog.visibilityPolicy.update` | `sdkwork-routes-listing-backend-api` | `catalog_visibility_policy_update` | `sdkwork-appstore-listing-service` | `update_visibility_policy` | Implemented |
 
 ## sdkwork-appstore-market-service
 

@@ -1,5 +1,8 @@
 # 应用工厂商业化落地差距报告（三消费面 + 五模型）
 
+> Historical record: table names and DDL below describe the pre-restructure snapshot. Current canonical tables are defined by `docs/schema-registry/tables/001-appstore.yaml`, `database/contract/schema.yaml`, and the baseline plus ordered migrations.
+
+
 - 状态：待评审
 - 日期：2026-11-17
 - 范围：`sdkwork-appstore`、`sdkwork-deployments`、`sdkwork-iam`、`sdkwork-cloudrouter`（admin 应用中心）、`sdkwork-birdcoder2`（我的应用）、`sdkwork-webserver`（应用发布）

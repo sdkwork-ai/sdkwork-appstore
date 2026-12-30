@@ -1,6 +1,9 @@
 # 多租户应用工厂：数据库重构完整方案
 
-- 状态：待评审
+> Historical record: table names and DDL below describe the pre-restructure snapshot. Current canonical tables are defined by `docs/schema-registry/tables/001-appstore.yaml`, `database/contract/schema.yaml`, and the baseline plus ordered migrations.
+
+
+- 状态：历史方案（相关迁移已在 0007/0008/0011 等落地）
 - 日期：2026-11-17
 - 范围：`sdkwork-iam`（67 表）、`sdkwork-deployments`（67 表）、`sdkwork-appstore`（74 表），合计 208 张表
 - 依据：`APPLICATION_IDENTITY_SPEC.md`、`DATABASE_SPEC.md` §7/§8、`DATABASE_FRAMEWORK_SPEC.md` §7、`ADR-20261117-design-time-table-prefix.md`

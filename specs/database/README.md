@@ -1,6 +1,14 @@
 # appstore Database Registry
 
-Portable data contracts for `sdkwork-appstore`. Compliance target: **L2** (L3 for moderation audit and download grants).
+This directory is a deprecated compatibility mirror retained for `tools/verify-appstore-design.mjs`.
+The canonical database lifecycle assets live under `database/`; the published table contract lives
+under `docs/schema-registry/`.
+
+- Canonical contract: `database/contract/schema.yaml`
+- Canonical table registry: `database/contract/table-registry.json`
+- Published schema registry: `docs/schema-registry/tables/001-appstore.yaml`
+- Baseline and migrations: `database/ddl/baseline/postgres/` and `database/migrations/postgres/`
+- Current table count: 77
 
 ## Module Prefix
 
@@ -17,92 +25,84 @@ Portable data contracts for `sdkwork-appstore`. Compliance target: **L2** (L3 fo
 | instant | ISO-8601 UTC |
 | enum | string token |
 
-## Entity Groups
-
-```mermaid
-erDiagram
-  appstore_publisher ||--o{ appstore_listing : owns
-  appstore_app ||--o| appstore_listing : projects
-  appstore_app ||--o{ appstore_app_dependency : depends
-  appstore_listing ||--o{ appstore_listing_localization : has
-  appstore_listing ||--o{ appstore_listing_media : has
-  appstore_listing ||--o{ appstore_listing_submission : submits
-  appstore_listing ||--|| appstore_compliance_profile : declares
-  appstore_listing ||--o{ appstore_release : publishes
-  appstore_release ||--o{ appstore_release_artifact : ships
-  appstore_release ||--o| appstore_release_rollout : controls
-  appstore_release ||--o{ appstore_market_release : distributes
-  appstore_market_channel ||--o{ appstore_market_release : targets
-  appstore_category ||--o{ appstore_listing_category_binding : groups
-  appstore_catalog_collection ||--o{ appstore_catalog_collection_item : contains
-  appstore_user_library_item }o--|| appstore_listing : installs
-  appstore_entitlement }o--|| appstore_app : grants
-  appstore_user_wishlist_item }o--|| appstore_listing : saves
-  appstore_moderation_review ||--|| appstore_listing_submission : reviews
-```
-
 ## Table Catalog
 
-| Table | Profile | Write owner | Description |
-| --- | --- | --- | --- |
-| `appstore_idempotency_key` | control | store-api | Idempotent command deduplication |
-| `appstore_publisher` | master | publisher-service | Developer/publisher account |
-| `appstore_publisher_member` | master | publisher-service | Publisher team membership |
-| `appstore_publisher_verification` | master | publisher-service | Business/developer verification |
-| `appstore_app` | master | app-service | SDKWork App Store application fact source |
-| `appstore_app_dependency` | relation | app-service | App dependency and compatibility metadata |
-| `appstore_category` | master | catalog-service | Store taxonomy node |
-| `appstore_tag` | master | catalog-service | Faceted tag dictionary |
-| `appstore_listing` | master | listing-service | Store listing bound to registered app |
-| `appstore_listing_localization` | master | listing-service | Locale-specific listing copy |
-| `appstore_listing_media` | master | listing-service | Icon/screenshot/video references |
-| `appstore_listing_category_binding` | relation | listing-service | Listing-to-category mapping |
-| `appstore_listing_tag_binding` | relation | listing-service | Listing-to-tag mapping |
-| `appstore_listing_submission` | workflow | listing-service | Submission/review pipeline state |
-| `appstore_compliance_profile` | master | compliance-service | Privacy/content rating snapshot |
-| `appstore_compliance_permission_disclosure` | master | compliance-service | Declared app permissions |
-| `appstore_release` | master | release-service | Version/build metadata |
-| `appstore_release_note_localization` | master | release-service | Release notes per locale |
-| `appstore_release_artifact` | master | release-service | Platform install package metadata |
-| `appstore_release_rollout` | master | release-service | Staged rollout configuration |
-| `appstore_release_channel` | master | release-service | Production/beta/internal channels |
-| `appstore_market_channel` | master | distribution-service | SDKWork and external store channel metadata |
-| `appstore_market_release` | workflow | distribution-service | Per-channel release status and rollout |
-| `appstore_regional_availability` | master | listing-service | Territory availability matrix |
-| `appstore_moderation_review` | workflow | moderation-service | Operator review task |
-| `appstore_moderation_decision` | audit_event | moderation-service | Immutable review decision |
-| `appstore_catalog_collection` | master | catalog-service | Editorial collection |
-| `appstore_catalog_collection_item` | relation | catalog-service | Collection membership |
-| `appstore_catalog_featured_slot` | master | catalog-service | Featured placement schedule |
-| `appstore_catalog_chart_snapshot` | read_model | analytics-worker | Daily chart rankings |
-| `appstore_user_library_item` | master | library-service | Installed/owned listing for user |
-| `appstore_user_wishlist_item` | master | library-service | Saved listing for user |
-| `appstore_entitlement` | master | entitlement-service | Subject-level install/use/update grants |
-| `appstore_download_grant` | ledger_event | release-service | Time-bound download authorization |
-| `appstore_install_event` | audit_event | library-service | Install/update/uninstall facts |
-| `appstore_listing_metric_snapshot` | read_model | analytics-worker | Daily listing metrics |
-
-## Cross-Domain References
-
-| Field | External owner | Rule |
+| Table | Profile | Write owner |
 | --- | --- | --- |
-| `app_id` | platform / registered app | Stable app registration identity |
-| `app_key` | platform manifest | Immutable `app.key` from manifest |
-| `comments_thread_id` | sdkwork-comments | Review thread binding |
-| `drive_node_id` | sdkwork-drive | Binary and media storage |
-| `media_resource_id` | drive/media | Public DTO projection |
-| `commerce_product_id` | sdkwork-commerce (deleted) | Paid listing linkage (optional) |
-
-## Index Strategy
-
-- All tenant-scoped list queries: `(tenant_id, organization_id, <status or sort>, created_at DESC)`
-- Public catalog browse: `(tenant_id, listing_status, storefront_visibility, published_at DESC)`
-- User library: `(tenant_id, user_id, library_status, updated_at DESC)`
-- Update check: `(tenant_id, app_key, channel_code, platform, architecture)`
-- Moderation queue: `(tenant_id, review_status, priority, submitted_at ASC)`
-
-## Migration Source
-
-Authoritative DDL: `migrations/0001_appstore_foundation.sql`
-
-Any schema change must update this registry first, then add a forward migration.
+| `appstore_application` | appstore_entity | appstore-platform |
+| `appstore_application_dependency` | appstore_entity | appstore-platform |
+| `appstore_catalog_chart_snapshot` | appstore_entity | appstore-platform |
+| `appstore_catalog_collection` | appstore_entity | appstore-platform |
+| `appstore_catalog_collection_item` | appstore_entity | appstore-platform |
+| `appstore_catalog_collection_localization` | appstore_entity | appstore-platform |
+| `appstore_catalog_featured_slot` | appstore_entity | appstore-platform |
+| `appstore_category` | appstore_entity | appstore-platform |
+| `appstore_category_localization` | appstore_entity | appstore-platform |
+| `appstore_compliance_permission_disclosure` | appstore_entity | appstore-platform |
+| `appstore_compliance_profile` | appstore_entity | appstore-platform |
+| `appstore_download_grant` | appstore_entity | appstore-platform |
+| `appstore_entitlement` | appstore_entity | appstore-platform |
+| `appstore_idempotency_key` | appstore_entity | appstore-platform |
+| `appstore_install_event` | appstore_entity | appstore-platform |
+| `appstore_application_listing` | appstore_entity | appstore-platform |
+| `appstore_application_listing_category_binding` | appstore_entity | appstore-platform |
+| `appstore_application_listing_localization` | appstore_entity | appstore-platform |
+| `appstore_application_listing_media` | appstore_entity | appstore-platform |
+| `appstore_application_listing_metric_snapshot` | appstore_entity | appstore-platform |
+| `appstore_application_listing_submission` | appstore_entity | appstore-platform |
+| `appstore_application_listing_tag_binding` | appstore_entity | appstore-platform |
+| `appstore_market_channel` | appstore_entity | appstore-platform |
+| `appstore_market_release` | appstore_entity | appstore-platform |
+| `appstore_moderation_decision` | appstore_entity | appstore-platform |
+| `appstore_moderation_review` | appstore_entity | appstore-platform |
+| `appstore_publisher` | appstore_entity | appstore-platform |
+| `appstore_publisher_member` | appstore_entity | appstore-platform |
+| `appstore_publisher_verification` | appstore_entity | appstore-platform |
+| `appstore_regional_availability` | appstore_entity | appstore-platform |
+| `appstore_application_release` | appstore_entity | appstore-platform |
+| `appstore_application_release_artifact` | appstore_entity | appstore-platform |
+| `appstore_application_release_channel` | appstore_entity | appstore-platform |
+| `appstore_application_release_note_localization` | appstore_entity | appstore-platform |
+| `appstore_application_release_rollout` | appstore_entity | appstore-platform |
+| `appstore_tag` | appstore_entity | appstore-platform |
+| `appstore_tag_localization` | appstore_entity | appstore-platform |
+| `appstore_user_library_item` | appstore_entity | appstore-platform |
+| `appstore_user_wishlist_item` | appstore_entity | appstore-platform |
+| `appstore_operator_action` | appstore_entity | appstore-platform |
+| `appstore_catalog_search_history` | appstore_entity | appstore-platform |
+| `appstore_catalog_trending_term` | appstore_entity | appstore-platform |
+| `appstore_moderation_appeal` | appstore_entity | appstore-platform |
+| `appstore_feedback` | appstore_entity | appstore-platform |
+| `appstore_platform_dictionary` | appstore_entity | appstore-platform |
+| `appstore_signing_credential` | appstore_entity | appstore-platform |
+| `appstore_rating_distribution_snapshot` | appstore_entity | appstore-platform |
+| `appstore_promo_code_batch` | appstore_entity | appstore-platform |
+| `appstore_promo_code` | appstore_entity | appstore-platform |
+| `appstore_catalog_search_doc` | appstore_entity | appstore-platform |
+| `appstore_analytics_metric_daily` | appstore_entity | appstore-platform |
+| `appstore_user_category` | appstore_entity | appstore-platform |
+| `appstore_user_category_item` | appstore_entity | appstore-platform |
+| `appstore_user_store_share` | appstore_entity | appstore-platform |
+| `appstore_web_rate_limit_bucket` | appstore_entity | appstore-platform |
+| `appstore_web_idempotency_entry` | appstore_entity | appstore-platform |
+| `appstore_application_listing_iap_item` | appstore_entity | appstore-platform |
+| `appstore_application_release_beta_invite` | appstore_entity | appstore-platform |
+| `appstore_application_listing_rating` | appstore_entity | appstore-platform |
+| `appstore_application_platform` | appstore_entity | appstore-platform |
+| `appstore_application_download_profile` | appstore_entity | appstore-platform |
+| `appstore_application_platform_release` | appstore_entity | appstore-platform |
+| `appstore_application_listing_review` | appstore_entity | appstore-platform |
+| `appstore_application_listing_review_vote` | appstore_entity | appstore-platform |
+| `appstore_application_listing_review_report` | appstore_entity | appstore-platform |
+| `appstore_application_listing_price` | appstore_entity | appstore-platform |
+| `appstore_application_release_tester_group` | appstore_entity | appstore-platform |
+| `appstore_application_release_tester_group_member` | appstore_entity | appstore-platform |
+| `appstore_application_sku` | appstore_entity | appstore-platform |
+| `appstore_application_sku_attribute` | appstore_entity | appstore-platform |
+| `appstore_application_sku_model` | appstore_entity | appstore-platform |
+| `appstore_application_sku_contributor` | appstore_entity | appstore-platform |
+| `appstore_application_deployment_binding` | appstore_entity | appstore-platform |
+| `appstore_application_version` | appstore_entity | appstore-platform |
+| `appstore_expert_catalog` | appstore_entity | appstore-platform |
+| `appstore_listing_visibility_policy` | appstore_entity | appstore-platform |
+| `appstore_listing_visibility_grant` | appstore_entity | appstore-platform |

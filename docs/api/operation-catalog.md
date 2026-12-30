@@ -225,3 +225,19 @@ Mutating operations accept header `Idempotency-Key`. Scopes:
 - `appstore.library.install`
 - `appstore.downloadGrants.create`
 - `appstore.moderation.decisions.create`
+
+## Backend API — Application Identity And Public Market Operations
+
+| operationId | Method | Path | Permission |
+| --- | --- | --- | --- |
+| `appstore.catalog.admin.categories.public.list` | GET | `/backend/v3/api/appstore/catalog/categories/public` | `-` |
+| `appstore.catalog.categories.public.import` | POST | `/backend/v3/api/appstore/catalog/categories/public/{categoryCode}/import` | `-` |
+| `appstore.catalog.admin.collections.public.list` | GET | `/backend/v3/api/appstore/catalog/collections/public` | `-` |
+| `appstore.catalog.collections.public.import` | POST | `/backend/v3/api/appstore/catalog/collections/public/{collectionCode}/import` | `-` |
+| `appstore.catalog.admin.featured.public.list` | GET | `/backend/v3/api/appstore/catalog/featured/public` | `-` |
+| `appstore.catalog.featured.public.import` | POST | `/backend/v3/api/appstore/catalog/featured/public/{slotCode}/import` | `-` |
+| `appstore.listings.admin.public.list` | GET | `/backend/v3/api/listings/public` | `-` |
+| `appstore.listings.admin.public.import` | POST | `/backend/v3/api/listings/public/{listingId}/import` | `-` |
+| `appstore.listings.admin.roleGrants.update` | PUT | `/backend/v3/api/listings/{listingId}/role_grants` | `-` |
+| `appstore.catalog.visibilityPolicy.retrieve` | GET | `/backend/v3/api/appstore/catalog/visibility_policy` | `-` |
+| `appstore.catalog.visibilityPolicy.update` | PUT | `/backend/v3/api/appstore/catalog/visibility_policy` | `-` |

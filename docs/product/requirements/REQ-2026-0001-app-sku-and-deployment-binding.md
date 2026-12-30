@@ -13,10 +13,10 @@ runtime profiles. The storefront must surface one variant by default, each varia
 deployed to more than one `sdkwork-deployments` application and environment, and operators
 must be able to see which model and tool produced a given variant.
 
-The baseline could not express any of this. `appstore_release` models a **published
+The baseline could not express any of this. `appstore_application_release` models a **published
 artifact**, not a variant: it only exists after a publish attempt, carries exactly one
 `version_code`, cannot represent "same version, two profiles", and has no development
-provenance. There was no default-selection guarantee, and `appstore_app` had no link to the
+provenance. There was no default-selection guarantee, and `appstore_application` had no link to the
 `deploy_app` / `deploy_deployment` entities owned by `sdkwork-deployments`.
 
 Vocabulary also blocked a naive fix: `version` already meant three unrelated things in this
@@ -42,12 +42,12 @@ overload.
 
 - Reconciling legacy `id TEXT` tables in the baseline. They converge later under
   expand-and-contract; this requirement only stops adding new ones.
-- Replacing `appstore_release` or `appstore_platform_release`. They stay the publish
+- Replacing `appstore_application_release` or `appstore_application_platform_release`. They stay the publish
   artifacts and gain a nullable spec reference.
 - Owning deployment semantics. Environments, deployment targets, and deployment status
   remain `sdkwork-deployments` property; appstore stores a reference plus a snapshot.
 - Per-spec pricing, entitlement, or checkout behavior.
-- Renaming `appstore_app.version`, the SDKWork optimistic-lock column.
+- Renaming `appstore_application.version`, the SDKWork optimistic-lock column.
 
 ## Personas
 
@@ -140,13 +140,13 @@ overload.
 
 | Requirement | Database | API tag | Surface | Status |
 | --- | --- | --- | --- | --- |
-| Spec lifecycle | `appstore_app_sku` | `apps.versions.*` | app-api, backend-api | Pending |
-| Attributes | `appstore_app_sku_attribute` | `apps.versions.attributes.*` | app-api | Pending |
-| Models | `appstore_app_sku_model` | `apps.versions.models.*` | app-api | Pending |
-| Contributors | `appstore_app_sku_contributor` | `apps.versions.contributors.*` | app-api | Pending |
-| Default selection | `appstore_app.default_sku_id`, partial unique index | `apps.versions.default.*` | app-api, backend-api | Pending |
-| Publish per spec | `appstore_release.app_sku_id`, `appstore_platform_release.app_sku_id` | `releases.*` | app-api, open-api | Partial |
-| Deployment binding | `appstore_app_deployment_binding` | `apps.deployments.*` | app-api | Pending |
+| Spec lifecycle | `appstore_application_sku` | `apps.versions.*` | app-api, backend-api | Pending |
+| Attributes | `appstore_application_sku_attribute` | `apps.versions.attributes.*` | app-api | Pending |
+| Models | `appstore_application_sku_model` | `apps.versions.models.*` | app-api | Pending |
+| Contributors | `appstore_application_sku_contributor` | `apps.versions.contributors.*` | app-api | Pending |
+| Default selection | `appstore_application.default_sku_id`, partial unique index | `apps.versions.default.*` | app-api, backend-api | Pending |
+| Publish per spec | `appstore_application_release.app_sku_id`, `appstore_application_platform_release.app_sku_id` | `releases.*` | app-api, open-api | Partial |
+| Deployment binding | `appstore_application_deployment_binding` | `apps.deployments.*` | app-api | Pending |
 
 Related decisions: [ADR-20260921-app-sku-and-deployment-binding.md](../../architecture/decisions/ADR-20260921-app-sku-and-deployment-binding.md).
 

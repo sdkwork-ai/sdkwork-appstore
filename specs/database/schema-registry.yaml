@@ -8,198 +8,238 @@ serialization:
   decimal: string
   instant: iso8601_utc
 tables:
-  - name: appstore_idempotency_key
-    profile: control
+  - name: appstore_application
+    profile: appstore_entity
     complianceLevel: L2
-  - name: appstore_publisher
-    profile: master
-    complianceLevel: L2
-  - name: appstore_publisher_member
-    profile: master
-    complianceLevel: L2
-  - name: appstore_publisher_verification
-    profile: master
-    complianceLevel: L2
-  - name: appstore_app
-    profile: master
-    complianceLevel: L2
-  - name: appstore_app_dependency
-    profile: relation
-    complianceLevel: L2
-  - name: appstore_category
-    profile: master
-    complianceLevel: L2
-  - name: appstore_category_localization
-    profile: master
-    complianceLevel: L2
-  - name: appstore_tag
-    profile: master
-    complianceLevel: L2
-  - name: appstore_tag_localization
-    profile: master
-    complianceLevel: L2
-  - name: appstore_listing
-    profile: master
-    complianceLevel: L2
-  - name: appstore_listing_localization
-    profile: master
-    complianceLevel: L2
-  - name: appstore_listing_media
-    profile: master
-    complianceLevel: L2
-  - name: appstore_listing_category_binding
-    profile: relation
-    complianceLevel: L2
-  - name: appstore_listing_tag_binding
-    profile: relation
-    complianceLevel: L2
-  - name: appstore_regional_availability
-    profile: master
-    complianceLevel: L2
-  - name: appstore_compliance_profile
-    profile: master
-    complianceLevel: L3
-  - name: appstore_compliance_permission_disclosure
-    profile: master
-    complianceLevel: L3
-  - name: appstore_release_channel
-    profile: master
-    complianceLevel: L2
-  - name: appstore_release
-    profile: master
-    complianceLevel: L2
-  - name: appstore_release_note_localization
-    profile: master
-    complianceLevel: L2
-  - name: appstore_release_artifact
-    profile: master
-    complianceLevel: L3
-  - name: appstore_release_rollout
-    profile: master
-    complianceLevel: L2
-  - name: appstore_market_channel
-    profile: master
-    complianceLevel: L2
-  - name: appstore_market_release
-    profile: workflow
-    complianceLevel: L2
-  - name: appstore_listing_submission
-    profile: workflow
-    complianceLevel: L2
-  - name: appstore_moderation_review
-    profile: workflow
-    complianceLevel: L3
-  - name: appstore_moderation_decision
-    profile: audit_event
-    complianceLevel: L3
-  - name: appstore_catalog_collection
-    profile: master
-    complianceLevel: L2
-  - name: appstore_catalog_collection_localization
-    profile: master
-    complianceLevel: L2
-  - name: appstore_catalog_collection_item
-    profile: relation
-    complianceLevel: L2
-  - name: appstore_catalog_featured_slot
-    profile: master
+  - name: appstore_application_dependency
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_catalog_chart_snapshot
-    profile: read_model
+    profile: appstore_entity
     complianceLevel: L2
-  - name: appstore_listing_rating
-    profile: master
+  - name: appstore_catalog_collection
+    profile: appstore_entity
     complianceLevel: L2
-  - name: appstore_feedback
-    profile: master
+  - name: appstore_catalog_collection_item
+    profile: appstore_entity
     complianceLevel: L2
-  - name: appstore_user_library_item
-    profile: master
+  - name: appstore_catalog_collection_localization
+    profile: appstore_entity
     complianceLevel: L2
-  - name: appstore_user_wishlist_item
-    profile: master
+  - name: appstore_catalog_featured_slot
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_category
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_category_localization
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_compliance_permission_disclosure
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_compliance_profile
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_download_grant
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_entitlement
-    profile: master
-    complianceLevel: L3
-  - name: appstore_download_grant
-    profile: ledger_event
-    complianceLevel: L3
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_idempotency_key
+    profile: appstore_entity
+    complianceLevel: L2
   - name: appstore_install_event
-    profile: audit_event
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_category_binding
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_localization
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_media
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_metric_snapshot
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_submission
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_tag_binding
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_market_channel
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_market_release
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_moderation_decision
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_moderation_review
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_publisher
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_publisher_member
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_publisher_verification
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_regional_availability
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_release
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_release_artifact
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_release_channel
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_release_note_localization
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_release_rollout
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_tag
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_tag_localization
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_user_library_item
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_user_wishlist_item
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_operator_action
-    profile: audit_event
-    complianceLevel: L3
-  - name: appstore_listing_metric_snapshot
-    profile: read_model
-    complianceLevel: L2
-  - name: appstore_listing_iap_item
-    profile: master
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_catalog_search_history
-    profile: audit_event
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_catalog_trending_term
-    profile: read_model
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_moderation_appeal
-    profile: workflow
-    complianceLevel: L3
-  - name: appstore_release_beta_invite
-    profile: master
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_feedback
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_platform_dictionary
-    profile: master
-    complianceLevel: L2
-  - name: appstore_app_platform
-    profile: master
-    complianceLevel: L2
-  - name: appstore_platform_release
-    profile: master
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_signing_credential
-    profile: master
-    complianceLevel: L3
-  - name: appstore_listing_review
-    profile: master
-    complianceLevel: L2
-  - name: appstore_listing_review_vote
-    profile: relation
-    complianceLevel: L2
-  - name: appstore_listing_review_report
-    profile: workflow
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_rating_distribution_snapshot
-    profile: read_model
-    complianceLevel: L2
-  - name: appstore_application_listing_price
-    profile: master
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_promo_code_batch
-    profile: master
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_promo_code
-    profile: ledger_event
-    complianceLevel: L3
-  - name: appstore_release_tester_group
-    profile: master
-    complianceLevel: L2
-  - name: appstore_release_tester_group_member
-    profile: relation
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_catalog_search_doc
-    profile: read_model
+    profile: appstore_entity
     complianceLevel: L2
   - name: appstore_analytics_metric_daily
-    profile: read_model
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_user_category
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_user_category_item
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_user_store_share
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_web_rate_limit_bucket
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_web_idempotency_entry
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_iap_item
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_release_beta_invite
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_rating
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_platform
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_download_profile
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_platform_release
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_review
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_review_vote
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_review_report
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_listing_price
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_release_tester_group
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_release_tester_group_member
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_sku
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_sku_attribute
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_sku_model
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_sku_contributor
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_deployment_binding
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_application_version
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_expert_catalog
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_listing_visibility_policy
+    profile: appstore_entity
+    complianceLevel: L2
+  - name: appstore_listing_visibility_grant
+    profile: appstore_entity
     complianceLevel: L2
 migrations:
-  # Immutable primary baseline (DATABASE_FRAMEWORK_SPEC.md section 7.5): the
-  # consolidated initialization DDL; migrations/ is reserved for post-GA
-  # changes. Ordered post-baseline migrations follow, matching
-  # `database/migrations/postgres/` (tools/appstore-database-assets.mjs is the
-  # canonical inventory reader).
   - id: "0001"
     file: ../../database/ddl/baseline/postgres/0001_appstore_baseline.sql
   - id: "0002"
@@ -213,4 +253,24 @@ migrations:
   - id: "0006"
     file: ../../database/migrations/postgres/0005_appstore_web_stores.up.sql
   - id: "0007"
+    file: ../../database/migrations/postgres/0006_app_template_platform.up.sql
+  - id: "0008"
+    file: ../../database/migrations/postgres/0007_application_identity_renames.up.sql
+  - id: "0009"
+    file: ../../database/migrations/postgres/0008_application_version_identity_slice.up.sql
+  - id: "0010"
+    file: ../../database/migrations/postgres/0009_expert_catalog.up.sql
+  - id: "0011"
+    file: ../../database/migrations/postgres/0010_expert_catalog_backfill.up.sql
+  - id: "0012"
+    file: ../../database/migrations/postgres/0011_retire_app_template_family.up.sql
+  - id: "0013"
     file: ../../database/migrations/postgres/0012_operator_action_audit.up.sql
+  - id: "0014"
+    file: ../../database/migrations/postgres/0013_application_download_profile.up.sql
+  - id: "0015"
+    file: ../../database/migrations/postgres/0014_appstore_listing_role_visibility.up.sql
+  - id: "0016"
+    file: ../../database/migrations/postgres/0015_appstore_category_organization_scope.up.sql
+  - id: "0017"
+    file: ../../database/migrations/postgres/0016_appstore_public_market_organization_scope.up.sql

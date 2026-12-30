@@ -1,6 +1,9 @@
 # 应用体系统一与数据库设计改动报告
 
-- 状态：待评审（Draft，v2：按"以 deploy 应用为身份锚点"修订）
+> Historical record: table names and DDL below describe the pre-restructure snapshot. Current canonical tables are defined by `docs/schema-registry/tables/001-appstore.yaml`, `database/contract/schema.yaml`, and the baseline plus ordered migrations.
+
+
+- 状态：历史报告（重构已落地，当前表以 database/contract 与 docs/schema-registry 为准）
 - 日期：2026-11-17
 - 范围：`sdkwork-deployments`、`sdkwork-iam`、`sdkwork-appstore` 的应用身份、应用模板、租户安装、计价与部署绑定
 - 规范依据：`DATABASE_SPEC.md` §7/§8、`DATABASE_FRAMEWORK_SPEC.md` §7、`IAM_SPEC.md`、`IAM_APPLICATION_BOOTSTRAP_SPEC.md`、`NAMING_SPEC.md` §0.2、`API_SPEC.md` §13.6

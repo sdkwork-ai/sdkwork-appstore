@@ -265,10 +265,10 @@ assertNotContains(
 
 const registryTables = extractRegistryTables(registry);
 const requiredTables = [
-  "appstore_app",
-  "appstore_app_dependency",
-  "appstore_listing",
-  "appstore_release",
+  "appstore_application",
+  "appstore_application_dependency",
+  "appstore_application_listing",
+  "appstore_application_release",
   "appstore_market_channel",
   "appstore_market_release",
   "appstore_entitlement",
