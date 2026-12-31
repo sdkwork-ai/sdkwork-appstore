@@ -1,0 +1,1119 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:b76539674adcebbe6233b0cbaa4860a0749c981a9f2d7425ff04bd5c5e4d5544",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-appstore-app-sdk",
+  "sdkName": "sdkwork-appstore-app-sdk",
+  "title": "SDKWork Appstore App SDK",
+  "sdkOwner": "sdkwork-appstore",
+  "apiAuthority": "sdkwork-appstore-app-api",
+  "apiPrefix": "/app/v3/api",
+  "surface": "app-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": "SdkworkAppstoreAppClient",
+  "packageName": "@sdkwork/appstore-app-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/appstore-app-sdk",
+      "transportPackageName": "sdkwork-appstore-app-sdk-generated-typescript",
+      "workspace": "sdkwork-appstore-app-sdk-typescript",
+      "generatedOutput": "sdkwork-appstore-app-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-appstore-app-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/appstore-app-sdk",
+      "status": "materialized",
+      "version": "0.1.0"
+    },
+    {
+      "language": "dart",
+      "packageName": "sdkwork_appstore_app_sdk",
+      "transportPackageName": "sdkwork-appstore-app-sdk-generated-typescript",
+      "workspace": "sdkwork-appstore-app-sdk-dart",
+      "generatedOutput": "sdkwork-appstore-app-sdk-dart/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "dart pub add sdkwork_appstore_app_sdk",
+      "status": "materialized",
+      "version": null
+    }
+  ],
+  "resources": [
+    {
+      "name": "catalog.appstore.catalog.categories",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.categories.list",
+          "callPath": "catalog.appstore.catalog.categories.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/categories",
+          "auth": "dual-token",
+          "summary": "List store categories"
+        },
+        {
+          "operationId": "appstore.catalog.categories.retrieve",
+          "callPath": "catalog.appstore.catalog.categories.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/categories/{categoryId}",
+          "auth": "dual-token",
+          "summary": "Retrieve category detail"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.charts",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.charts.retrieve",
+          "callPath": "catalog.appstore.catalog.charts.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/charts/{chartCode}",
+          "auth": "dual-token",
+          "summary": "Retrieve chart rankings"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.collections",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.collections.list",
+          "callPath": "catalog.appstore.catalog.collections.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/collections",
+          "auth": "dual-token",
+          "summary": "List editorial collections"
+        },
+        {
+          "operationId": "appstore.catalog.collections.retrieve",
+          "callPath": "catalog.appstore.catalog.collections.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/collections/{collectionId}",
+          "auth": "dual-token",
+          "summary": "Retrieve collection detail"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.events",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.events.list",
+          "callPath": "catalog.appstore.catalog.events.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/events",
+          "auth": "dual-token",
+          "summary": "List catalog events"
+        },
+        {
+          "operationId": "appstore.catalog.events.retrieve",
+          "callPath": "catalog.appstore.catalog.events.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/events/{eventId}",
+          "auth": "dual-token",
+          "summary": "Retrieve catalog event detail"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.experts",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.experts.list",
+          "callPath": "catalog.appstore.catalog.experts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/experts",
+          "auth": "dual-token",
+          "summary": "List the storefront AI expert roster"
+        },
+        {
+          "operationId": "appstore.catalog.experts.retrieve",
+          "callPath": "catalog.appstore.catalog.experts.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/experts/{expertRef}",
+          "auth": "dual-token",
+          "summary": "Retrieve one AI expert of the storefront roster"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.featured",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.featured.list",
+          "callPath": "catalog.appstore.catalog.featured.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/featured",
+          "auth": "dual-token",
+          "summary": "List featured placements"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.feedback",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.feedback.create",
+          "callPath": "catalog.appstore.catalog.feedback.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/appstore/catalog/feedback",
+          "auth": "dual-token",
+          "summary": "Submit storefront user feedback"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.home",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.home.retrieve",
+          "callPath": "catalog.appstore.catalog.home.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/home",
+          "auth": "dual-token",
+          "summary": "Retrieve storefront home feed"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.listings",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.listings.list",
+          "callPath": "catalog.appstore.catalog.listings.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/listings/search",
+          "auth": "dual-token",
+          "summary": "Search public listings"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.recentlyUpdated",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.recentlyUpdated.list",
+          "callPath": "catalog.appstore.catalog.recentlyUpdated.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/recently_updated",
+          "auth": "dual-token",
+          "summary": "List recently updated listings"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.recommendations",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.recommendations.list",
+          "callPath": "catalog.appstore.catalog.recommendations.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/recommendations",
+          "auth": "dual-token",
+          "summary": "List recommended listings"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.search.history",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.search.history.list",
+          "callPath": "catalog.appstore.catalog.search.history.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/search/history",
+          "auth": "dual-token",
+          "summary": "List search history"
+        },
+        {
+          "operationId": "appstore.catalog.search.history.update",
+          "callPath": "catalog.appstore.catalog.search.history.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/appstore/catalog/search/history",
+          "auth": "dual-token",
+          "summary": "Upsert search history entry"
+        },
+        {
+          "operationId": "appstore.catalog.search.history.delete",
+          "callPath": "catalog.appstore.catalog.search.history.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/appstore/catalog/search/history",
+          "auth": "dual-token",
+          "summary": "Clear search history"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.search.suggestions",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.search.suggestions.list",
+          "callPath": "catalog.appstore.catalog.search.suggestions.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/search/suggestions",
+          "auth": "dual-token",
+          "summary": "List search suggestions"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.search.trending",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.search.trending.list",
+          "callPath": "catalog.appstore.catalog.search.trending.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/catalog/search/trending",
+          "auth": "dual-token",
+          "summary": "List trending search terms"
+        }
+      ]
+    },
+    {
+      "name": "compliance.appstore.compliance.iapItems",
+      "tag": "compliance",
+      "operations": [
+        {
+          "operationId": "appstore.compliance.iapItems.list",
+          "callPath": "compliance.appstore.compliance.iapItems.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}/compliance/iap_items",
+          "auth": "dual-token",
+          "summary": "List in-app purchase items for compliance"
+        }
+      ]
+    },
+    {
+      "name": "compliance.appstore.compliance.permissions",
+      "tag": "compliance",
+      "operations": [
+        {
+          "operationId": "appstore.compliance.permissions.update",
+          "callPath": "compliance.appstore.compliance.permissions.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/listings/{listingId}/compliance/permissions",
+          "auth": "dual-token",
+          "summary": "Update permission disclosures"
+        }
+      ]
+    },
+    {
+      "name": "compliance.appstore.compliance.profile",
+      "tag": "compliance",
+      "operations": [
+        {
+          "operationId": "appstore.compliance.profile.retrieve",
+          "callPath": "compliance.appstore.compliance.profile.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}/compliance",
+          "auth": "dual-token",
+          "summary": "Retrieve compliance profile"
+        },
+        {
+          "operationId": "appstore.compliance.profile.update",
+          "callPath": "compliance.appstore.compliance.profile.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/listings/{listingId}/compliance",
+          "auth": "dual-token",
+          "summary": "Update compliance profile"
+        }
+      ]
+    },
+    {
+      "name": "downloadGrants.appstore.downloadGrants",
+      "tag": "downloadGrants",
+      "operations": [
+        {
+          "operationId": "appstore.downloadGrants.create",
+          "callPath": "downloadGrants.appstore.downloadGrants.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/download_grants",
+          "auth": "dual-token",
+          "summary": "Create download grant"
+        },
+        {
+          "operationId": "appstore.downloadGrants.consume",
+          "callPath": "downloadGrants.appstore.downloadGrants.consume",
+          "action": "consume",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/download_grants/{grantId}/consume",
+          "auth": "dual-token",
+          "summary": "Consume download grant"
+        }
+      ]
+    },
+    {
+      "name": "library.appstore.library",
+      "tag": "library",
+      "operations": [
+        {
+          "operationId": "appstore.library.install",
+          "callPath": "library.appstore.library.install",
+          "action": "install",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/library/install",
+          "auth": "dual-token",
+          "summary": "Record install and prepare download"
+        },
+        {
+          "operationId": "appstore.library.uninstall",
+          "callPath": "library.appstore.library.uninstall",
+          "action": "uninstall",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/library/uninstall",
+          "auth": "dual-token",
+          "summary": "Record uninstall"
+        }
+      ]
+    },
+    {
+      "name": "library.appstore.library.items",
+      "tag": "library",
+      "operations": [
+        {
+          "operationId": "appstore.library.items.list",
+          "callPath": "library.appstore.library.items.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/library/items",
+          "auth": "dual-token",
+          "summary": "List library items"
+        },
+        {
+          "operationId": "appstore.library.items.retrieve",
+          "callPath": "library.appstore.library.items.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/library/items/{libraryItemId}",
+          "auth": "dual-token",
+          "summary": "Retrieve library item"
+        }
+      ]
+    },
+    {
+      "name": "library.appstore.library.updates",
+      "tag": "library",
+      "operations": [
+        {
+          "operationId": "appstore.library.updates.check",
+          "callPath": "library.appstore.library.updates.check",
+          "action": "check",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/library/updates/check",
+          "auth": "dual-token",
+          "summary": "Check library updates"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.create",
+          "callPath": "listings.appstore.listings.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/listings",
+          "auth": "dual-token",
+          "summary": "Create listing for registered app"
+        },
+        {
+          "operationId": "appstore.listings.retrieve",
+          "callPath": "listings.appstore.listings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}",
+          "auth": "dual-token",
+          "summary": "Retrieve listing detail"
+        },
+        {
+          "operationId": "appstore.listings.update",
+          "callPath": "listings.appstore.listings.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/listings/{listingId}",
+          "auth": "dual-token",
+          "summary": "Update listing metadata"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.categories",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.categories.update",
+          "callPath": "listings.appstore.listings.categories.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/listings/{listingId}/categories",
+          "auth": "dual-token",
+          "summary": "Bind listing categories"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.developerOther",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.developerOther.list",
+          "callPath": "listings.appstore.listings.developerOther.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}/developer_other",
+          "auth": "dual-token",
+          "summary": "List other listings from the same developer"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.editorial",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.editorial.retrieve",
+          "callPath": "listings.appstore.listings.editorial.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}/editorial",
+          "auth": "dual-token",
+          "summary": "Retrieve listing editorial content"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.localization",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.localization.update",
+          "callPath": "listings.appstore.listings.localization.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/listings/{listingId}/localizations/{locale}",
+          "auth": "dual-token",
+          "summary": "Upsert listing localization"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.media",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.media.list",
+          "callPath": "listings.appstore.listings.media.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}/media",
+          "auth": "dual-token",
+          "summary": "List listing media"
+        },
+        {
+          "operationId": "appstore.listings.media.create",
+          "callPath": "listings.appstore.listings.media.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/listings/{listingId}/media",
+          "auth": "dual-token",
+          "summary": "Attach listing media"
+        },
+        {
+          "operationId": "appstore.listings.media.delete",
+          "callPath": "listings.appstore.listings.media.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/listings/{listingId}/media/{mediaId}",
+          "auth": "dual-token",
+          "summary": "Remove listing media"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.ratings",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.ratings.list",
+          "callPath": "listings.appstore.listings.ratings.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}/ratings",
+          "auth": "dual-token",
+          "summary": "List listing ratings"
+        },
+        {
+          "operationId": "appstore.listings.ratings.update",
+          "callPath": "listings.appstore.listings.ratings.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/listings/{listingId}/ratings/me",
+          "auth": "dual-token",
+          "summary": "Upsert the current user rating for a listing"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.regions",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.regions.update",
+          "callPath": "listings.appstore.listings.regions.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/listings/{listingId}/regions",
+          "auth": "dual-token",
+          "summary": "Update regional availability"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.releases",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.releases.list",
+          "callPath": "listings.appstore.listings.releases.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}/releases",
+          "auth": "dual-token",
+          "summary": "List releases for listing"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.releases.history",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.releases.history.list",
+          "callPath": "listings.appstore.listings.releases.history.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}/releases/history",
+          "auth": "dual-token",
+          "summary": "List release history for listing"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.remix",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.remix.retrieve",
+          "callPath": "listings.appstore.listings.remix.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/appstore/listings/{listingId}/remix",
+          "auth": "dual-token",
+          "summary": "Retrieve a listing's remix download coordinates"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.similar",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.similar.list",
+          "callPath": "listings.appstore.listings.similar.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/listings/{listingId}/similar",
+          "auth": "dual-token",
+          "summary": "List similar listings"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.submissions",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.submissions.create",
+          "callPath": "listings.appstore.listings.submissions.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/listings/{listingId}/submissions",
+          "auth": "dual-token",
+          "summary": "Submit listing for review"
+        }
+      ]
+    },
+    {
+      "name": "publishers.appstore.publishers",
+      "tag": "publishers",
+      "operations": [
+        {
+          "operationId": "appstore.publishers.create",
+          "callPath": "publishers.appstore.publishers.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/publishers",
+          "auth": "dual-token",
+          "summary": "Create publisher profile"
+        },
+        {
+          "operationId": "appstore.publishers.update",
+          "callPath": "publishers.appstore.publishers.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/publishers/{publisherId}",
+          "auth": "dual-token",
+          "summary": "Update publisher profile"
+        }
+      ]
+    },
+    {
+      "name": "publishers.appstore.publishers.me",
+      "tag": "publishers",
+      "operations": [
+        {
+          "operationId": "appstore.publishers.me.retrieve",
+          "callPath": "publishers.appstore.publishers.me.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/publishers/me",
+          "auth": "dual-token",
+          "summary": "Retrieve current publisher profile"
+        }
+      ]
+    },
+    {
+      "name": "publishers.appstore.publishers.me.apps",
+      "tag": "publishers",
+      "operations": [
+        {
+          "operationId": "appstore.publishers.me.apps.create",
+          "callPath": "publishers.appstore.publishers.me.apps.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/publishers/me/apps",
+          "auth": "dual-token",
+          "summary": "Bootstrap appstore_app and draft listing for the current publisher"
+        }
+      ]
+    },
+    {
+      "name": "publishers.appstore.publishers.me.listings",
+      "tag": "publishers",
+      "operations": [
+        {
+          "operationId": "appstore.publishers.me.listings.list",
+          "callPath": "publishers.appstore.publishers.me.listings.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/publishers/me/listings",
+          "auth": "dual-token",
+          "summary": "List listings owned by the current publisher"
+        }
+      ]
+    },
+    {
+      "name": "publishers.appstore.publishers.members",
+      "tag": "publishers",
+      "operations": [
+        {
+          "operationId": "appstore.publishers.members.list",
+          "callPath": "publishers.appstore.publishers.members.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/publishers/{publisherId}/members",
+          "auth": "dual-token",
+          "summary": "List publisher members"
+        },
+        {
+          "operationId": "appstore.publishers.members.create",
+          "callPath": "publishers.appstore.publishers.members.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/publishers/{publisherId}/members",
+          "auth": "dual-token",
+          "summary": "Invite publisher member"
+        }
+      ]
+    },
+    {
+      "name": "publishers.appstore.publishers.verifications",
+      "tag": "publishers",
+      "operations": [
+        {
+          "operationId": "appstore.publishers.verifications.create",
+          "callPath": "publishers.appstore.publishers.verifications.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/publishers/{publisherId}/verifications",
+          "auth": "dual-token",
+          "summary": "Submit publisher verification"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.create",
+          "callPath": "releases.appstore.releases.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/listings/{listingId}/releases",
+          "auth": "dual-token",
+          "summary": "Create release for listing"
+        },
+        {
+          "operationId": "appstore.releases.retrieve",
+          "callPath": "releases.appstore.releases.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/releases/{releaseId}",
+          "auth": "dual-token",
+          "summary": "Retrieve release detail"
+        },
+        {
+          "operationId": "appstore.releases.update",
+          "callPath": "releases.appstore.releases.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/releases/{releaseId}",
+          "auth": "dual-token",
+          "summary": "Update release metadata"
+        },
+        {
+          "operationId": "appstore.releases.retire",
+          "callPath": "releases.appstore.releases.retire",
+          "action": "retire",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/releases/{releaseId}/retire",
+          "auth": "dual-token",
+          "summary": "Retire release"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases.artifacts",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.artifacts.create",
+          "callPath": "releases.appstore.releases.artifacts.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/releases/{releaseId}/artifacts",
+          "auth": "dual-token",
+          "summary": "Attach release artifact"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases.notes",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.notes.update",
+          "callPath": "releases.appstore.releases.notes.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/releases/{releaseId}/notes/{locale}",
+          "auth": "dual-token",
+          "summary": "Upsert localized release notes"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases.rollout",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.rollout.update",
+          "callPath": "releases.appstore.releases.rollout.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/releases/{releaseId}/rollout",
+          "auth": "dual-token",
+          "summary": "Update staged rollout"
+        }
+      ]
+    },
+    {
+      "name": "userStore.appstore.userStore.category",
+      "tag": "userStore",
+      "operations": [
+        {
+          "operationId": "appstore.userStore.category.list",
+          "callPath": "userStore.appstore.userStore.category.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/user_store/categories",
+          "auth": "dual-token",
+          "summary": "List my custom categories"
+        },
+        {
+          "operationId": "appstore.userStore.category.create",
+          "callPath": "userStore.appstore.userStore.category.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/user_store/categories",
+          "auth": "dual-token",
+          "summary": "Create custom category"
+        },
+        {
+          "operationId": "appstore.userStore.category.retrieve",
+          "callPath": "userStore.appstore.userStore.category.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/user_store/categories/{userCategoryId}",
+          "auth": "dual-token",
+          "summary": "Retrieve custom category"
+        },
+        {
+          "operationId": "appstore.userStore.category.update",
+          "callPath": "userStore.appstore.userStore.category.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/user_store/categories/{userCategoryId}",
+          "auth": "dual-token",
+          "summary": "Update custom category"
+        },
+        {
+          "operationId": "appstore.userStore.category.delete",
+          "callPath": "userStore.appstore.userStore.category.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/user_store/categories/{userCategoryId}",
+          "auth": "dual-token",
+          "summary": "Delete custom category"
+        }
+      ]
+    },
+    {
+      "name": "userStore.appstore.userStore.item",
+      "tag": "userStore",
+      "operations": [
+        {
+          "operationId": "appstore.userStore.item.list",
+          "callPath": "userStore.appstore.userStore.item.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/user_store/categories/{userCategoryId}/items",
+          "auth": "dual-token",
+          "summary": "List custom category items"
+        },
+        {
+          "operationId": "appstore.userStore.item.create",
+          "callPath": "userStore.appstore.userStore.item.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/user_store/categories/{userCategoryId}/items",
+          "auth": "dual-token",
+          "summary": "Add listing to custom category"
+        },
+        {
+          "operationId": "appstore.userStore.item.update",
+          "callPath": "userStore.appstore.userStore.item.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/user_store/categories/{userCategoryId}/items",
+          "auth": "dual-token",
+          "summary": "Reorder custom category items"
+        },
+        {
+          "operationId": "appstore.userStore.item.delete",
+          "callPath": "userStore.appstore.userStore.item.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/user_store/categories/{userCategoryId}/items/{itemId}",
+          "auth": "dual-token",
+          "summary": "Remove item from custom category"
+        }
+      ]
+    },
+    {
+      "name": "userStore.appstore.userStore.share",
+      "tag": "userStore",
+      "operations": [
+        {
+          "operationId": "appstore.userStore.share.list",
+          "callPath": "userStore.appstore.userStore.share.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/user_store/shares",
+          "auth": "dual-token",
+          "summary": "List my share links"
+        },
+        {
+          "operationId": "appstore.userStore.share.create",
+          "callPath": "userStore.appstore.userStore.share.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/user_store/shares",
+          "auth": "dual-token",
+          "summary": "Create share link"
+        },
+        {
+          "operationId": "appstore.userStore.share.update",
+          "callPath": "userStore.appstore.userStore.share.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/user_store/shares/{shareId}",
+          "auth": "dual-token",
+          "summary": "Update share link"
+        },
+        {
+          "operationId": "appstore.userStore.share.delete",
+          "callPath": "userStore.appstore.userStore.share.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/user_store/shares/{shareId}",
+          "auth": "dual-token",
+          "summary": "Revoke share link"
+        },
+        {
+          "operationId": "appstore.userStore.share.refresh",
+          "callPath": "userStore.appstore.userStore.share.refresh",
+          "action": "refresh",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/user_store/shares/{shareId}/refresh",
+          "auth": "dual-token",
+          "summary": "Regenerate share token"
+        }
+      ]
+    },
+    {
+      "name": "wishlist.appstore.wishlist.items",
+      "tag": "wishlist",
+      "operations": [
+        {
+          "operationId": "appstore.wishlist.items.list",
+          "callPath": "wishlist.appstore.wishlist.items.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/wishlist/items",
+          "auth": "dual-token",
+          "summary": "List wishlist items"
+        },
+        {
+          "operationId": "appstore.wishlist.items.create",
+          "callPath": "wishlist.appstore.wishlist.items.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/wishlist/items",
+          "auth": "dual-token",
+          "summary": "Add wishlist item"
+        },
+        {
+          "operationId": "appstore.wishlist.items.delete",
+          "callPath": "wishlist.appstore.wishlist.items.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/wishlist/items/{listingId}",
+          "auth": "dual-token",
+          "summary": "Remove wishlist item"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "workspace": "",
+      "role": "",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": null,
+      "packageByLanguage": {}
+    },
+    {
+      "workspace": "",
+      "role": "",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": null,
+      "packageByLanguage": {}
+    },
+    {
+      "workspace": "",
+      "role": "",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": null,
+      "packageByLanguage": {}
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/appstore-app-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-appstore-app-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "pnpm sdk:generate:check",
+      "node ../sdkwork-specs/tools/check-sdk-standard.mjs --workspace ."
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

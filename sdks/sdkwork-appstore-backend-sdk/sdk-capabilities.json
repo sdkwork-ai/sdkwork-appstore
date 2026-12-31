@@ -1,0 +1,813 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:4b1c7585be37ae2c172b72079ee873e4f80a6b864c4d44a207396767ca912cab",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-appstore-backend-sdk",
+  "sdkName": "sdkwork-appstore-backend-sdk",
+  "title": "SDKWork Appstore Backend SDK",
+  "sdkOwner": "sdkwork-appstore",
+  "apiAuthority": "sdkwork-appstore-backend-api",
+  "apiPrefix": "/backend/v3/api",
+  "surface": "backend-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": "SdkworkAppstoreBackendClient",
+  "packageName": "@sdkwork/appstore-backend-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/appstore-backend-sdk",
+      "transportPackageName": "sdkwork-appstore-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-appstore-backend-sdk-typescript",
+      "generatedOutput": "sdkwork-appstore-backend-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-appstore-backend-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/appstore-backend-sdk",
+      "status": "materialized",
+      "version": "0.1.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "analytics.appstore.analytics.operator.dashboard",
+      "tag": "analytics",
+      "operations": [
+        {
+          "operationId": "appstore.analytics.operator.dashboard.retrieve",
+          "callPath": "analytics.appstore.analytics.operator.dashboard.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/analytics/operator/dashboard",
+          "auth": "dual-token",
+          "summary": "Retrieve operator analytics dashboard"
+        }
+      ]
+    },
+    {
+      "name": "analytics.appstore.analytics.operator.search",
+      "tag": "analytics",
+      "operations": [
+        {
+          "operationId": "appstore.analytics.operator.search.retrieve",
+          "callPath": "analytics.appstore.analytics.operator.search.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/analytics/operator/search",
+          "auth": "dual-token",
+          "summary": "Retrieve operator search analytics"
+        }
+      ]
+    },
+    {
+      "name": "analytics.appstore.analytics.publisher.listings",
+      "tag": "analytics",
+      "operations": [
+        {
+          "operationId": "appstore.analytics.publisher.listings.list",
+          "callPath": "analytics.appstore.analytics.publisher.listings.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/analytics/publisher/listings",
+          "auth": "dual-token",
+          "summary": "List publisher analytics per listing"
+        },
+        {
+          "operationId": "appstore.analytics.publisher.listings.retrieve",
+          "callPath": "analytics.appstore.analytics.publisher.listings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/analytics/publisher/listings/{listingId}",
+          "auth": "dual-token",
+          "summary": "Retrieve publisher analytics for a listing"
+        }
+      ]
+    },
+    {
+      "name": "analytics.appstore.analytics.publisher.overview",
+      "tag": "analytics",
+      "operations": [
+        {
+          "operationId": "appstore.analytics.publisher.overview.retrieve",
+          "callPath": "analytics.appstore.analytics.publisher.overview.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/analytics/publisher/overview",
+          "auth": "dual-token",
+          "summary": "Retrieve publisher analytics overview"
+        }
+      ]
+    },
+    {
+      "name": "applications.appstore.applications.downloadProfile",
+      "tag": "applications",
+      "operations": [
+        {
+          "operationId": "appstore.applications.downloadProfile.retrieve",
+          "callPath": "applications.appstore.applications.downloadProfile.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/applications/{appId}/download_profile",
+          "auth": "dual-token",
+          "summary": "Retrieve the operator download profile of an application"
+        },
+        {
+          "operationId": "appstore.applications.downloadProfile.update",
+          "callPath": "applications.appstore.applications.downloadProfile.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/applications/{appId}/download_profile",
+          "auth": "dual-token",
+          "summary": "Replace the operator download profile of an application"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.admin.categories",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.admin.categories.list",
+          "callPath": "catalog.appstore.catalog.admin.categories.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/appstore/catalog/categories",
+          "auth": "dual-token",
+          "summary": "List store categories for operators (every non-deleted status)"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.admin.categories.public",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.admin.categories.public.list",
+          "callPath": "catalog.appstore.catalog.admin.categories.public.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/appstore/catalog/categories/public",
+          "auth": "dual-token",
+          "summary": "List tenant-global public-market categories for operators"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.admin.collections",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.admin.collections.list",
+          "callPath": "catalog.appstore.catalog.admin.collections.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/appstore/catalog/collections",
+          "auth": "dual-token",
+          "summary": "List editorial collections for operators (every non-deleted status)"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.admin.collections.public",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.admin.collections.public.list",
+          "callPath": "catalog.appstore.catalog.admin.collections.public.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/appstore/catalog/collections/public",
+          "auth": "dual-token",
+          "summary": "List tenant-global public-market collections for operators"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.admin.featured",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.admin.featured.list",
+          "callPath": "catalog.appstore.catalog.admin.featured.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/appstore/catalog/featured",
+          "auth": "dual-token",
+          "summary": "List featured slots for operators (every slot regardless of window)"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.admin.featured.public",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.admin.featured.public.list",
+          "callPath": "catalog.appstore.catalog.admin.featured.public.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/appstore/catalog/featured/public",
+          "auth": "dual-token",
+          "summary": "List tenant-global public-market featured slots for operators"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.categories",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.categories.create",
+          "callPath": "catalog.appstore.catalog.categories.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/appstore/catalog/categories",
+          "auth": "dual-token",
+          "summary": "Create store category"
+        },
+        {
+          "operationId": "appstore.catalog.categories.update",
+          "callPath": "catalog.appstore.catalog.categories.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/appstore/catalog/categories/{categoryId}",
+          "auth": "dual-token",
+          "summary": "Update store category"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.categories.public",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.categories.public.import",
+          "callPath": "catalog.appstore.catalog.categories.public.import",
+          "action": "import",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/appstore/catalog/categories/public/{categoryCode}/import",
+          "auth": "dual-token",
+          "summary": "Import a public-market category into the caller organization"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.collections",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.collections.create",
+          "callPath": "catalog.appstore.catalog.collections.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/appstore/catalog/collections",
+          "auth": "dual-token",
+          "summary": "Create editorial collection"
+        },
+        {
+          "operationId": "appstore.catalog.collections.update",
+          "callPath": "catalog.appstore.catalog.collections.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/appstore/catalog/collections/{collectionId}",
+          "auth": "dual-token",
+          "summary": "Update editorial collection"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.collections.items",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.collections.items.update",
+          "callPath": "catalog.appstore.catalog.collections.items.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/appstore/catalog/collections/{collectionId}/items",
+          "auth": "dual-token",
+          "summary": "Upsert collection items"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.collections.public",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.collections.public.import",
+          "callPath": "catalog.appstore.catalog.collections.public.import",
+          "action": "import",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/appstore/catalog/collections/public/{collectionCode}/import",
+          "auth": "dual-token",
+          "summary": "Import a public-market collection into the caller organization"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.featured",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.featured.update",
+          "callPath": "catalog.appstore.catalog.featured.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/appstore/catalog/featured/{slotCode}",
+          "auth": "dual-token",
+          "summary": "Upsert featured slot"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.featured.public",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.featured.public.import",
+          "callPath": "catalog.appstore.catalog.featured.public.import",
+          "action": "import",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/appstore/catalog/featured/public/{slotCode}/import",
+          "auth": "dual-token",
+          "summary": "Import a public-market featured slot into the caller organization"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.visibilityPolicy",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.visibilityPolicy.retrieve",
+          "callPath": "catalog.appstore.catalog.visibilityPolicy.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/appstore/catalog/visibility_policy",
+          "auth": "dual-token",
+          "summary": "Read the tenant listing role-visibility policy"
+        },
+        {
+          "operationId": "appstore.catalog.visibilityPolicy.update",
+          "callPath": "catalog.appstore.catalog.visibilityPolicy.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/appstore/catalog/visibility_policy",
+          "auth": "dual-token",
+          "summary": "Update the tenant listing role-visibility policy"
+        }
+      ]
+    },
+    {
+      "name": "downloadGrants.appstore.downloadGrants",
+      "tag": "downloadGrants",
+      "operations": [
+        {
+          "operationId": "appstore.downloadGrants.create",
+          "callPath": "downloadGrants.appstore.downloadGrants.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/download_grants",
+          "auth": "dual-token",
+          "summary": "Mint a short-lived admin download grant and resolve the installer URL"
+        }
+      ]
+    },
+    {
+      "name": "downloadGrants.appstore.downloadGrants.admin",
+      "tag": "downloadGrants",
+      "operations": [
+        {
+          "operationId": "appstore.downloadGrants.admin.list",
+          "callPath": "downloadGrants.appstore.downloadGrants.admin.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/download_grants",
+          "auth": "dual-token",
+          "summary": "List operator download grants"
+        },
+        {
+          "operationId": "appstore.downloadGrants.admin.revoke",
+          "callPath": "downloadGrants.appstore.downloadGrants.admin.revoke",
+          "action": "revoke",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/download_grants/{grantId}/revoke",
+          "auth": "dual-token",
+          "summary": "Revoke a download grant"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.admin",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.admin.list",
+          "callPath": "listings.appstore.listings.admin.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/listings",
+          "auth": "dual-token",
+          "summary": "List listings for operators"
+        },
+        {
+          "operationId": "appstore.listings.admin.retrieve",
+          "callPath": "listings.appstore.listings.admin.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/listings/{listingId}",
+          "auth": "dual-token",
+          "summary": "Retrieve listing for operators"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.admin.public",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.admin.public.list",
+          "callPath": "listings.appstore.listings.admin.public.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/listings/public",
+          "auth": "dual-token",
+          "summary": "List tenant-global public-market listings for operators"
+        },
+        {
+          "operationId": "appstore.listings.admin.public.import",
+          "callPath": "listings.appstore.listings.admin.public.import",
+          "action": "import",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/listings/public/{listingId}/import",
+          "auth": "dual-token",
+          "summary": "Import a public-market listing into the caller organization"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.admin.roleGrants",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.admin.roleGrants.update",
+          "callPath": "listings.appstore.listings.admin.roleGrants.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/listings/{listingId}/role_grants",
+          "auth": "dual-token",
+          "summary": "Replace the IAM role grants of one listing"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.admin.status",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.admin.status.update",
+          "callPath": "listings.appstore.listings.admin.status.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/listings/{listingId}/status",
+          "auth": "dual-token",
+          "summary": "Reinstate, suspend, or delist a listing"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.admin.summary",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.admin.summary.retrieve",
+          "callPath": "listings.appstore.listings.admin.summary.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/listings/summary",
+          "auth": "dual-token",
+          "summary": "Retrieve listing inventory summary for operators"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.admin.visibility",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.admin.visibility.update",
+          "callPath": "listings.appstore.listings.admin.visibility.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/listings/{listingId}/visibility",
+          "auth": "dual-token",
+          "summary": "Update listing visibility"
+        }
+      ]
+    },
+    {
+      "name": "market.appstore.marketChannels",
+      "tag": "market",
+      "operations": [
+        {
+          "operationId": "appstore.marketChannels.list",
+          "callPath": "market.appstore.marketChannels.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/market_channels",
+          "auth": "dual-token",
+          "summary": "List external market channels"
+        },
+        {
+          "operationId": "appstore.marketChannels.create",
+          "callPath": "market.appstore.marketChannels.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/market_channels",
+          "auth": "dual-token",
+          "summary": "Create external market channel"
+        },
+        {
+          "operationId": "appstore.marketChannels.update",
+          "callPath": "market.appstore.marketChannels.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/market_channels/{marketChannelId}",
+          "auth": "dual-token",
+          "summary": "Update external market channel"
+        }
+      ]
+    },
+    {
+      "name": "market.appstore.marketReleases",
+      "tag": "market",
+      "operations": [
+        {
+          "operationId": "appstore.marketReleases.list",
+          "callPath": "market.appstore.marketReleases.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/market_releases",
+          "auth": "dual-token",
+          "summary": "List external market release projections"
+        },
+        {
+          "operationId": "appstore.marketReleases.sync",
+          "callPath": "market.appstore.marketReleases.sync",
+          "action": "sync",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/market_releases/{marketReleaseId}/sync",
+          "auth": "dual-token",
+          "summary": "Sync external market release state"
+        }
+      ]
+    },
+    {
+      "name": "metrics.appstore.metrics.listings",
+      "tag": "metrics",
+      "operations": [
+        {
+          "operationId": "appstore.metrics.listings.retrieve",
+          "callPath": "metrics.appstore.metrics.listings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/metrics/listings/{listingId}",
+          "auth": "dual-token",
+          "summary": "Retrieve listing metrics"
+        }
+      ]
+    },
+    {
+      "name": "moderation.appstore.moderation.appeals",
+      "tag": "moderation",
+      "operations": [
+        {
+          "operationId": "appstore.moderation.appeals.list",
+          "callPath": "moderation.appstore.moderation.appeals.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/moderation/appeals",
+          "auth": "dual-token",
+          "summary": "List moderation appeals"
+        },
+        {
+          "operationId": "appstore.moderation.appeals.create",
+          "callPath": "moderation.appstore.moderation.appeals.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/moderation/appeals",
+          "auth": "dual-token",
+          "summary": "Create moderation appeal"
+        },
+        {
+          "operationId": "appstore.moderation.appeals.retrieve",
+          "callPath": "moderation.appstore.moderation.appeals.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/moderation/appeals/{appealId}",
+          "auth": "dual-token",
+          "summary": "Retrieve moderation appeal"
+        },
+        {
+          "operationId": "appstore.moderation.appeals.decide",
+          "callPath": "moderation.appstore.moderation.appeals.decide",
+          "action": "decide",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/moderation/appeals/{appealId}/decide",
+          "auth": "dual-token",
+          "summary": "Decide moderation appeal"
+        }
+      ]
+    },
+    {
+      "name": "moderation.appstore.moderation.decisions",
+      "tag": "moderation",
+      "operations": [
+        {
+          "operationId": "appstore.moderation.decisions.create",
+          "callPath": "moderation.appstore.moderation.decisions.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/moderation/reviews/{reviewId}/decisions",
+          "auth": "dual-token",
+          "summary": "Record moderation decision"
+        }
+      ]
+    },
+    {
+      "name": "moderation.appstore.moderation.queue",
+      "tag": "moderation",
+      "operations": [
+        {
+          "operationId": "appstore.moderation.queue.list",
+          "callPath": "moderation.appstore.moderation.queue.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/moderation/queue",
+          "auth": "dual-token",
+          "summary": "List moderation queue"
+        }
+      ]
+    },
+    {
+      "name": "moderation.appstore.moderation.reviews",
+      "tag": "moderation",
+      "operations": [
+        {
+          "operationId": "appstore.moderation.reviews.retrieve",
+          "callPath": "moderation.appstore.moderation.reviews.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/moderation/reviews/{reviewId}",
+          "auth": "dual-token",
+          "summary": "Retrieve moderation review"
+        },
+        {
+          "operationId": "appstore.moderation.reviews.assign",
+          "callPath": "moderation.appstore.moderation.reviews.assign",
+          "action": "assign",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/moderation/reviews/{reviewId}/assign",
+          "auth": "dual-token",
+          "summary": "Assign moderation review"
+        }
+      ]
+    },
+    {
+      "name": "publishers.appstore.publishers.admin",
+      "tag": "publishers",
+      "operations": [
+        {
+          "operationId": "appstore.publishers.admin.list",
+          "callPath": "publishers.appstore.publishers.admin.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/publishers",
+          "auth": "dual-token",
+          "summary": "List publisher profiles for operators (every non-deleted status)"
+        },
+        {
+          "operationId": "appstore.publishers.admin.verify",
+          "callPath": "publishers.appstore.publishers.admin.verify",
+          "action": "verify",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/publishers/{publisherId}/verify",
+          "auth": "dual-token",
+          "summary": "Approve publisher verification"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.list",
+          "callPath": "releases.appstore.releases.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/releases",
+          "auth": "dual-token",
+          "summary": "List storefront releases for operators (every management state)"
+        },
+        {
+          "operationId": "appstore.releases.retrieve",
+          "callPath": "releases.appstore.releases.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/releases/{releaseId}",
+          "auth": "dual-token",
+          "summary": "Retrieve one storefront release for operators"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases.admin",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.admin.retire",
+          "callPath": "releases.appstore.releases.admin.retire",
+          "action": "retire",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/releases/{releaseId}/retire",
+          "auth": "dual-token",
+          "summary": "Retire a published release version"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases.admin.rollout",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.admin.rollout.update",
+          "callPath": "releases.appstore.releases.admin.rollout.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/releases/{releaseId}/rollout",
+          "auth": "dual-token",
+          "summary": "Control a published release rollout"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases.artifacts",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.artifacts.list",
+          "callPath": "releases.appstore.releases.artifacts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/releases/{releaseId}/artifacts",
+          "auth": "dual-token",
+          "summary": "List installer artifacts of one storefront release for operators"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "workspace": "",
+      "role": "",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": null,
+      "packageByLanguage": {}
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/appstore-backend-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-appstore-backend-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "pnpm sdk:generate:check",
+      "node ../sdkwork-specs/tools/check-sdk-standard.mjs --workspace ."
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

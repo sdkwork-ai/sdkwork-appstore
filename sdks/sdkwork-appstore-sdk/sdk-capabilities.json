@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:9db28f31e2ff385a9a574e1c86cb167bfb27fbf6fbf1468df43a628333b1896b",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-appstore-sdk",
+  "sdkName": "sdkwork-appstore-sdk",
+  "title": "SDKWork Appstore Open SDK",
+  "sdkOwner": "sdkwork-appstore",
+  "apiAuthority": "sdkwork-appstore-open-api",
+  "apiPrefix": "/store/v3/api",
+  "surface": "app-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "anonymous",
+    "api-key"
+  ],
+  "primaryClient": "SdkworkAppstoreOpenClient",
+  "packageName": "@sdkwork/appstore-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/appstore-sdk",
+      "transportPackageName": "sdkwork-appstore-sdk-generated-typescript",
+      "workspace": "sdkwork-appstore-sdk-typescript",
+      "generatedOutput": "sdkwork-appstore-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-appstore-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/appstore-sdk",
+      "status": "materialized",
+      "version": "0.1.0"
+    },
+    {
+      "language": "dart",
+      "packageName": "sdkwork_appstore_sdk",
+      "transportPackageName": "sdkwork-appstore-sdk-generated-typescript",
+      "workspace": "sdkwork-appstore-sdk-dart",
+      "generatedOutput": "sdkwork-appstore-sdk-dart/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "dart pub add sdkwork_appstore_sdk",
+      "status": "materialized",
+      "version": null
+    }
+  ],
+  "resources": [
+    {
+      "name": "artifacts.appstore.artifacts",
+      "tag": "artifacts",
+      "operations": [
+        {
+          "operationId": "appstore.artifacts.resolveDownload",
+          "callPath": "artifacts.appstore.artifacts.resolveDownload",
+          "action": "resolveDownload",
+          "httpMethod": "POST",
+          "path": "/store/v3/api/artifacts/resolve_download",
+          "auth": "api-key",
+          "summary": "Resolve artifact download location from grant or entitlement"
+        }
+      ]
+    },
+    {
+      "name": "automation.appstore.publish.automation.submissions",
+      "tag": "automation",
+      "operations": [
+        {
+          "operationId": "appstore.publish.automation.submissions.create",
+          "callPath": "automation.appstore.publish.automation.submissions.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/store/v3/api/automation/submissions",
+          "auth": "api-key",
+          "summary": "Create automated publish submission"
+        }
+      ]
+    },
+    {
+      "name": "catalog.appstore.catalog.public.featured",
+      "tag": "catalog",
+      "operations": [
+        {
+          "operationId": "appstore.catalog.public.featured.list",
+          "callPath": "catalog.appstore.catalog.public.featured.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/store/v3/api/catalog/featured",
+          "auth": "anonymous",
+          "summary": "List public featured listings"
+        }
+      ]
+    },
+    {
+      "name": "listings.appstore.listings.public",
+      "tag": "listings",
+      "operations": [
+        {
+          "operationId": "appstore.listings.public.retrieve",
+          "callPath": "listings.appstore.listings.public.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/store/v3/api/listings/{listingSlug}",
+          "auth": "anonymous",
+          "summary": "Retrieve public listing by slug"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.checkUpdate",
+          "callPath": "releases.appstore.releases.checkUpdate",
+          "action": "checkUpdate",
+          "httpMethod": "POST",
+          "path": "/store/v3/api/releases/check_update",
+          "auth": "api-key",
+          "summary": "Check whether a newer release is available"
+        }
+      ]
+    },
+    {
+      "name": "releases.appstore.releases.public",
+      "tag": "releases",
+      "operations": [
+        {
+          "operationId": "appstore.releases.public.retrieve",
+          "callPath": "releases.appstore.releases.public.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/store/v3/api/releases/{releaseId}",
+          "auth": "anonymous",
+          "summary": "Retrieve public release metadata"
+        }
+      ]
+    },
+    {
+      "name": "userStore.appstore.userStores.public",
+      "tag": "userStore",
+      "operations": [
+        {
+          "operationId": "appstore.userStores.public.retrieve",
+          "callPath": "userStore.appstore.userStores.public.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/store/v3/api/user_stores/{shareToken}",
+          "auth": "anonymous",
+          "summary": "Retrieve a shared personal appstore view"
+        }
+      ]
+    },
+    {
+      "name": "userStore.appstore.userStores.public.items",
+      "tag": "userStore",
+      "operations": [
+        {
+          "operationId": "appstore.userStores.public.items.list",
+          "callPath": "userStore.appstore.userStores.public.items.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/store/v3/api/user_stores/{shareToken}/categories/{userCategoryId}/items",
+          "auth": "anonymous",
+          "summary": "List listings in a shared personal appstore category"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "workspace": "",
+      "role": "",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": null,
+      "packageByLanguage": {}
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/appstore-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-appstore-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "pnpm sdk:generate:check",
+      "node ../sdkwork-specs/tools/check-sdk-standard.mjs --workspace ."
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}
